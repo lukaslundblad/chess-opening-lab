@@ -1,6 +1,6 @@
 # A Site Password in the Worker locks the website
 
-The website had no login, so anyone who knew its address could read the Player's Games and opponents, and change what is stored. The code is about to become public, with a Demo beside it, so the real website has to be for the Player alone.
+The website had no login, so anyone who knew its address could read the Player's Games and opponents, and change what is stored. The code is public, with a Demo beside it, so the real website has to be for the Player alone.
 
 The Worker now answers nothing but a login page until the Site Password is typed. That covers every file, because hiding things on the page would leave `games.json` open to download. A login gives a signed cookie for 180 days.
 

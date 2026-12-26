@@ -4,7 +4,8 @@ The full description behind the short [README](../README.md). Terms are defined 
 
 ## Ground rules
 
-- **Built properly from the start.** Automated tests, automatic checks on every change, and documentation that is updated in the same change as the code, so nothing needs cleaning up later. The code is a public portfolio piece, and the Player's data stays private.
+- **Built properly from the start.** Automated tests, automatic checks on every change, and documentation that is updated in the same change as the code, so nothing needs cleaning up later.
+- **Public code, private data.** Anyone can read the code and try the [Demo](https://lukaslundblad.github.io/chess-opening-lab/). The Player's Games, their opponents' names and the website made from them stay private.
 - **Free to run.** The project must not cost anything: no paid APIs, no paid hosting. Every service it uses must have a free tier that covers it.
 
 ## What it does
@@ -63,11 +64,11 @@ In the Player's own repository, a nightly GitHub Actions job runs all of this an
 
 ## Publishing the website
 
-The site is live at https://chess-analysis.luklundblad.workers.dev/.
+The Player's own website runs on Cloudflare, behind a Site Password. The [Demo](#the-demo) shows what it looks like. This part is about setting up such a website, in a private repository with this code (see [Your own copy](#your-own-copy)).
 
 One-time setup in Cloudflare (free plan):
 
-1. In the Cloudflare dashboard, go to **Workers & Pages → Create → Import a repository**, and pick this repository. Name the Worker `chess-analysis`, keep the deploy command `npx wrangler deploy`, and leave the root directory as `/`.
+1. In the Cloudflare dashboard, go to **Workers & Pages → Create → Import a repository**, and pick your repository. Name the Worker `chess-analysis` (`WORKER_NAME` in `site.py`), keep the deploy command `npx wrangler deploy`, and leave the root directory as `/`.
 2. In the Worker's **Settings → Build → Branch control**, set the **production branch** to `data`.
 
 The `report` command writes a `wrangler.jsonc` and a small Worker (`worker.mjs`) to the root of the `data` branch. The Worker serves `site/`, so every nightly push publishes the new report, answers the Fetch button and stores the Saved Openings. Their storage needs no setup: Cloudflare creates it on the first deploy.
@@ -78,7 +79,7 @@ To try the whole site locally, with its own empty storage, run `npx wrangler@lat
 
 To turn on the Fetch button (also free):
 
-1. On GitHub, create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Actions: Read and write** and nothing else.
+1. On GitHub, create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for your repository only, with **Actions: Read and write** and nothing else.
 2. In the Cloudflare dashboard, open the `chess-analysis` Worker, go to **Settings → Variables and Secrets → Add**, choose type **Secret**, name it `GITHUB_TOKEN` and paste the token.
 
 Until then the button says it isn't set up, and the nightly job fetches the Games as usual. The Worker config keeps dashboard variables on every deploy (`keep_vars`), so the token stays even if it was saved as a plain variable, but a Secret keeps it hidden in the dashboard too.
@@ -91,7 +92,14 @@ To lock the website, so that only the Player can read or change anything on it:
 
 A device stays logged in for 180 days. A new password, made in the same way, logs every device out. There is nothing to set in Cloudflare or GitHub: the nightly job gives the Worker the hash, and shows it to the Worker when it reads the Saved Openings and the Main Moves. The hash therefore opens the site too, so it belongs only on the private `data` branch, which holds everything the site does anyway. Without `login.json` the site is open to anyone who knows its address (see [ADR 0016](adr/0016-site-password-in-the-worker.md)).
 
-To run your own copy for another player, change `REPOSITORY`, `SITE_URL` and `DEFAULT_PLAYER` in `site.py`, `DEFAULT_PLAYER` in `cli.py`, and the repository name in `nightly.yml`, which keeps the job from running in copies. Use a private repository if the Games should stay private, because the job commits them to its `data` branch.
+### Your own copy
+
+To try it on your own computer, only the commands under [Running it](#running-it) are needed. To have the nightly job and the website for another player:
+
+1. Put the code in a new repository. Make it private, because the job commits the Games to its `data` branch.
+2. Change `REPOSITORY`, `SITE_URL`, `WORKER_NAME` and `DEFAULT_PLAYER` in `site.py`, `DEFAULT_PLAYER` in `cli.py`, and the repository name in `nightly.yml`, which keeps the job from running in copies.
+3. Add your Lichess token as the Actions secret `LICHESS_TOKEN`.
+4. Run **Nightly update** from the Actions tab, and then follow the steps above.
 
 ## The Demo
 
@@ -102,15 +110,17 @@ uv run chess-opening-lab demo          # build it from demo/ into demo-site/ (ne
 python3 -m http.server -d demo-site    # and open http://localhost:8000
 ```
 
-The `Demo` workflow builds it on every push to `main` and publishes it on GitHub Pages. It only runs in a public repository, and needs one setting there: **Settings → Pages → Source: GitHub Actions**.
+The `Demo` workflow builds it on every push to `main` and publishes it on GitHub Pages. It only runs in a public repository, and needs one setting there: **Settings → Pages → Source: GitHub Actions**. If that was off during a run, start a new one from the Actions tab, because re-running the old one fails.
 
 `uv run chess-opening-lab demo --make-games 900` replaces the made-up Games and analyses them, which takes about an hour and needs a Lichess token. This is needed when `ANALYSIS_VERSION` is raised.
 
 ## The Public Copy
 
-All work happens in the private repository, because its `data` branch holds the Player's Games. After every merge, the `Publish code` workflow adds the new state of `main` as one commit to the public repository, `lukaslundblad/chess-opening-lab` (see [ADR 0019](adr/0019-copy-the-code-to-a-public-repository.md)). It stops without publishing anything if there is a file or folder at the top level that isn't on the list in `.github/scripts/publish-code.sh`, or if someone else has added a commit to the public `main`. A test checks the list on every pull request.
+The project has two repositories. All work happens in the private one, `lukaslundblad/chess-analysis`, because its `data` branch holds the Player's Games. After every merge, the `Publish code` workflow adds the new state of `main` as one commit to the public repository, `lukaslundblad/chess-opening-lab` (see [ADR 0019](adr/0019-copy-the-code-to-a-public-repository.md)). It stops without publishing anything if there is a file or folder at the top level that isn't on the list in `.github/scripts/publish-code.sh`, or if someone else has added a commit to the public `main`. A test checks the list on every pull request.
 
-It needs a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for the public repository only, with **Contents: Read and write** and **Workflows: Read and write**, saved in the private repository as the Actions secret `PUBLIC_REPO_TOKEN`. Until then the workflow only says that it isn't set up. The public repository has to start out empty.
+A suggestion made in the public repository is therefore brought over to the private one, and comes back with the next copy.
+
+The workflow needs a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for the public repository only, with **Contents: Read and write** and **Workflows: Read and write**, saved in the private repository as the Actions secret `PUBLIC_REPO_TOKEN`. Until then the workflow only says that it isn't set up. The public repository has to start out empty.
 
 ## Running it
 
@@ -132,13 +142,15 @@ The nightly job reads the token from the `LICHESS_TOKEN` repository secret inste
 
 ```sh
 uv sync
-uv run chess-opening-lab sync                     # download laselu's Games into ./data
+uv run chess-opening-lab sync                     # download the default Player's Games into ./data
 uv run chess-opening-lab analyse --limit 100      # analyse up to 100 new Games (add --max-minutes N for a time budget)
 uv run chess-opening-lab report                   # write data/REPORT.md, drills/, boards/ and site/
                                                    # (uses Stockfish too when it finds it;
                                                    # --study-minutes N limits the study pages)
-uv run chess-opening-lab --player someone sync    # any other chess.com username
+uv run chess-opening-lab --player someone sync    # any other chess.com username; also for analyse and report
 ```
+
+The default Player is `DEFAULT_PLAYER` in `cli.py`.
 
 Games are stored as one JSON Lines file per month in `data/games/<player>/`, analyses in `data/analysis/<player>.jsonl`, and the masters database and Stockfish answers are cached in `data/cache/`.
 
@@ -200,7 +212,7 @@ Before changing something, know what else it reaches:
 - **How Practice reads its lines** (`openings.mjs`): the Strengths page writes `practice.json` in the shape of Saved Openings, and each study page a `line-<id>.json`, so change them together. `lessons.json` is read by `lessons.mjs`, which finds a line's Lesson by its colour and moves.
 - **How Games are fetched** (`sync_games` in `sync.py`): only `cli.py` calls it, so a change stays between chess.com and `games/`.
 
-To dig further, ask Claude with the [Graphify](https://app.graphify.com) connector turned on, for example "what would break if I change `rank_problem_lines`?". Graphify keeps a graph of which code uses which, built from `main`, and this map was drawn with it. It is optional, and its free plan covers this repo. The graph can be a little behind `main`, and it can't see links that aren't in the code itself, such as the ranking rules that `app.js` repeats.
+To dig further, ask Claude with the [Graphify](https://app.graphify.com) connector turned on, for example "what would break if I change `rank_problem_lines`?". Graphify keeps a graph of which code uses which, built from `main`, and this map was drawn with it. It is optional, and its free plan is enough. The graph can be a little behind `main`, and it can't see links that aren't in the code itself, such as the ranking rules that `app.js` repeats.
 
 ## Development
 

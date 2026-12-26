@@ -12,6 +12,10 @@ dependencies = [
     "markdown>=3.11.4",
 ]
 
+[project.urls]
+Demo = "https://lukaslundblad.github.io/chess-opening-lab/"
+Source = "https://github.com/lukaslundblad/chess-opening-lab"
+
 [project.scripts]
 chess-opening-lab = "chess_opening_lab.cli:main"
 

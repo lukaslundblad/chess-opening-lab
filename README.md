@@ -1,8 +1,8 @@
 # Chess Opening Lab
 
-Chess Opening Lab analyses a chess.com player's games and shows which openings to work on. It builds a website with a report, study pages and practice.
+Chess Opening Lab turns a chess.com player's games into a personal opening coach. It shows which openings cost points, lets the player drill their own lines, and walks through any game move by move.
 
-**[Try the demo](https://lukaslundblad.github.io/chess-opening-lab/)**, with made-up games.
+**[Try the demo](https://lukaslundblad.github.io/chess-opening-lab/)**, with made-up games. What you save in it stays in your browser.
 
 - **Report**: the opening lines that cost the most, the ones that go well, and results by opening and time period.
 - **Study pages**: for each problem line, what to play instead and why, with boards and the masters' usual plans.
@@ -16,18 +16,22 @@ Chess Opening Lab analyses a chess.com player's games and shows which openings t
 2. It finds the move where each game leaves known theory, using the Lichess masters database, and Stockfish judges the moves after it.
 3. It writes a static website in plain JavaScript, which a Cloudflare Worker serves.
 
-A GitHub Actions job repeats this every night. Everything runs on free plans.
+For the player it was made for, a GitHub Actions job repeats this every night and publishes the result on a private website. The demo is the same website on GitHub Pages, built from the made-up games in `demo/`. Everything runs on free plans.
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Stockfish](https://stockfishchess.org/download/) (found automatically) and a free [Lichess API token](https://lichess.org/account/oauth/token/create) in `LICHESS_TOKEN`.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), [Stockfish](https://stockfishchess.org/download/) (found automatically) and a free [Lichess API token](https://lichess.org/account/oauth/token/create) in `LICHESS_TOKEN`. Use your own chess.com username instead of `yourname`:
 
 ```sh
+git clone https://github.com/lukaslundblad/chess-opening-lab
+cd chess-opening-lab
 uv sync
-uv run chess-opening-lab sync       # download the games
-uv run chess-opening-lab analyse    # find Book Exits and judge the moves
-uv run chess-opening-lab report     # write the report and the website
+uv run chess-opening-lab --player yourname sync                   # download the games
+uv run chess-opening-lab --player yourname analyse --limit 100    # judge the 100 newest games
+uv run chess-opening-lab --player yourname report                 # write the report and the website
 ```
+
+The report is then in `data/REPORT.md`. To open the website, run `npx wrangler@latest dev` in the `data` folder (needs [Node.js](https://nodejs.org/)). To see the demo on your own computer instead, run `uv run chess-opening-lab demo` and then `python3 -m http.server -d demo-site`.
 
 Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run mypy` and `node --test "tests/js/*.test.*"`. CI runs them on every pull request.
 
@@ -36,6 +40,10 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run 
 - [How it works](docs/how-it-works.md): every feature, the nightly job, the website setup and all the commands.
 - [CONTEXT.md](CONTEXT.md): the project's vocabulary.
 - [docs/adr](docs/adr): the decisions behind the design.
+
+## This repository
+
+The code is developed in a private repository, together with the player's own games, and copied here after every change. That is why every change is one commit. Issues are welcome. A pull request can't be merged here directly, but a good change is brought over by hand.
 
 ## Licence
 
