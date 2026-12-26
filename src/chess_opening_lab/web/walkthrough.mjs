@@ -238,9 +238,12 @@ export class Walkthrough {
     return kind === "mistake" || kind === "strong";
   }
 
-  // The position after the next key moment from a position, or null when none is known.
-  nextKey(at) {
-    for (let ply = at; ply < this.length; ply += 1) if (this.isKey(ply)) return ply + 1;
+  // The position after the Player's next key moment from a position, or null when none is known.
+  // The opponent's count too when `theirs` is on.
+  nextKey(at, theirs = false) {
+    for (let ply = at; ply < this.length; ply += 1) {
+      if (this.isKey(ply) && (theirs || moverOf(ply) === this.game.colour)) return ply + 1;
+    }
     return null;
   }
 

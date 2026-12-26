@@ -28,7 +28,8 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seco
 export const gameAddress = ({ number, time }) => `#${number}/${time}`;
 
 // Where the Player is: `at` is the number of moves played on the board. In a line of
-// Stockfish's, `side` is { from, moves, at }, where `from` is the position it starts in.
+// Stockfish's, `side` is { from, moves, at }, where `from` is the position it starts in. With
+// `theirs`, the next key moment can also be a Mistake of the opponent's.
 export function boardPart(walk, { at, side }) {
   const { moves, colour } = walk.game;
   const played = side ? [...moves.slice(0, side.from), ...side.moves.slice(0, side.at)] : moves.slice(0, at);
@@ -46,16 +47,19 @@ export function boardPart(walk, { at, side }) {
   return boardHtml(chess, { flipped: colour === "black", arrows });
 }
 
-export function controlsPart(walk, { at, side }) {
+export function controlsPart(walk, { at, side, theirs }) {
   const [now, last] = side ? [side.at, side.moves.length] : [at, walk.length];
   const step = (action, label, name, off) =>
     `<button type="button" class="quiet" data-action="${action}" aria-label="${name}" ${off ? "disabled" : ""}>${label}</button>`;
   return `${step("back", "◀", "One move back", now === 0)}${step("on", "▶", "One move on", now === last)}
-    ${side ? button("leave", "Back to the game") : keyButton(walk, at)}`;
+    ${side ? button("leave", "Back to the game") : keyButton(walk, at, theirs)}`;
 }
 
-function keyButton(walk, at) {
-  if (walk.nextKey(at) !== null) return button("key", "Next key moment");
+export const togglePart = (_, { theirs }) =>
+  `<label class="theirs"><input type="checkbox" data-action="theirs" ${theirs ? "checked" : ""}> Stop at my opponent's mistakes too</label>`;
+
+function keyButton(walk, at, theirs) {
+  if (walk.nextKey(at, theirs) !== null) return button("key", "Next key moment");
   if (walk.done || walk.trouble) return at < walk.length ? button("key", "To the end") : button("start", "Back to the start");
   return '<button type="button" disabled>Looking for the next…</button>';
 }
@@ -144,7 +148,7 @@ export function commentPart(walk, { at, side }) {
       <p>${markedMoves(side.moves, game.colour, game.moves.slice(0, side.from))}</p>
       <p class="count">This is how Stockfish would go on. It wasn't played.</p>`;
   }
-  if (!at) return '<h3 class="plain">The start of the game</h3><p>Go through it with the arrows, or jump to the next key moment: a mistake, or a strong move of yours.</p>';
+  if (!at) return '<h3 class="plain">The start of the game</h3><p>Go through it with the arrows, or jump to your next key moment: a mistake, or a strong move.</p>';
   const ply = at - 1;
   const own = moverOf(ply) === game.colour;
   const kind = walk.kind(ply);
@@ -221,7 +225,7 @@ export function gameHtml({ game }) {
   return `<p class="crumbs"><a href="#">← Your newest games</a></p>
     <h2 class="page-title">${RESULTS[game.outcome][0]} against ${escapeHtml(game.opponent)}</h2>
     <p class="count">${escapeHtml(about)}.${link}</p>
-    <div class="workspace walk"><div><div data-part="board"></div><div class="controls" data-part="controls"></div></div>
+    <div class="workspace walk"><div><div data-part="board"></div><div class="controls" data-part="controls"></div><div data-part="toggle"></div></div>
     <div><div class="comment" data-part="comment"></div><div class="summary" data-part="summary"></div>
       <figure><figcaption>Your expected score <output data-reading></output></figcaption><div class="chart" data-part="chart"></div>
         <p class="key"><span><i class="mistake own"></i>Your mistake</span><span><i class="mistake their"></i>Your opponent's</span><span><i class="strong own"></i>Your strong move</span></p></figure>

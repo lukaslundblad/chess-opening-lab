@@ -147,8 +147,86 @@ To put pressure on a weak (isolated, doubled or backward) enemy pawn, by attacki
 A position after an Own Exit that several of the Player's Games in the same Line reach, whatever move order led there.
 
 **Habit**:
-A sound move the Player played in at least 3 Games of the last year, and in at least half of those with that position, where their lines have more than one answer. Sound means that at least 10% of Master Games play it, or that it is less than 0.3 pawns worse than Stockfish's best. Saved Lines that all have the same other move are not overruled by it: they are what the Player wants to learn.
-_Avoid_: Usual move (that can be a bad one)
+The move the Player usually makes in a Recurring Position. A Habit is judged only against Stockfish's best move in that same position, never against Master Games from another position. Where the Player's lines have more than one answer, only a sound Habit counts, and it is the Main Move until they choose another: a sound move the Player played in at least 3 Games of the last year, and in at least half of those with that position. Sound means that at least 10% of Master Games play it, or that it is less than 0.3 pawns worse than Stockfish's best. Saved Lines that all have the same other move are not overruled by it: they are what the Player wants to learn.
+_Avoid_: Tendency
+
+### Judging play
+
+**Par**:
+The score that the two players' ratings promise the Player in a Game, by the usual Elo formula: 50% against an equal, less against someone stronger.
+_Avoid_: Expected score (that comes from an Evaluation)
+
+**Transition**:
+The stretch of moves right after the Book Exit, where the Player must play on Main Ideas instead of memorised theory.
+_Avoid_: Early middlegame
+
+**Evaluation**:
+Stockfish's judgement of a position, from the Player's side.
+_Avoid_: Eval, score, engine line
+
+**Best Line**:
+Stockfish's best moves in a row from a position, searched deeper than the Evaluations of every Game move.
+_Avoid_: Engine line, PV
+
+**Slip**:
+A move in the Transition that makes the Evaluation clearly worse for the Player.
+_Avoid_: Mistake (that is any such move in a Game), blunder
+
+**Problem Line**:
+A Line the Player reaches often and then handles badly in the Transition. Problem Lines are ranked by how often they occur together with how much the Evaluation falls during the Transition; the Game result is shown but never decides the rank.
+_Avoid_: Weak opening, bad variation
+
+**Solution**:
+What to play instead in a Problem Line: up to three moves to change, the one that costs the Player most first. They come from the exit move, the Habits and the Slips in the Line's Games, each against a better move in that same position. If no single move is to blame, it is how Stockfish goes on from the Line's most common position.
+_Avoid_: Fix (that is a position from any opening, met in the last year), advice, tip
+
+**Strength**:
+Something the Player already does well: an Opening Choice that scores above Par, a Strong Line, a Gift they Punish at least 80% of the times it comes up, or an Endgame Type where their expected score rises by at least 5% on average. The Strengths page shows the Opening Choices, and the report shows the rest.
+_Avoid_: Strong point, best opening
+
+**Weakness**:
+An Opening Choice that scores below Par. Like a Strength, it is only shown if the last year doesn't contradict it, and it is called an early sign while luck could still explain it.
+_Avoid_: Problem Line (that is judged by the Transition, not by results), bad opening
+
+**Style**:
+How the Player's first 20 moves compare with their opponents' in the same Games: the share of moves that lower the expected score by at least 10%, and the time used.
+_Avoid_: Profile, character
+
+**Strong Line**:
+A Line the Player leaves by an Own Exit and then handles well in the Transition: their expected score rises by at least 5% on average. The counterpart of a Problem Line, ranked by how often it occurs together with how much the expected score rises; here too the Game result is shown but never decides the rank.
+_Avoid_: Good opening, best line (a Best Line is Stockfish's)
+
+### Walking through a Game
+
+**Walkthrough**:
+One whole Game played through on a board, with every move of both sides judged by Stockfish in the browser and the reason in words.
+_Avoid_: Game review, analysis (that is what the nightly job stores)
+
+**Mistake**:
+A move, anywhere in a Game and by either side, that lowers the expected score of the side playing it by at least 10%. A Slip is one of the Player's in the Transition.
+_Avoid_: Blunder
+
+**Inaccuracy**:
+A move that lowers the expected score by at least 5%, but less than a Mistake.
+_Avoid_: Small mistake
+
+**Strong Move**:
+A move of the Player's that was the only good one: every other move would have been a Mistake. Taking back a piece doesn't count, nor does a position with fewer than four moves.
+_Avoid_: Brilliant move, Strong Line, Strength
+
+**Key Moment**:
+A Mistake by either side or a Strong Move. The Walkthrough jumps between the Player's own, and to the opponent's only when asked to.
+_Avoid_: Turning point, highlight
+
+### Practising
+
+**Lesson**:
+What Practice asks for in a line of a Saved or Frequent Opening: it starts where the moves the Player already knows end, and goes on through the opponents' usual replies until there are at least three moves to learn. Each has its Reasons and what the Player usually played there instead. A move is known when the Player plays it in a Frequent Opening, or in at least 80% of their Games with that position (and at least 5) in the last year.
+_Avoid_: Exercise, task, Line (that ends at a Book Exit)
+
+**Main Move**:
+The answer the Player chose for a position where their Saved Lines and Frequent Openings have more than one. Practice asks for lines with Main Moves by itself.
+_Avoid_: Best move (that is Stockfish's), Main Line
 
 **Opening Map**:
 The Player's Games of the last year as blocks, one column for each move: as high as the number of Games, and coloured by their score against Par.

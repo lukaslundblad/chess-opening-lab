@@ -2,6 +2,9 @@
    practise.css for the list of Games. */
 .walk .controls button { min-height: 2.75rem; }
 .walk .controls button:last-child { flex: 2 1 0; padding: .45rem .5rem; }
+.theirs { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; margin-top: .4rem; color: var(--muted);
+          cursor: pointer; }
+.theirs input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); }
 .comment { min-height: 11rem; }
 .comment p { margin: .5rem 0 0; }
 .sign { display: inline-block; min-width: 1.5em; padding: 0 .3em; border-radius: 1em; text-align: center;
@@ -43,5 +46,11 @@
 /* The board and its buttons fit on a phone's screen together. */
 @media (max-width: 760px) {
   .comment { min-height: 9rem; }
+  /* What is said about the move comes right under the buttons, and the toggle after it. */
+  .walk { gap: 0; }
+  .walk > div { display: contents; }
+  .walk .comment { margin-top: 1.2rem; }
+  .walk :is([data-part="toggle"], [data-part="summary"], figure, .move-list) { order: 1; }
+  .walk .theirs { margin-top: .8rem; }
   .page-title + .count { margin: 0; font-size: .9rem; }
 }

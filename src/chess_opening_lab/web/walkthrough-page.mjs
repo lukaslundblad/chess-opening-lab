@@ -15,6 +15,7 @@ const { player } = app.dataset;
 const analyst = new Analyst(() => new Worker("stockfish/stockfish-19-lite-single.js"));
 const walks = new Map(); // the Games already judged while the page was open
 let newest = null;
+let theirs = false; // whether the next key moment can be the opponent's
 let view = {};
 
 const month = (time) => new Date(time * 1000).toISOString().slice(0, 7).replace("-", "/");
@@ -48,7 +49,7 @@ async function findGame(number, time) {
 function draw() {
   const { walk, drawn } = view;
   if (!walk) return;
-  for (const name of ["summary", "board", "controls", "comment", "chart", "moves"]) {
+  for (const name of ["summary", "board", "controls", "toggle", "comment", "chart", "moves"]) {
     const html = parts[`${name}Part`](walk, view);
     if (drawn[name] === html) continue;
     drawn[name] = html;
@@ -93,8 +94,9 @@ function step(by) {
 const ACTIONS = {
   back: () => step(-1),
   on: () => step(1),
-  key: () => go(view.walk.nextKey(view.at) ?? view.walk.length),
+  key: () => go(view.walk.nextKey(view.at, theirs) ?? view.walk.length),
   start: () => go(0),
+  theirs: () => { view.theirs = theirs = !theirs; },
   go: ({ at }) => go(Number(at)),
   leave: () => { view.side = null; },
   better: () => {
@@ -175,7 +177,7 @@ async function openPage() {
       walk = new Walkthrough(game, (...question) => analyst.ask(...question), drawSoon);
       walks.set(game.number, walk);
     }
-    Object.assign(own, { walk, at: 0, side: null, drawn: {} });
+    Object.assign(own, { walk, at: 0, side: null, theirs, drawn: {} });
     app.innerHTML = parts.gameHtml(walk);
     draw();
     if (!walk.done) walk.run();

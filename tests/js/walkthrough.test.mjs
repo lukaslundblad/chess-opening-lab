@@ -102,6 +102,14 @@ test("a missed mate and an allowed one are named", async () => {
   const walk = new Walkthrough(readGame(raw("1. f3 e5 2. g4 d6"), "laselu"), ask);
   await walk.run();
   assert.match(view.commentPart(walk, at(3)), /It allows mate in 1, starting with <span[^>]*>2\.\.\.Qh4#<\/span>\. Your opponent missed it and played/);
+  // The opponent's Mistake keeps its mark, but the next key moment only stops there when asked.
+  assert.match(view.movesPart(walk, at(3)), />d6 <b class="sign mistake">/);
+  assert.equal(walk.nextKey(3), null);
+  assert.equal(walk.nextKey(3, true), 4);
+  assert.match(view.controlsPart(walk, at(3)), /To the end/);
+  assert.match(view.togglePart(walk, at(3)), /data-action="theirs" >/);
+  assert.match(view.controlsPart(walk, { ...at(3), theirs: true }), /Next key moment/);
+  assert.match(view.togglePart(walk, { theirs: true }), /data-action="theirs" checked>/);
   const missed = view.commentPart(walk, at(4));
   assert.match(missed, /Your opponent&#39;s 2\.\.\.d6 is a mistake.*rose from 0% to.*There was a mate in 1, starting with/s);
   assert.doesNotMatch(missed, /found it|missed it/);
