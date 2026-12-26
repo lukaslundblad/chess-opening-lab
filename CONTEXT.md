@@ -285,6 +285,10 @@ _Avoid_: Session, daily challenge
 The one password that opens the Player's website. Nobody else can read or change anything there. It is always made by the `password` command, and only its hash is stored.
 _Avoid_: Login, account, token (that is what reaches GitHub or Lichess)
 
+**Load Test**:
+Many simulated visitors using a copy of the website at once, on one computer, to see whether anything fails or gets lost. The live website only gets a small check of 100 requests.
+_Avoid_: Stress test, benchmark
+
 ### Endgames
 
 **Endgame**:

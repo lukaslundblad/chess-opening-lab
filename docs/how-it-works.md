@@ -225,3 +225,5 @@ node --test "tests/js/*.test.*"   # the website's script and Worker
 ```
 
 CI runs all five on every pull request. The Python tests also need Node, because they check that the website's script ranks Games exactly like the report.
+
+The [load test](load-test.md) in `tests/load/` is run by hand, against a copy of the website on your own computer. CI only checks that it works. After a change to the Worker or to what the pages load, it shows whether the website still holds up. If you run it again, update its results.

@@ -38,6 +38,7 @@ Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run 
 ## More
 
 - [How it works](docs/how-it-works.md): every feature, the nightly job, the website setup and all the commands.
+- [Load test](docs/load-test.md): how the website holds up with up to 250 simulated visitors at once, and how that was measured.
 - [CONTEXT.md](CONTEXT.md): the project's vocabulary.
 - [docs/adr](docs/adr): the decisions behind the design.
 
