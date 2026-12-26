@@ -1,0 +1,43 @@
+name: Publish code
+
+# Copies main to the Public Copy after every merge (see docs/adr/0019). Without the
+# PUBLIC_REPO_TOKEN secret it only says that it isn't set up.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time. If merges come faster, the last one carries the others' changes too.
+concurrency:
+  group: publish-code
+
+jobs:
+  publish:
+    if: github.repository == 'lukaslundblad/chess-analysis'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PUBLIC_REPOSITORY: lukaslundblad/chess-opening-lab
+    steps:
+      # Always the newest main, also when an old run is started again.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::Nothing published: the PUBLIC_REPO_TOKEN secret isn't set."
+            exit 0
+          fi
+          # Hand git the token through its environment, so that it is in no address or log.
+          login=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$login"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $login"
+          .github/scripts/publish-code.sh "https://github.com/$PUBLIC_REPOSITORY.git"

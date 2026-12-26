@@ -1,0 +1,87 @@
+name: Nightly update
+
+# Pulls the Player's new Games every night and commits them to the `data` branch,
+# so the code on `main` stays free of generated files (see docs/adr/0002).
+# GitHub starts scheduled runs late on a quiet repository: the 03:17 UTC schedule
+# actually started six to seven and a half hours late. 20:17 UTC is 21:17 in Swedish
+# winter (22:17 in summer); with that delay the run starts around 03:20-05:00 there.
+on:
+  schedule:
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+    inputs:
+      site_only:
+        description: "Only rebuild the report and website (no new Games, no analysis)"
+        type: boolean
+        default: false
+      quick:
+        description: "Fetch and analyse only the newest Games (the website's Fetch button)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # Only in the Player's own repository. A copy of the code would otherwise commit the
+    # Player's Games to its own `data` branch, for everyone to see if the copy is public.
+    if: github.repository == 'lukaslundblad/chess-analysis'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get install -y stockfish && echo /usr/games >> "$GITHUB_PATH"
+      - run: uv sync --locked --no-dev
+
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data; then
+            git fetch origin data
+            git worktree add data-branch origin/data
+            git -C data-branch switch -c data
+          else
+            git worktree add --orphan -b data data-branch
+          fi
+
+      - if: ${{ !inputs.site_only }}
+        run: uv run chess-opening-lab --data data-branch sync
+
+      # Analysis is capped per night so the first run over years of Games is spread out,
+      # and stops well before the job timeout so its work is always committed. New Games
+      # are analysed first, so a quick run from the Fetch button covers them in minutes.
+      - if: ${{ !inputs.site_only }}
+        run: >-
+          uv run chess-opening-lab --data data-branch analyse --limit 1000
+          --max-minutes ${{ inputs.quick && '8' || '240' }}
+        env:
+          LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
+
+      # The report and the commit run even if analysis failed, so synced Games and
+      # finished analyses are never lost.
+      # Study pages not built yet are added until the time is up; built ones are cached.
+      - if: ${{ !cancelled() }}
+        run: >-
+          uv run chess-opening-lab --data data-branch report
+          --study-minutes ${{ inputs.quick && '2' || '45' }} --site-url
+        env:
+          LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
+
+      - name: Commit and push new data
+        if: ${{ !cancelled() }}
+        working-directory: data-branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No new games."
+          else
+            git commit -m "Nightly update $(date -u +%F)"
+            git push origin data
+          fi

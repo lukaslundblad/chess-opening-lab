@@ -1,0 +1,3 @@
+# Main Ideas come from Master Game statistics, not an AI model
+
+The project must be free to run, so Main Ideas are worked out by the code: from each Exit Position it counts what Master Games did over the next moves (where pieces went, which pawns advanced, which weaknesses were targeted) and describes it with templates. The Reasons given for each move (develops a piece, gains space, prepares another move) come from fixed rules about the board, for the same reason. We considered a paid AI API (rejected: costs money) and free AI tiers such as Gemini (rejected: daily limits and terms that can change). Polished written explanations can still be added by hand, for example from a Claude session, and saved in the repo.

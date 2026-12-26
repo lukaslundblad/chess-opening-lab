@@ -1,0 +1,43 @@
+name: Demo
+
+# Builds the Demo from the made-up Games in demo/ and publishes it on GitHub Pages (see
+# docs/adr/0014). It needs no secrets. It only runs where the repository is public: Pages is
+# free there, and the private repository has the Player's own website instead.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get install -y stockfish && echo /usr/games >> "$GITHUB_PATH"
+      - run: uv sync --locked --no-dev
+      # The line at the top of the Demo links to the repository it was built in.
+      - run: >-
+          uv run chess-opening-lab demo --out demo-site
+          --repository "${{ github.server_url }}/${{ github.repository }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: demo-site
+      - id: pages
+        uses: actions/deploy-pages@v5

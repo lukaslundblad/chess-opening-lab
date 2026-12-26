@@ -1,0 +1,41 @@
+[project]
+name = "chess-opening-lab"
+version = "0.1.0"
+description = "Finds where a chess.com player leaves opening theory, and how well they play from there."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
+requires-python = ">=3.12"
+dependencies = [
+    "chess>=1.11",
+    "httpx>=0.28",
+    "markdown>=3.11.4",
+]
+
+[project.scripts]
+chess-opening-lab = "chess_opening_lab.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "types-markdown>=3.11.4.20261217",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

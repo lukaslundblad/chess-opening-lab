@@ -1,0 +1,90 @@
+/* The My openings page. Colours come from the page template, and the board from board.css. */
+.workspace { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 2rem;
+             align-items: start; margin-top: 1.5rem; }
+.with-bar { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); gap: .5rem; }
+.eval { position: relative; background: #0b0c0e; border: 1px solid var(--line); border-radius: 6px;
+        overflow: hidden; }
+.eval.black { transform: scaleY(-1); }
+.eval div { position: absolute; inset: auto 0 0; background: #f2efe9; transition: height .4s; }
+/* The Evaluation is of the position on the board, not of a Preview over it. */
+.with-bar:has(.preview) .eval { opacity: .3; }
+.eval-text { min-height: 3.1em; margin: .6rem 0 0; font-size: .95rem; }
+.eval-text small { color: var(--muted); }
+.results h3 { border: 0; margin: 1.2rem 0 .4rem; padding: 0; font-size: 1rem; }
+.results button { display: block; width: 100%; text-align: left; font-weight: 400; margin-bottom: .4rem;
+                  background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.results button.current { border-color: var(--accent); }
+.results button b { overflow-wrap: anywhere; }
+.results button > span { display: block; color: var(--muted); font-size: .88rem; }
+.search { width: 100%; }
+.controls, .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.controls button { flex: 1 1 0; }
+button.quiet { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+button.danger { background: none; color: var(--bad); border: 1px solid var(--line); }
+button:focus-visible, .rows a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.status { min-height: 1.55em; margin: .7rem 0 0; scroll-margin: 4rem 0 6rem; }
+.help { margin-top: 2rem; color: var(--muted); }
+.help summary { cursor: pointer; }
+.help b { color: var(--ink); }
+.help code { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.note { display: block; margin-top: .7rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+           border-radius: 6px; padding: .45rem .6rem; width: 100%; resize: vertical; }
+.saved-line { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+              padding: .7rem .9rem; margin-bottom: .7rem; }
+.saved-line.current { border-color: var(--wood); }
+.saved-line h3 { border: 0; margin: 0 0 .3rem; padding: 0; font-size: 1rem; }
+.saved-line h3 button { display: block; width: 100%; text-align: left; background: none; padding: 0;
+                        color: var(--ink); font: inherit; overflow-wrap: anywhere; }
+.saved-line h3 small { color: var(--muted); font-weight: 400; margin-left: .3rem; }
+.variation > h3 button::before { content: "▸ "; color: var(--muted); }
+.variation > h3 button[aria-expanded="true"]::before { content: "▾ "; }
+.variation > .continues { margin-top: .8rem; }
+.continues .saved-line { background: var(--bg); padding: .6rem .7rem; margin-bottom: .5rem; }
+.continues .saved-line:last-child { margin-bottom: 0; }
+.moves { display: flex; flex-wrap: wrap; gap: .1rem .15rem; }
+.moves button { background: none; color: var(--ink); font-weight: 400; padding: .1rem .3rem;
+                border-radius: 4px; }
+.moves button:hover { background: var(--line); }
+.moves button.here { background: var(--accent); color: #10261a; font-weight: 600; }
+.moves button.noted { text-decoration: underline dotted var(--muted); text-underline-offset: 4px; }
+.panel { background: var(--card); border: 1px solid var(--wood); border-radius: 8px;
+         padding: .9rem 1rem; margin-bottom: 1rem; }
+.panel label { display: block; margin: .6rem 0; color: var(--muted); font-size: .85rem;
+               font-weight: 600; }
+.panel input, .panel select { display: block; width: 100%; }
+.panel h2, .page-title { border: 0; margin: 0 0 .3rem; padding: 0; font-size: 1.4rem; }
+.plain { border: 0; margin: 0; padding: 0; }
+.crumbs { margin: 1.5rem 0 0; }
+.rows { list-style: none; margin: 0 0 1rem; padding: 0; }
+.rows li { display: flex; align-items: center; gap: .6rem; border-bottom: 1px solid var(--line); padding: .45rem 0; }
+.rows a.open { flex: 1; min-width: 0; display: grid; grid-template-columns: 56px 1fr; gap: .8rem; align-items: center;
+               color: var(--ink); text-decoration: none; }
+.rows b { display: block; overflow-wrap: anywhere; }
+.rows small { color: var(--muted); }
+.sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
+.sheet table { display: table; width: 100%; border-collapse: collapse; }
+.sheet td, .sheet td span { white-space: normal; }
+.sheet .answer, .sheet .undecided { min-width: 6.5rem; }
+.sheet th, .sheet td { text-align: left; padding: .4rem .5rem .4rem 0; border-bottom: 1px solid var(--line); }
+.sheet td:last-child, .sheet th:last-child { text-align: right; padding-right: 0; }
+.sheet .answer { font-weight: 800; color: var(--accent); }
+.sheet .undecided { font-weight: 800; color: #e9a13b; }
+@media (prefers-reduced-motion: reduce) { .eval div { transition: none; } }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; margin-top: 1rem; }
+  /* On a phone the search comes first until there is a line to show on the board. */
+  .searching > :last-child { order: -1; }
+  /* An opening and the search have their own title and way back: the page header would push the board's buttons
+     under the tab bar. */
+  body:is([data-page="opening"], [data-page="practise"], [data-page="find"]) header { display: none; }
+  .crumbs { margin-top: calc(.8rem + env(safe-area-inset-top)); }
+}
+.button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.1rem;
+          border-radius: 6px; background: var(--accent); color: #10261a; font-weight: 600;
+          text-decoration: none; }
+.button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.button.quiet { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.small-print { color: var(--muted); font-size: .9rem; }
+.lookup { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: 1rem 0; }
+.lookup input { display: block; }

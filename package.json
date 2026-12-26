@@ -1,0 +1,7 @@
+{
+  "name": "chess-analysis-cloudflare-guard",
+  "description": "Only makes Cloudflare's `npx wrangler` run cloudflare/wrangler.mjs on branches with nothing to publish. The website's scripts have no dependencies.",
+  "private": true,
+  "version": "0.0.0",
+  "bin": { "wrangler": "./cloudflare/wrangler.mjs" }
+}

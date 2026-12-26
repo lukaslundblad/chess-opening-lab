@@ -1,0 +1,60 @@
+/* The Practise tab. The workspace, buttons and titles come from openings.css. */
+.exercises { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+             gap: .8rem; margin-top: 1rem; }
+.exercises a { display: block; background: var(--card); color: var(--ink); text-decoration: none;
+               border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; }
+.exercises a:hover { border-color: var(--accent); }
+.exercises a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.exercises b { display: block; font-size: 1.15rem; }
+.exercises span { color: var(--muted); }
+.clock { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 .4rem;
+         color: var(--muted); }
+.clock.own { margin: .4rem 0 0; color: var(--ink); }
+.clock b { font-size: 1.9rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.clock b.low { color: var(--bad); }
+.count { color: var(--muted); }
+.actions button { min-height: 2.75rem; }
+.today { background: var(--band); border-radius: 12px; padding: 1.1rem 1.2rem; margin-top: 1.5rem; }
+.today h2 { border: 0; margin: 0; padding: 0; }
+.today p { margin: .3rem 0 0; }
+.today ol { margin: .8rem 0 0; padding-left: 1.4rem; }
+.today li span { color: #d8c8b6; }
+select { max-width: 100%; }
+.plan { padding-left: 1.4rem; }
+.plan li { margin-bottom: .5rem; }
+.plan span { display: block; color: var(--muted); }
+.progress { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .9rem 2rem;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.progress a { font-weight: 600; text-decoration: none; color: var(--ink); }
+details { margin-top: 1rem; }
+summary { cursor: pointer; }
+.progress small { color: var(--muted); }
+.knowledge { display: flex; gap: 2px; height: .6rem; margin: .3rem 0; border-radius: .3rem; overflow: hidden; }
+.knowledge .known { background: var(--accent); }
+.knowledge .learning { background: #d0a62b; }
+.knowledge .new { background: #4a4e55; }
+.main-choices { display: grid; gap: 1rem; margin-top: 1rem;
+                grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+.main-choice { background: var(--card); border-radius: 12px; padding: 1rem; }
+.main-choice > div { display: grid; grid-template-columns: minmax(8rem, 42%) 1fr; gap: 1rem; margin-top: .7rem;
+                     align-items: start; }
+.option { display: block; width: 100%; text-align: left; margin-bottom: .5rem; }
+.main-choice .option { background: var(--bg); }
+.option small { display: block; color: var(--muted); font-weight: 400; }
+.option span { color: var(--muted); }
+.main-choice .option[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.option[aria-pressed="true"] span { color: var(--accent); }
+.main-choice p { margin: 0 0 .4rem; }
+.checked { list-style: none; margin: 1rem 0 0; padding: 0; }
+.checked li { display: grid; grid-template-columns: 3.2rem 1fr; gap: .6rem; padding: .7rem 0;
+              border-bottom: 1px solid var(--line); }
+.checked p { margin: 0; }
+.checked small { color: var(--muted); }
+.result { font-weight: 800; }
+.times { list-style: none; margin: 1rem 0 0; padding: 0; }
+.times li { display: grid; grid-template-columns: 4.5rem 1fr 6rem; gap: .6rem; align-items: center; margin-bottom: .3rem; }
+.time i { display: block; height: .7rem; border-radius: 3px; background: var(--accent); }
+.time .slow { background: #f0a35a; }
+.time .wrong { background: var(--bad); }
+.times li > small { grid-column: 1 / -1; color: var(--muted, inherit); }
+.times li > span:nth-child(3) { text-align: right; white-space: nowrap; }

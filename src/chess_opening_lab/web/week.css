@@ -1,0 +1,16 @@
+/* The Week in Short. Green is always better and orange worse, and the words say so too. */
+.ratings { margin: 1rem 0; max-width: 560px; }
+.ratings svg { display: block; width: 100%; }
+.ratings polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.ratings circle { fill: var(--accent); }
+.ratings text { fill: var(--ink); font-size: 14px; font-weight: 700; }
+.ratings figcaption { color: var(--muted); font-size: .9rem; }
+.week-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+.week-card { border-radius: 12px; padding: 1rem; background: var(--card); }
+.week-card h3 { border: 0; margin: 0; padding: 0; font-size: 1.05rem; }
+.week-card p { margin: .3rem 0 0; }
+.week-card.better { background: #1a3426; }
+.week-card.worse { background: #40291a; }
+.next { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 6px;
+        background: var(--accent); color: #10261a; font-weight: 700; text-decoration: none; }
+.next:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

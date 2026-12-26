@@ -1,0 +1,32 @@
+/* Boards drawn by board.mjs, with the same colours as the diagrams, and the Previews. */
+.board { position: relative; scroll-margin-top: 4rem; display: grid; grid-template-columns: repeat(8, 1fr);
+         border-radius: 6px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.square { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0;
+          background: #ffce9e; color: #7a4a1e; cursor: default; }
+.square.dark { background: #d18b47; color: #ffe3c4; }
+.square.last { background: #cdd16a; }
+.square.dark.last { background: #aaa23b; }
+.square.selected, .square.dark.selected { background: #7fb37a; }
+.square.hint, .square.dark.hint { box-shadow: inset 0 0 0 4px #2e9e4f; }
+.square svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.square.target::after { content: ""; position: absolute; inset: 36%; border-radius: 50%;
+                        background: #15171a66; }
+.square.target:has(svg)::after { inset: 4%; background: none; border: 4px solid #15171a66; }
+.square i { position: absolute; font: 600 .65rem/1 Figtree, sans-serif; pointer-events: none; }
+.square .file { right: 3px; bottom: 3px; }
+.square .rank { left: 3px; top: 3px; }
+.board.playable { touch-action: none; }
+.board.playable .square:has(svg), .board.playable .target { cursor: pointer; }
+.board svg.dragged { z-index: 3; }
+.square:has(.dragged) { z-index: 3; }
+.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.arrows line { stroke: #1f8f49; stroke-width: .16; opacity: .9; }
+.arrows polygon { fill: #1f8f49; opacity: .9; }
+.arrows circle { fill: #fff; }
+.arrows text { font: 800 .38px Figtree, sans-serif; fill: #15171a; text-anchor: middle; }
+.mini .square { cursor: inherit; }
+.move.previewed { background: var(--line); border-radius: 4px; box-shadow: 0 0 0 2px var(--line); }
+.preview { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.preview.floating { position: fixed; inset: auto; z-index: 10; box-shadow: 0 6px 24px #000a; }
+.arrows .bad line { stroke: #d9463a; }
+.arrows .bad polygon { fill: #d9463a; }

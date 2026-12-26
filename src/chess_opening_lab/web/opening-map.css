@@ -1,0 +1,19 @@
+/* The Opening Map. The page also loads openings.css for the board and the buttons. */
+.map-page { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; }
+.here h2 { border: 0; margin: .6rem 0 0; padding: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.map { position: relative; }
+.block { position: absolute; width: calc(25% - 3px); overflow: hidden; border-radius: 4px; padding: 0 .4rem;
+         color: #fff; font-size: .85rem; line-height: 1.25; text-decoration: none; background: #4a4e56; }
+.block b, .block span { display: block; white-space: nowrap; }
+.above { background: #1f7a48; }
+.below { background: #a8501c; }
+.level { background: #4a4e56; }
+.few { background: #2b2e33; }
+.block:hover, .block:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .9rem; }
+.key i { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; margin-right: .4rem; vertical-align: -.1rem; }
+@media (max-width: 720px) {
+  .map-page { grid-template-columns: minmax(0, 1fr); }
+  .here { display: grid; grid-template-columns: 110px 1fr; gap: .9rem; align-items: start; }
+  .here h2 { margin-top: 0; }
+}
