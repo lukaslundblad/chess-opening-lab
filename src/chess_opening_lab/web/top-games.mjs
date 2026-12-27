@@ -1,10 +1,12 @@
 // The page of the top players' games. The address says what is open: "#" is the list of Model
-// Games with the players and the Watches, and "#<id>" one of the games.
+// Games with the players and the Watches, "#<id>" one of the games, and "#moves/…" the Move Tree
+// of a Watch.
 import { BoardInput } from "./board-input.mjs";
 import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
 import { day, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
+import { differenceText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
 import { asChosen, followed, isSame, nameOf, playerText } from "./watches.mjs";
 
@@ -55,6 +57,21 @@ function gamesHtml() {
     ${seen.length ? `<details><summary>${plural(seen.length, "game")} you have been through</summary><ul class="model-games">${seen.map(gameHtml).join("")}</ul></details>` : ""}`;
 }
 
+function movesHtml() {
+  const watches = index.watches.filter(({ tree }) => tree);
+  if (!watches.length) return "";
+  const cards = watches.map(({ name, colour, tree, differences }) => {
+    const rows = differences.map((row) => `<li><p>${markedMoves(row.moves, colour)}</p>
+      <p>${escapeHtml(differenceText(row))} <a href="${treeAddress(tree, row.moves)}">See the position</a></p></li>`);
+    return `<article><h3 class="plain">${escapeHtml(name)} <small>as ${colourName(colour)}</small></h3>
+      ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : "<p>Nothing that you play often here is rare among top players.</p>"}
+      <a class="button quiet" href="${treeAddress(tree)}">Explore their moves</a></article>`;
+  });
+  return `<h2 id="moves">Your moves and theirs</h2>
+    <p>Where top players hardly ever play what you usually do, and every move they tried in your openings in the last year.</p>
+    <div class="groups">${cards.join("")}</div>`;
+}
+
 function playersHtml() {
   const groups = index.players.filter(({ players }) => players.length);
   if (!groups.length) return "";
@@ -98,7 +115,7 @@ function watchesHtml() {
     <p class="status ${view.problem ? "bad" : ""}" role="status">${escapeHtml(view.said ?? "")}</p>`;
 }
 
-const listHtml = () => `${gamesHtml()}${playersHtml()}${watchesHtml()}
+const listHtml = () => `${gamesHtml()}${movesHtml()}${playersHtml()}${watchesHtml()}
   <p class="count">The games come from the <a href="https://lichess.org/broadcast">broadcasts on Lichess</a>, which shares them under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>`;
 
 async function choose(next, said) {
@@ -141,7 +158,8 @@ const input = new BoardInput(app, {
 
 function ending() {
   const next = index.games.find((game) => !isSeen(game) && game.id !== view.exercise.data.id);
-  return `<div class="actions">${next ? `<a class="button" href="#${next.id}">Next game</a>` : ""}<a class="button quiet" href="#">All games</a></div>`;
+  const tree = index.watches.find(({ id }) => id === view.exercise.data.watch)?.tree;
+  return `<div class="actions">${next ? `<a class="button" href="#${next.id}">Next game</a>` : ""}${tree ? `<a class="button quiet" href="${treeAddress(tree)}">What others play here</a>` : ""}<a class="button quiet" href="#">All games</a></div>`;
 }
 
 function render() {
@@ -151,7 +169,7 @@ function render() {
     // Drawing again must not lose the keyboard's place.
     const { square, action } = document.activeElement?.dataset ?? {};
     const body = exercise
-      ? `<h2 class="page-title">${escapeHtml(exercise.data.opening)}</h2>${view.unsaved ? '<p class="bad">That you have been through it couldn\'t be stored. Check your connection.</p>' : ""}${exercise.html(input, ending)}`
+      ? `<h2 class="page-title">${escapeHtml(exercise.data.opening ?? exercise.data.name)}</h2>${view.unsaved ? '<p class="bad">That you have been through it couldn\'t be stored. Check your connection.</p>' : ""}${exercise.html(input, ending)}`
       : `<p role="status">${problem || "Loading…"}</p>`;
     app.innerHTML = `<p class="crumbs"><a href="#">← Top players' games</a></p>${body}`;
     exercise?.drawn(app);
@@ -174,13 +192,20 @@ async function openPage() {
   view.exercise?.stop();
   const id = location.hash.slice(1);
   const isGame = /^[A-Za-z0-9]{8}$/.test(id);
-  const own = { page: isGame ? "game" : "list" };
+  const tree = readTreeAddress(location.hash);
+  const own = { page: isGame || tree ? "game" : "list" };
   view = own;
   render();
-  if (isGame) window.scrollTo(0, 0);
+  if (own.page === "game") window.scrollTo(0, 0);
   try {
     if (!index) await load();
-    if (isGame) {
+    if (tree) {
+      const data = await ask(tree.file);
+      if (view !== own) return;
+      // The address follows the board, so that a position can be opened again.
+      const onMove = (moves) => history.replaceState(null, "", treeAddress(tree.file, moves));
+      own.exercise = new TopMoves(data, { moves: tree.moves, onMove });
+    } else if (isGame) {
       const game = await ask(`model-${id}.json`);
       if (view !== own) return;
       own.exercise = new ModelGame(game, {
@@ -196,7 +221,7 @@ async function openPage() {
   }
   if (view !== own) return;
   render();
-  if (!isGame && ["waiting", "players", "following"].includes(id)) document.getElementById(id)?.scrollIntoView();
+  if (own.page === "list" && ["waiting", "moves", "players", "following"].includes(id)) document.getElementById(id)?.scrollIntoView();
 }
 
 app.addEventListener("click", (event) => {

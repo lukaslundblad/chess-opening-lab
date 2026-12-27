@@ -45,6 +45,7 @@ from chess_opening_lab.top_games import (
     update_top_games,
     watches_of,
 )
+from chess_opening_lab.top_moves import file_name, move_tree
 from chess_opening_lab.watches import (
     MAX_WAITING,
     WAITING,
@@ -408,6 +409,57 @@ def test_role_models_play_the_same_lines_more_than_once() -> None:
 
 
 # ---------------------------------------------------------------------------------------
+# The Move Tree
+
+
+def test_a_move_tree_has_every_move_and_joins_other_move_orders() -> None:
+    watch = saved_watch(SAVED)
+    games = [
+        master_game(FRENCH + " Bd3 Bd6", "aaaaaaaa"),
+        master_game("d4 e6 e4 d5 exd5 exd5 Nf3 Nf6", "bbbbbbbb", white_rating=2500),
+        master_game(FRENCH, "cccccccc", date="2025-01-01"),
+    ]
+    own = OwnGames([own_game("1. e4 e6 2. d4 c5", "x", "loss")], NOW)
+    tree = move_tree([found(game) for game in games], watch, own, NOW)
+    assert tree is not None
+    first, second = tree["games"]  # the strongest first, and none older than a year
+    assert (first["id"], second["id"]) == ("aaaaaaaa", "bbbbbbbb")
+    assert first["at"][0] == second["at"][0] == 1
+    assert first["at"][3] == second["at"][3] > 1  # 1.e4 e6 2.d4 and 1.d4 e6 2.e4
+    assert first["at"][1] == 0  # only one of them started with 1.e4
+    assert first["at"][-1] == 0
+    assert tree["start"] == FRENCH.split()[:7]
+    assert tree["own"][str(first["at"][3])] == {"c5": [1, 0.0]}
+    # After three of the Player's own moves, every game that goes on is in the pool.
+    assert first["at"][4] in tree["before"]
+    assert first["at"][6] not in tree["before"]
+    assert move_tree([], watch, own, NOW) is None
+
+
+def test_a_usual_move_that_no_top_player_chooses_is_a_difference() -> None:
+    watch = saved_watch(SAVED)
+    pool = [found(master_game(FRENCH, f"{i:08d}")) for i in range(12)]
+    mine = "1. e4 e6 2. d4 d5 3. exd5 exd5 4. Nf3 "
+    games = [own_game(mine + ("a6" if i else "Nc6"), str(i)) for i in range(5)]
+    tree = move_tree(pool, watch, OwnGames(games, NOW), NOW)
+    assert tree is not None
+    [difference] = tree["differences"]
+    assert difference == {
+        "moves": FRENCH.split()[:7],
+        "you": ["a6", 4, 5],
+        "youTop": 0,
+        "top": ["Nc6", 12, 12],
+        "score": 1.0,
+    }
+    # The same move as they play, or too few games of theirs, is none.
+    same = OwnGames([own_game(mine + "Nc6", str(i)) for i in range(5)], NOW)
+    for fewer, played in ((pool, same), (pool[:9], OwnGames(games, NOW))):
+        tree = move_tree(fewer, watch, played, NOW)
+        assert tree is not None
+        assert tree["differences"] == []
+
+
+# ---------------------------------------------------------------------------------------
 # The comments
 
 
@@ -511,6 +563,9 @@ def test_the_nightly_step_fills_the_website(tmp_path: Path) -> None:
     assert index["games"][0]["outcome"] == "win"
     assert index["games"][0]["names"] == ["White", "Black"]
     assert index["watches"][0]["found"] == 2
+    tree = file_name(watches.watches[0])
+    assert index["watches"][0]["tree"] == tree
+    assert len(files[tree]["games"]) == 2
     assert index["starting"] == [{"name": "Catalan Opening", "colour": "white"}]
     assert index["players"][0]["players"][0]["name"] == "Bo Black"
     assert files["model-aaaaaaaa.json"]["moves"] == LONG.split()

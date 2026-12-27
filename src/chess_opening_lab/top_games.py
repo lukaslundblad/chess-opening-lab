@@ -17,6 +17,7 @@ from chess_opening_lab.model_look import Look, look_at
 from chess_opening_lab.role_models import role_models
 from chess_opening_lab.site_storage import read_site
 from chess_opening_lab.theory import TheorySource
+from chess_opening_lab.top_moves import file_name, move_tree
 from chess_opening_lab.watches import WatchList, resolve
 
 LOG_PREFIX = "model:"
@@ -92,9 +93,10 @@ def site_files(
     now: datetime,
     names: Mapping[str, Colour] | None = None,
 ) -> dict[str, Any]:
-    """The files of the website, by name: `top-games.json` with the lists, and one for each
-    Model Game with its comments. Of the games that the Player has been through, the last ones
-    stay. `names` are the openings that are watched until the Player chooses."""
+    """The files of the website, by name: `top-games.json` with the lists, one for each
+    Model Game with its comments, and one for the Move Tree of each Watch. Of the games that the
+    Player has been through, the last ones stay. `names` are the openings that are watched until
+    the Player chooses."""
     names = names or {}
     own = OwnGames(games, now)
     watches = {watch.id: watch for watch in watch_list.watches}
@@ -136,6 +138,11 @@ def site_files(
         files[f"model-{game_id}.json"] = {**about, **comments}
         listed.append(about)
     listed.sort(key=lambda entry: (not entry["written"], entry["picked"], entry["id"]))
+    trees = {}
+    for watch in watch_list.watches:
+        tree = move_tree(store.pool.values(), watch, own, now)
+        if tree:
+            files[file_name(watch)] = trees[watch.id] = tree
     files["top-games.json"] = {
         "games": listed,
         "watches": [
@@ -144,6 +151,8 @@ def site_files(
                 "name": watch.name,
                 "colour": watch.colour,
                 "found": sum(1 for f in store.pool.values() if f.watch == watch.id),
+                "tree": file_name(watch) if watch.id in trees else None,
+                "differences": trees.get(watch.id, {}).get("differences", []),
             }
             for watch in watch_list.watches
         ],

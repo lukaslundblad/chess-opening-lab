@@ -293,6 +293,10 @@ _Avoid_: Example game, Game (that is the Player's own), Walkthrough (that judges
 A strong player who was in one of the Watches at least twice in the last year, with the Player's colour. Moves that few others play, and a second opening they share with the Player, put them higher.
 _Avoid_: Favourite player, idol
 
+**Move Tree**:
+Every move that top players tried in a Watch in the last year, by position, next to what the Player did there. A Difference is a position in it where the Player usually plays a move that at most a tenth of the top players chose.
+_Avoid_: Opening explorer (that is Lichess's), Opening Map (that shows the Player's own Games)
+
 ### The website
 
 **Site Password**:

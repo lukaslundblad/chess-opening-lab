@@ -1,0 +1,70 @@
+// Tests for exploring every move that top players tried in a Watch.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { differenceText, readTreeAddress, TopMoves, treeAddress } from "../../src/chess_opening_lab/web/top-moves.mjs";
+
+const about = { ratings: [2700, 2650], date: "2026-12-01", url: "https://lichess.org/x" };
+// 1.d4 e6 2.e4 gets to the position after 1.e4 e6 2.d4, which has number 4.
+const TREE = {
+  name: "My <French>", colour: "black", start: ["e4", "e6"], before: [1, 2, 3],
+  games: [
+    { ...about, id: "a", white: "Ann", black: "Bo", score: 1, moves: "e4 e6 d4 d5 e5", at: [1, 2, 3, 4, 5, 0] },
+    { ...about, id: "b", white: "Cy", black: "Di", score: 0, moves: "e4 e6 d4 d5 Nc3", at: [1, 2, 3, 4, 5, 0] },
+    { ...about, id: "c", white: "Ed", black: "Flo", score: 0.5, moves: "d4 e6 e4 c5", at: [1, 0, 0, 4, 0] },
+  ],
+  own: { 4: { d5: [3, 0.5], a6: [1, 1] } },
+  differences: [],
+};
+const input = { marks: () => ({ playable: true }), promotionHtml: () => "" };
+
+test("the tree starts where its games meet, and counts the moves from there", () => {
+  const tree = new TopMoves(TREE, {});
+  assert.deepEqual(tree.path, ["e4", "e6"]);
+  assert.deepEqual(tree.next, [{ san: "d4", games: 2, points: 1 }]);
+  assert.match(tree.html(input), /What their opponents chose.*2 games of top players.*You didn't\..*never got into your My &#60;French&#62;/s);
+});
+
+test("a game that came with another move order counts as well", () => {
+  const seen = [];
+  const tree = new TopMoves(TREE, { onMove: (moves) => seen.push(moves.join(" ")) });
+  tree.actions.move({ san: "d4" });
+  assert.deepEqual(tree.next.map(({ san, games }) => [san, games]), [["d5", 2], ["c5", 1]]);
+  const page = tree.html(input);
+  assert.match(page, /What top players chose with your colour.*2\.\.\.d5.*67%.*75%.*3 games, got 50%.*2\.\.\.a6.*nobody.*and you 4 times/s);
+  assert.doesNotMatch(page, /aren't counted/);
+  assert.match(page, /openings\.html#add=1\.e4%20e6%202\.d4"/);
+  tree.go("c5");
+  assert.match(tree.html(input), /aren't followed further.*Ed against Flo.*draw/s);
+  tree.key("ArrowLeft");
+  tree.key("ArrowLeft");
+  assert.equal(tree.places.length, 2);
+  tree.key("ArrowRight");
+  tree.key("ArrowRight"); // the moves that were taken back come again
+  assert.deepEqual(tree.path, ["e4", "e6", "d4", "c5"]);
+  assert.deepEqual(seen, ["e4 e6 d4", "e4 e6 d4 c5", "e4 e6 d4", "e4 e6", "e4 e6 d4", "e4 e6 d4 c5"]);
+  assert.equal(tree.key("x"), false);
+});
+
+test("a move that nobody played leaves the board as it was", () => {
+  const tree = new TopMoves(TREE, { moves: ["e4", "e6", "d4", "a6"] });
+  assert.deepEqual(tree.path, ["e4", "e6", "d4"]);
+  tree.play("h5");
+  assert.deepEqual(tree.path, ["e4", "e6", "d4"]);
+  assert.match(tree.html(input), /No top player went for 2\.\.\.h5 here/);
+});
+
+test("the address of a position opens it again", () => {
+  const file = "top-moves-0123456789.json";
+  const address = treeAddress(file, ["e4", "Bb5+"]);
+  assert.deepEqual(readTreeAddress(address), { file, moves: ["e4", "Bb5+"] });
+  assert.deepEqual(readTreeAddress(treeAddress(file)), { file, moves: null });
+  assert.deepEqual(readTreeAddress(`#moves/0123456789/%E0%A4%A`), { file, moves: null });
+  assert.equal(readTreeAddress("#moves"), null);
+  assert.equal(readTreeAddress("#AbCd1234"), null);
+});
+
+test("a difference is told in one sentence or two", () => {
+  const row = { moves: ["e4", "e6", "d4", "d5", "Nc3", "Nf6", "e5"], you: ["Ng8", 4, 7], youTop: 0, top: ["Nfd7", 30, 30] };
+  assert.equal(differenceText(row), "You play 4...Ng8 here, in 4 of your 7 games. None of the 30 top games had that. They all chose 4...Nfd7.");
+  assert.match(differenceText({ ...row, youTop: 2, top: ["Nfd7", 24, 30] }), /Only 2 of the 30 top games had that\. 80% chose/);
+});

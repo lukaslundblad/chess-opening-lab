@@ -26,10 +26,25 @@
 .role-models summary span { display: block; }
 .role-models ul { margin: 0 0 .8rem; padding-left: 1rem; border-left: 2px solid var(--line); }
 .role-models ul li { margin-bottom: .6rem; font-size: .95rem; }
+.differences { margin: .5rem 0 1rem; padding-left: 1.1rem; }
+.differences li { margin-bottom: .9rem; }
+.differences p { margin: 0 0 .2rem; }
+.top-moves .path { margin: 0; font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
+.top-moves table { display: table; width: 100%; border-collapse: collapse; }
+.top-moves th, .top-moves td { padding: .35rem .5rem .35rem 0; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.top-moves thead th { color: var(--muted); font-weight: 400; font-size: .9rem; }
+.top-moves td small { display: block; color: var(--muted); }
+.top-moves th button { min-width: 5.5rem; min-height: 2.5rem; text-align: left; }
+.share { display: block; padding-left: .3rem; border-radius: 3px;
+         background: linear-gradient(to right, var(--band) var(--share), transparent var(--share)); }
+.from-here { margin: 0 0 1rem; padding-left: 1.1rem; }
+.from-here li { margin-bottom: .35rem; }
+.from-here small { color: var(--muted); }
 .watches li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; padding: .6rem 0;
               border-bottom: 1px solid var(--line); }
 .watches li button { margin-left: auto; }
 form.actions input[type=search] { flex: 1 1 16rem; width: auto; }
 @media (max-width: 760px) {
   .model .comment { min-height: 0; }
+  .top-moves th button { min-width: 0; width: 100%; padding: .4rem .5rem; }
 }

@@ -91,6 +91,12 @@ class OwnGames:
         score = self._points[colour, key, usual] / times
         return Habit(played.total(), usual, times, score, dict(played))
 
+    def played(self, key: str, colour: Colour) -> dict[str, tuple[int, float]]:
+        """Every move that was played in the position in these Games, by either side: how often,
+        and what the Player scored with it."""
+        moves = self._moves.get((colour, key), Counter[str]())
+        return {san: (n, self._points[colour, key, san] / n) for san, n in moves.most_common()}
+
     def been(self, keys: Sequence[str], colour: Colour) -> tuple[int, int]:
         """How many moves (plies) into a game the Player has been, and how often they were
         there. `keys` are the positions after each move."""

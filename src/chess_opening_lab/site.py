@@ -565,7 +565,13 @@ TOP_GAMES_BODY = """<link rel="stylesheet" href="openings.css">
 <div id="top-games-app"><p><em>Loading the games…</em></p></div>
 <noscript><p>This page needs JavaScript to show the games.</p></noscript>
 <script type="module" src="top-games.mjs"></script>"""
-TOP_GAMES_FILES = ("top-games.css", "top-games.mjs", "model-game.mjs", "watches.mjs")
+TOP_GAMES_FILES = (
+    "top-games.css",
+    "top-games.mjs",
+    "model-game.mjs",
+    "top-moves.mjs",
+    "watches.mjs",
+)
 # What every page loads: the navigation, and the Previews with their board.
 SHARED_FILES = ("nav.js", "preview.mjs", "board.mjs", "board.css", "chess.mjs")
 

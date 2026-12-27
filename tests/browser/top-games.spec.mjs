@@ -52,3 +52,22 @@ test("Today ends with a game of top players", async ({ page }) => {
   await page.goto("practise.html");
   await expect(page.locator(".today li").last()).toContainText("A game of top players");
 });
+
+test("the moves of top players can be explored on the board", async ({ page, press }) => {
+  await page.goto("top-games.html#moves");
+  await press(page.getByRole("link", { name: "Explore their moves" }).first());
+  const table = page.locator(".top-moves table");
+  await expect(table).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  const path = page.locator(".top-moves .path");
+  const before = await path.textContent();
+  await press(table.getByRole("button").first());
+  await expect(path).not.toHaveText(before);
+  const after = await path.textContent();
+  await page.reload();
+  await expect(path).toHaveText(after);
+  await press(page.getByRole("button", { name: "One move back" }));
+  await expect(path).toHaveText(before);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Your moves and theirs" })).toBeVisible();
+});
