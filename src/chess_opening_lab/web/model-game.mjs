@@ -6,6 +6,7 @@ import { boardHtml } from "./board.mjs";
 import { colourName, escapeHtml, firstMoves, markedMoves, movesText, plural } from "./html.mjs";
 import { compareMoves } from "./move-judge.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
+import { canSpeak, Showing } from "./showing.mjs";
 import { chartPart, movesPart } from "./walkthrough-view.mjs";
 
 // How many moves the Player guesses when they play along.
@@ -58,8 +59,8 @@ export const players = ({ white, black, ratings }) => `${white} (${ratings[0]}) 
 
 export class ModelGame {
   // `onDone` hears once that the Player has reached the end. `compare` judges a guess that isn't
-  // the move of the game (see move-judge.mjs).
-  constructor(game, { redraw, onDone, single = false, compare = compareMoves }) {
+  // the move of the game (see move-judge.mjs). `voice` is what a Showing speaks and waits with.
+  constructor(game, { redraw, onDone, single = false, compare = compareMoves, voice = {} }) {
     Object.assign(this, { data: game, redraw, onDone, single, compare });
     // `at` is the number of moves played on the board, and in a better line `side` is
     // { from, moves, at }, where `from` is the position it starts in.
@@ -68,6 +69,7 @@ export class ModelGame {
     this.told = new Map(); // what the Player played instead of guessing on, by ply
     this.found = new Map(); // how good each guess was: "same", "good", "other" or "shown"
     this.along = false;
+    this.showing = new Showing(this, voice);
   }
 
   // What the Practice Log hears at the end: the game itself, and how each move to guess went that
@@ -136,7 +138,13 @@ export class ModelGame {
   // -------------------------------------------------------------------------------------
   // Moving through the game
 
+  // The Player goes somewhere, which ends a Showing.
   go(at) {
+    this.showing.stop();
+    this.put(at);
+  }
+
+  put(at) {
     Object.assign(this, { at: Math.max(0, Math.min(this.length, at)), side: null, checking: null, selected: null, promotion: null });
     if (this.at < this.length || this.done) return;
     this.done = true;
@@ -144,15 +152,18 @@ export class ModelGame {
   }
 
   step(by) {
+    this.showing.stop();
     const { side } = this;
     if (side) side.at = Math.max(0, Math.min(side.moves.length, side.at + by));
-    else {
-      if (by > 0 && this.asking) {
-        this.told.set(this.at, "");
-        this.found.set(this.at, "shown");
-      }
-      this.go(this.at + by);
-    }
+    else if (by > 0 && this.asking) this.giveUp();
+    else this.go(this.at + by);
+  }
+
+  // Shows the move that was to be guessed.
+  giveUp() {
+    this.told.set(this.at, "");
+    this.found.set(this.at, "shown");
+    this.put(this.at + 1);
   }
 
   // Where the next key moment is: after a move that matters, or before one to guess.
@@ -170,7 +181,7 @@ export class ModelGame {
     const tell = (text, found) => {
       this.told.set(ply, text);
       this.found.set(ply, found);
-      this.go(ply + 1);
+      this.put(ply + 1);
     };
     const mover = this.names[ply % 2];
     if (san === answer) tell(`You found it. ${mover} played the same.`, "same");
@@ -189,6 +200,7 @@ export class ModelGame {
   }
 
   stop() {
+    this.showing.stop();
     this.checking = null;
   }
 
@@ -204,7 +216,7 @@ export class ModelGame {
     const { own } = this;
     return `<p class="count">${escapeHtml(players(data))}. ${escapeHtml(data.event)}, ${day(data.date)}.
         <a href="${escapeHtml(data.url)}">Open on Lichess</a></p>
-      <div class="workspace walk model"><div><div>${this.boardHtml(input)}</div><div class="controls">${this.controlsHtml()}</div></div>
+      <div class="workspace walk model"><div><div>${this.boardHtml(input)}</div><div class="controls">${this.controlsHtml()}</div>${this.showingHtml()}</div>
       <div><div class="comment" role="status">${this.commentHtml()}${this.done && !this.side ? ending() : ""}</div>
         <figure><figcaption>${escapeHtml(this.names[own])}'s expected score</figcaption><div class="chart">${chartPart(this, this)}</div>
           <p class="key"><span><i class="mistake own"></i>${escapeHtml(this.names[own])}'s mistake</span><span><i class="mistake their"></i>${escapeHtml(this.names[1 - own])}'s</span><span><i class="strong own"></i>Strong move</span></p></figure>
@@ -218,14 +230,21 @@ export class ModelGame {
   }
 
   controlsHtml() {
-    const { side, at } = this;
+    const { side, at, showing } = this;
     const [now, last] = side ? [side.at, side.moves.length] : [at, this.length];
     const step = (action, label, name, off) =>
       `<button type="button" class="quiet" data-action="${action}" aria-label="${name}" ${off ? "disabled" : ""}>${label}</button>`;
     let main = button("next-key", this.nextKey() === this.length ? "To the end" : "Next key moment");
-    if (side) main = button("leave", "Back to the game");
+    if (showing.on) main = button("stop-showing", "Stop");
+    else if (side) main = button("leave", "Back to the game");
     else if (at === this.length) main = button("first", "Back to the start", "quiet");
     return `${step("back", "◀", "One move back", now === 0)}${step("on", "▶", "One move on", now === last)}${main}`;
+  }
+
+  // The ways to let the game play by itself.
+  showingHtml() {
+    if (this.showing.on || this.side || this.asking || this.at === this.length) return "";
+    return `<div class="actions showing">${button("show", "Let it play", "quiet")}${canSpeak() ? button("show-aloud", "Read it aloud", "quiet") : ""}</div>`;
   }
 
   commentHtml() {
@@ -337,6 +356,9 @@ export class ModelGame {
     tell: () => this.step(1),
     first: () => this.go(0),
     along: () => this.playAlong(),
+    show: () => { this.showing.start(false); },
+    "show-aloud": () => { this.showing.start(true); },
+    "stop-showing": () => this.showing.stop(),
     leave: () => { this.side = null; },
     go: ({ at }) => this.go(Number(at)),
     "next-key": () => {
@@ -344,6 +366,7 @@ export class ModelGame {
       else this.go(this.nextKey());
     },
     better: () => {
+      this.showing.stop();
       const { from, moves, title } = this.data.notes[this.at - 1].line;
       this.side = { from, moves, title, at: 1 };
     },

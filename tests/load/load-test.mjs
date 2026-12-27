@@ -31,7 +31,7 @@ export const PAGES = {
     ...SCRIPTS(
       "preview practise board board-input chess clock-exercise engine html lessons line-check line-pages " +
         "line-practice line-reasons listening lost-win main-moves model-game move-judge openings-frequent " +
-        "openings-model opponent practice-log puzzle-exercise quick-round speed-round today walkthrough walkthrough-view watches",
+        "openings-model opponent practice-log puzzle-exercise quick-round showing speed-round today walkthrough walkthrough-view watches",
     ),
     "/lessons.json", "/reasons.json", "/usual-moves.json", "/frequent-openings.json", "/game-moves.json",
     "/practice.json", "/puzzles.json", "/lost-wins.json", "/top-games.json",

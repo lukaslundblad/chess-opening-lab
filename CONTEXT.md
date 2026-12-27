@@ -297,6 +297,10 @@ _Avoid_: Subscription, alert, favourite
 A Master Game from one of the Watches, picked for the Player to go through: with comments on its moves, up to a few moves to guess, and what the Player usually does in the same positions. Only a few wait at a time, and a new one comes when the Player has been through one.
 _Avoid_: Example game, Game (that is the Player's own), Walkthrough (that judges the Player's Games in the browser)
 
+**Showing**:
+A Model Game that plays by itself, with time to read each comment, or with the comments on the key moments read aloud. It waits at each move to guess, and ends when the Player goes somewhere else in the game.
+_Avoid_: Watching (a Watch is an opening), Listen to a line (one of the Player's own), autoplay
+
 **Recall**:
 A move that the Player had to guess in a Model Game, asked again on a later day. It comes back like a Lesson does: sooner when they missed it, later when they found it.
 _Avoid_: Puzzle (that is from the Player's own Games), Guess (the first time), repetition

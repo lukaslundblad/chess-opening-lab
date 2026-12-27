@@ -4,6 +4,7 @@
 .model .comment { min-height: 13rem; }
 .model .controls button { min-height: 2.75rem; }
 .versus { background: var(--card); border-left: 3px solid var(--wood); border-radius: 0 8px 8px 0; padding: .6rem .8rem; }
+.model .showing { margin-top: .5rem; }
 .lessons { border: 0; margin: 1.2rem 0 .3rem; padding: 0; }
 .comment ul { margin: 0; padding-left: 1.2rem; }
 .comment li { margin-bottom: .4rem; }
@@ -57,3 +58,5 @@ form.actions input[type=search] { flex: 1 1 16rem; width: auto; }
   .model .comment { min-height: 0; }
   .top-moves th button { min-width: 0; width: 100%; padding: .4rem .5rem; }
 }
+/* On a phone the comment comes right under the board, as in the Walkthrough. */
+@media (max-width: 760px) { .model .showing { order: 1; margin-top: 1rem; } }

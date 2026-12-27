@@ -158,3 +158,16 @@ test("the newest strong games are listed", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Played in the last 2 weeks" })).toBeInViewport();
   await expect(page.getByRole("heading", { name: /7 games$/ })).toBeVisible();
 });
+
+test("a game can play by itself", async ({ page, press }) => {
+  await page.goto("top-games.html");
+  await press(page.locator(".model-games a").first());
+  await press(page.getByRole("button", { name: "One move on" }));
+  await press(page.getByRole("button", { name: "Let it play" }));
+  const comment = page.locator(".comment").getByRole("heading");
+  await expect(comment).toContainText("played 1.");
+  await expect(comment).toContainText("played 2.");
+  await press(page.getByRole("button", { name: "Stop" }));
+  await expect(page.getByRole("button", { name: "Let it play" })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

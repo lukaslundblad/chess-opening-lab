@@ -9,6 +9,7 @@ const THINKING_MS = 3000;
 const BETWEEN_MS = 700;
 // Some browsers never say that they are done speaking.
 const LONGEST_MS = 8000;
+const LONGEST_CHARACTER_MS = 130;
 
 // "Nxf6+" becomes "knight takes f 6, check".
 export function spoken(san) {
@@ -22,10 +23,18 @@ export function spoken(san) {
   return `${piece}${from ? ` from ${from.split("").join(" ")}` : ""} ${san.includes("x") ? "takes" : "to"} ${file} ${rank}${promoted ? `, becomes a ${PIECES[promoted[1]]}` : ""}${end}`;
 }
 
+const SAN = /(?:\d+\.(?:\.\.)?|\.\.\.)(O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)([+#]?)[!?]*|\b(O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8])([+#]?)[!?]*/g;
+
+// A comment as it is read: "12...Nf6 stops e5" becomes "knight to f 6 stops e 5".
+export const spokenText = (text) =>
+  text
+    .replace(SAN, (_, numbered, check, plain, plainCheck) => `${spoken(`${numbered ?? plain}${check ?? plainCheck ?? ""}`)}`)
+    .replace(/\b([a-h])([1-8])\b/g, "$1 $2");
+
 // Says something, and resolves when it is said.
 export function say(text) {
   return new Promise((resolve) => {
-    const timer = setTimeout(resolve, LONGEST_MS);
+    const timer = setTimeout(resolve, Math.max(LONGEST_MS, LONGEST_CHARACTER_MS * text.length));
     const done = () => {
       clearTimeout(timer);
       resolve();

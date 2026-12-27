@@ -582,6 +582,7 @@ TOP_GAMES_FILES = (
     "top-games.css",
     "top-games.mjs",
     "model-game.mjs",
+    "showing.mjs",
     "top-moves.mjs",
     "sparring.mjs",
     "watches.mjs",
