@@ -53,6 +53,18 @@ test("Today ends with a game of top players", async ({ page }) => {
   await expect(page.locator(".today li").last()).toContainText("A game of top players");
 });
 
+test("comments can be asked for on another game", async ({ page, press }) => {
+  await page.goto("top-games.html#players");
+  const player = page.locator(".role-models details").filter({ has: page.locator("[data-action=wish]") }).first();
+  await press(player.locator("summary"));
+  await press(player.getByRole("button", { name: "Ask for comments" }).first());
+  // The name stays open, although its game has no button any more.
+  await expect(page.getByText("The comments come with the next update").first()).toBeVisible();
+  await page.reload();
+  await press(page.locator(".role-models details").filter({ hasText: "The comments come" }).first().locator("summary"));
+  await expect(page.getByText("The comments come with the next update").first()).toBeVisible();
+});
+
 test("the moves of top players can be explored on the board", async ({ page, press }) => {
   await page.goto("top-games.html#moves");
   await press(page.getByRole("link", { name: "Explore their moves" }).first());

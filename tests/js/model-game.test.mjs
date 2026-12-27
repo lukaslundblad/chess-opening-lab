@@ -122,3 +122,35 @@ test("moves in a comment can be pointed at, also when a line goes on after some 
   const apart = game.marked("3.Nc3 Nf6 is good: 4.Bg5 pins it.", 4);
   assert.match(apart, /data-before="e4 e6 d4 d5 Nc3 Nf6" data-colour="black">4\.Bg5</);
 });
+
+const LONG = { ...GAME, moves: [...MOVES, "Bd3", "Bd6", "O-O", "Nge7", "Re1", "O-O"], known: 4, guesses: [],
+  kinds: [...GAME.kinds, "best", "best", "best", "inaccuracy", "best", "best"], scores: Array(15).fill(0.5) };
+
+test("the Player can play along and guess every good move of the one with their colour", async () => {
+  const done = [];
+  const game = new ModelGame(LONG, { redraw: () => {}, onDone: () => done.push(1), compare: async (_, __, san) => ({ good: san === "Nf6" }) });
+  const page = () => game.html(input);
+  assert.match(page(), /Play along: guess 4 of Black's moves/); // 3...exd5, 4...Nc6, 5...Bd6 and 7...O-O
+  game.actions.along();
+  assert.equal(game.at, 5);
+  assert.doesNotMatch(page(), /4\.\.\.Nc6/);
+  await game.play("exd5");
+  game.actions["next-key"]();
+  assert.equal(game.at, 7);
+  await game.play("Nf6");
+  game.actions["next-key"]();
+  await game.play("a6");
+  assert.match(page(), /You chose a6\. Bd6 is better/);
+  game.actions["next-key"]();
+  assert.equal(game.at, 13);
+  game.actions.tell();
+  assert.equal(done.length, 1);
+  assert.match(page(), /Of 3 moves that you guessed, 1 was the one played, and 1 was just as good\./);
+  game.go(0);
+  assert.doesNotMatch(page(), /Play along/);
+});
+
+test("a short game has nothing to play along with", () => {
+  const { page } = open();
+  assert.doesNotMatch(page(), /Play along/);
+});

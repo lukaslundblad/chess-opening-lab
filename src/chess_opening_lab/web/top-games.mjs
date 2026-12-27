@@ -8,7 +8,7 @@ import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
 import { differenceText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
-import { asChosen, followed, isSame, nameOf, playerText } from "./watches.mjs";
+import { asChosen, followed, isSame, nameOf, playerText, withWish } from "./watches.mjs";
 
 const app = document.getElementById("top-games-app");
 const log = new PracticeLog();
@@ -20,6 +20,7 @@ const button = (action, label, kind = "", data = "") =>
 let index = null; // top-games.json
 let saved = []; // the Saved Openings
 let chosen = null; // { watches, waiting }, both null until the Player has chosen
+let wishes = []; // the ids of the games that the Player asked comments for
 let names = null; // of the Named Lines, once the form is used
 let view = {};
 
@@ -35,7 +36,7 @@ const ask = async (name, init) => {
 const isSeen = (game) => Boolean(log.get(keyOf(game)));
 
 function gameHtml(game) {
-  const { id, white, black, ratings, opening, colour, model, outcome, event, date, length, known, written } = game;
+  const { id, white, black, ratings, opening, colour, model, outcome, event, date, length, known, written, wished } = game;
   const facts = [
     `${model} is ${colourName(colour)} and ${RESULTS[outcome]}`,
     plural(Math.ceil(length / 2), "move"),
@@ -44,7 +45,7 @@ function gameHtml(game) {
   return `<li><a href="#${id}"><span class="tag">${escapeHtml(opening)}</span>
     <b>${escapeHtml(white)} <small>${ratings[0]}</small><br>${escapeHtml(black)} <small>${ratings[1]}</small></b>
     <span>${escapeHtml(facts.filter(Boolean).join(", "))}.</span>
-    <small>${escapeHtml(event)}, ${day(date)}${written ? ". With extra comments by Claude" : ""}</small></a></li>`;
+    <small>${escapeHtml(event)}, ${day(date)}${written ? ". With extra comments by Claude" : ""}${wished ? ". You asked for it" : ""}</small></a></li>`;
 }
 
 function gamesHtml() {
@@ -56,6 +57,34 @@ function gamesHtml() {
   return `<h2 id="waiting">Waiting for you</h2>${list}
     ${seen.length ? `<details><summary>${plural(seen.length, "game")} you have been through</summary><ul class="model-games">${seen.map(gameHtml).join("")}</ul></details>` : ""}`;
 }
+
+// For a game of the year that isn't a Model Game yet: the Player can ask for its comments.
+function wishHtml(id) {
+  if (index.games.some((game) => game.id === id)) return `<a href="#${id}">With comments</a>`;
+  if (wishes.includes(id)) return '<small class="ok">The comments come with the next update</small>';
+  return button("wish", "Ask for comments", "quiet small", `data-id="${id}"`);
+}
+
+async function wish(id) {
+  const own = view;
+  const before = wishes;
+  const next = withWish(wishes, id, (other) => index.games.some((game) => game.id === other && isSeen(game)));
+  if (!next) own.wishProblem = "Ten games are asked for already. Go through one of them first.";
+  else {
+    wishes = next;
+    own.wishProblem = "";
+    render();
+    try {
+      await ask("api/wishes", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ games: next }) });
+    } catch {
+      wishes = before;
+      own.wishProblem = "That couldn't be saved. Check your connection and try again.";
+    }
+  }
+  if (view === own) render();
+}
+
+const wishProblemHtml = () => (view.wishProblem ? `<p class="bad" role="alert">${escapeHtml(view.wishProblem)}</p>` : "");
 
 function movesHtml() {
   const watches = index.watches.filter(({ tree }) => tree);
@@ -77,15 +106,15 @@ function playersHtml() {
   if (!groups.length) return "";
   const cards = groups.map(({ watch, players }) => {
     const about = index.watches.find(({ id }) => id === watch);
-    const rows = players.map((player) => `<li><details><summary><b>${escapeHtml(player.name)}</b> <small>${player.rating}</small>
+    const rows = players.map((player) => `<li><details data-player="${escapeHtml(`${watch} ${player.name}`)}" ${view.open?.has(`${watch} ${player.name}`) ? "open" : ""}><summary><b>${escapeHtml(player.name)}</b> <small>${player.rating}</small>
         <span>${escapeHtml(playerText(player))}</span></summary>
-      <ul>${player.closest.map(({ url, opponent, date, result, moves }) => `<li><a href="${escapeHtml(url)}">${escapeHtml(opponent)}</a>
-        <small>${RESULTS[result]}, ${day(date)}</small><br>${markedMoves(moves.split(" "), about.colour)}</li>`).join("")}</ul></details></li>`);
+      <ul>${player.closest.map(({ id, url, opponent, date, result, moves }) => `<li><a href="${escapeHtml(url)}">${escapeHtml(opponent)}</a>
+        <small>${RESULTS[result]}, ${day(date)}</small><br>${markedMoves(moves.split(" "), about.colour)}<br>${wishHtml(id)}</li>`).join("")}</ul></details></li>`);
     return `<article><h3 class="plain">${escapeHtml(about.name)} <small>as ${colourName(about.colour)}</small></h3><ul class="role-models">${rows.join("")}</ul></article>`;
   });
   return `<h2 id="players">Who plays your lines</h2>
     <p>The strong players who were in your openings most often in the last year. A game counts for more when it follows moves of yours that few others play. Open a name to see the games that come closest to your lines.</p>
-    <div class="groups">${cards.join("")}</div>`;
+    ${wishProblemHtml()}<div class="groups">${cards.join("")}</div>`;
 }
 
 function watchesHtml() {
@@ -169,7 +198,7 @@ function render() {
     // Drawing again must not lose the keyboard's place.
     const { square, action } = document.activeElement?.dataset ?? {};
     const body = exercise
-      ? `<h2 class="page-title">${escapeHtml(exercise.data.opening ?? exercise.data.name)}</h2>${view.unsaved ? '<p class="bad">That you have been through it couldn\'t be stored. Check your connection.</p>' : ""}${exercise.html(input, ending)}`
+      ? `<h2 class="page-title">${escapeHtml(exercise.data.opening ?? exercise.data.name)}</h2>${view.unsaved ? '<p class="bad">That you have been through it couldn\'t be stored. Check your connection.</p>' : ""}${wishProblemHtml()}${exercise.html(input, ending)}`
       : `<p role="status">${problem || "Loading…"}</p>`;
     app.innerHTML = `<p class="crumbs"><a href="#">← Top players' games</a></p>${body}`;
     exercise?.drawn(app);
@@ -182,7 +211,9 @@ function render() {
 }
 
 async function load() {
-  const [games, openings, watches] = await Promise.all([ask("top-games.json"), ask("api/openings"), ask("api/watches"), log.load()]);
+  const [games, openings, watches, asked] = await Promise.all(
+    [ask("top-games.json"), ask("api/openings"), ask("api/watches"), ask("api/wishes"), log.load()]);
+  wishes = asked.games;
   saved = openings.openings;
   chosen = watches;
   index = games;
@@ -204,7 +235,7 @@ async function openPage() {
       if (view !== own) return;
       // The address follows the board, so that a position can be opened again.
       const onMove = (moves) => history.replaceState(null, "", treeAddress(tree.file, moves));
-      own.exercise = new TopMoves(data, { moves: tree.moves, onMove });
+      own.exercise = new TopMoves(data, { moves: tree.moves, onMove, extra: wishHtml });
     } else if (isGame) {
       const game = await ask(`model-${id}.json`);
       if (view !== own) return;
@@ -234,10 +265,19 @@ app.addEventListener("click", (event) => {
     const [gone] = left.splice(Number(target.dataset.index), 1);
     return choose(asChosen(chosen, left), `You no longer follow ${nameOf(gone, saved).name}. Its waiting games go away with the next update.`);
   }
+  if (action === "wish") return wish(target.dataset.id);
   if (action === "add") return add({ opening: target.dataset.opening });
   view.exercise.actions[action](target.dataset);
   return render();
 });
+
+// The names that are open stay so when the list is drawn again.
+app.addEventListener("toggle", ({ target }) => {
+  const { player } = target.dataset;
+  if (!player) return;
+  view.open ??= new Set();
+  view.open[target.open ? "add" : "delete"](player);
+}, true);
 
 // The position under a point of the chart.
 function placeAt({ target, clientX }) {

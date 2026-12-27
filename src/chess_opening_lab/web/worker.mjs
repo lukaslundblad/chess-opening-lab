@@ -242,6 +242,10 @@ function validWatches(value) {
   return watches.every(Boolean) ? { watches, waiting } : null;
 }
 
+// The Wishes: the ids of the top players' games that the Player asked comments for.
+const MAX_WISHES = 10;
+const GAME_ID = /^[A-Za-z0-9]{8}$/;
+
 // The one Durable Object that holds every Saved Opening, one stored value each, and what the
 // Player deleted from the Frequent Openings (see docs/adr/0008). It also holds the Practice log
 // (see docs/adr/0010), the Main Moves and the Watches (see docs/adr/0021). `version`
@@ -257,6 +261,7 @@ export class OpeningsStore {
     if (pathname === "/api/practice") return this.practiceLog(request);
     if (pathname === "/api/main-moves") return this.mainMoves(request);
     if (pathname === "/api/watches") return this.watches(request);
+    if (pathname === "/api/wishes") return this.wishes(request);
     const id = pathname.slice("/api/openings".length).replace(/^\//, "");
     if (!id) {
       if (request.method !== "GET") return json({ message: "Not allowed." }, 405);
@@ -337,6 +342,17 @@ export class OpeningsStore {
     if (!chosen) return json({ message: "That couldn't be read." }, 400);
     await this.storage.put("watches", chosen);
     return json(chosen);
+  }
+
+  // GET is the Wishes, and PUT { games } replaces them.
+  async wishes(request) {
+    if (request.method === "GET") return json({ games: (await this.storage.get("wishes")) ?? [] });
+    if (request.method !== "PUT") return json({ message: "Not allowed." }, 405);
+    const { games } = (await request.json().catch(() => null)) ?? {};
+    const valid = Array.isArray(games) && games.length <= MAX_WISHES && games.every((id) => isText(id, 8) && GAME_ID.test(id));
+    if (!valid) return json({ message: "That couldn't be read." }, 400);
+    await this.storage.put("wishes", games);
+    return json({ games });
   }
 
   // POST adds what the Player deleted, and DELETE forgets all of it.
@@ -474,7 +490,8 @@ async function answer(request, env) {
       pathname === "/api/removed-openings" ||
       pathname === "/api/practice" ||
       pathname === "/api/main-moves" ||
-      pathname === "/api/watches"
+      pathname === "/api/watches" ||
+      pathname === "/api/wishes"
     ) {
       return await env.OPENINGS.get(env.OPENINGS.idFromName("openings")).fetch(request);
     }

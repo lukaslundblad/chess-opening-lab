@@ -1,7 +1,7 @@
 // Tests for the Watches on the page of the top players' games, and for the game in Today.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { asChosen, followed, isSame, nameOf, playerText, todaysGame } from "../../src/chess_opening_lab/web/watches.mjs";
+import { asChosen, followed, isSame, nameOf, playerText, todaysGame, withWish } from "../../src/chess_opening_lab/web/watches.mjs";
 
 const SAVED = [
   { id: "french", name: "My French", colour: "black", lines: [{}] },
@@ -41,4 +41,13 @@ test("Today has the first game that waits, once a day", () => {
   assert.equal(todaysGame(games, { "model:a": { at: yesterday } }, now).id, "b");
   assert.equal(todaysGame(games, { "model:a": { at: now - 1000 } }, now), null);
   assert.equal(todaysGame(games, { "model:a": { at: yesterday }, "model:b": { at: yesterday } }, now), null);
+});
+
+test("a Wish is added once, and makes room for itself among the ones gone through", () => {
+  const none = () => false;
+  assert.deepEqual(withWish(["a"], "b", none), ["a", "b"]);
+  assert.deepEqual(withWish(["b", "a"], "b", none), ["a", "b"]);
+  const full = [..."abcdefghij"];
+  assert.equal(withWish(full, "k", none), null);
+  assert.deepEqual(withWish(full, "k", (id) => id === "a"), [..."bcdefghijk"]);
 });

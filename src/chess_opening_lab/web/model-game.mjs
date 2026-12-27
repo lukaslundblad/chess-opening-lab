@@ -8,6 +8,9 @@ import { compareMoves } from "./move-judge.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
 import { chartPart, movesPart } from "./walkthrough-view.mjs";
 
+// How many moves the Player guesses when they play along.
+const PLAY_ALONG = 15;
+
 export const keyOf = ({ id }) => `model:${id}`;
 
 const SIGNS = { strong: "!", inaccuracy: "?!", mistake: "?" };
@@ -34,6 +37,8 @@ export class ModelGame {
     Object.assign(this, { at: 0, side: null, done: false, checking: null, selected: null, promotion: null });
     this.guesses = new Map(game.guesses.map((guess) => [guess.ply, guess]));
     this.told = new Map(); // what the Player played instead of guessing on, by ply
+    this.found = new Map(); // how good each guess was: "same", "good", "other" or "shown"
+    this.along = false;
   }
 
   // What the parts of the Walkthrough ask for (see walkthrough-view.mjs).
@@ -56,6 +61,29 @@ export class ModelGame {
 
   // Whether the move at `ply` still waits for a guess.
   isOpen = (ply) => this.guesses.has(ply) && !this.told.has(ply);
+
+  get own() {
+    return this.data.colour === "white" ? 0 : 1;
+  }
+
+  // The moves to guess when the Player plays along: the next ones of the player with their
+  // colour after what they know, without the ones that weren't good.
+  get alongPlies() {
+    const { known, kinds } = this.data;
+    return kinds
+      .map((kind, ply) => ({ kind, ply }))
+      .filter(({ kind, ply }) => ply % 2 === this.own && ply >= Math.max(known, 4) && !["inaccuracy", "mistake"].includes(kind))
+      .map(({ ply }) => ply)
+      .slice(0, PLAY_ALONG);
+  }
+
+  playAlong() {
+    this.along = true;
+    for (const ply of this.alongPlies) {
+      if (!this.guesses.has(ply)) this.guesses.set(ply, { ply, answer: this.data.moves[ply], also: [] });
+    }
+    this.go(this.alongPlies[0]);
+  }
 
   get asking() {
     return !this.side && this.isOpen(this.at);
@@ -80,7 +108,10 @@ export class ModelGame {
     const { side } = this;
     if (side) side.at = Math.max(0, Math.min(side.moves.length, side.at + by));
     else {
-      if (by > 0 && this.asking) this.told.set(this.at, "");
+      if (by > 0 && this.asking) {
+        this.told.set(this.at, "");
+        this.found.set(this.at, "shown");
+      }
       this.go(this.at + by);
     }
   }
@@ -97,22 +128,23 @@ export class ModelGame {
     if (!this.asking || this.checking) return;
     const ply = this.at;
     const { answer, also } = this.guesses.get(ply);
-    const tell = (text) => {
+    const tell = (text, found) => {
       this.told.set(ply, text);
+      this.found.set(ply, found);
       this.go(ply + 1);
     };
     const mover = this.names[ply % 2];
-    if (san === answer) tell(`You found it. ${mover} played the same.`);
-    else if (also.includes(san)) tell(`${san} is just as good. ${mover} chose ${answer}.`);
+    if (san === answer) tell(`You found it. ${mover} played the same.`, "same");
+    else if (also.includes(san)) tell(`${san} is just as good. ${mover} chose ${answer}.`, "good");
     else {
       const checking = { san };
       this.checking = checking;
       this.redraw();
       const verdict = await this.compare(this.position().fen(), answer, san);
       if (this.checking !== checking) return; // the Player has gone on meanwhile
-      if (!verdict) tell(`You chose ${san}, and ${mover} chose ${answer}.`);
-      else if (verdict.good) tell(`${san} is good too, says Stockfish. ${mover} chose ${answer}.`);
-      else tell(`You chose ${san}. ${answer} is better, and that is what ${mover} played.`);
+      if (!verdict) tell(`You chose ${san}, and ${mover} chose ${answer}.`, "other");
+      else if (verdict.good) tell(`${san} is good too, says Stockfish. ${mover} chose ${answer}.`, "good");
+      else tell(`You chose ${san}. ${answer} is better, and that is what ${mover} played.`, "other");
     }
     this.redraw();
   }
@@ -130,7 +162,7 @@ export class ModelGame {
 
   html(input, ending = () => "") {
     const { data } = this;
-    const own = data.colour === "white" ? 0 : 1;
+    const { own } = this;
     return `<p class="count">${escapeHtml(players(data))}. ${escapeHtml(data.event)}, ${day(data.date)}.
         <a href="${escapeHtml(data.url)}">Open on Lichess</a></p>
       <div class="workspace walk model"><div><div>${this.boardHtml(input)}</div><div class="controls">${this.controlsHtml()}</div></div>
@@ -210,6 +242,7 @@ export class ModelGame {
     return `<h3 class="plain">Look at it as ${colourName(colour)}</h3>
       ${intro.map((text) => `<p>${escapeHtml(text)}</p>`).join("")}
       <p>${about.filter(Boolean).join(" ")}</p>
+      ${this.along || this.alongPlies.length < 3 ? "" : `<div class="actions">${button("along", `Play along: guess ${this.alongPlies.length} of ${escapeHtml(this.names[this.own])}'s moves`, "quiet")}</div>`}
       <p class="count">${written ? "Claude wrote the comments on the key moments and checked them with Stockfish. The other comments are automatic." : "The comments are automatic, from Stockfish, the masters and your own games."}</p>`;
   }
 
@@ -223,7 +256,17 @@ export class ModelGame {
   }
 
   lessonsHtml() {
-    return `<h3 class="lessons">What to take with you</h3><ul>${this.data.lessons.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>`;
+    return `${this.scoreHtml()}<h3 class="lessons">What to take with you</h3><ul>${this.data.lessons.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>`;
+  }
+
+  // How the guesses went, once there were a few.
+  scoreHtml() {
+    const count = (kind) => [...this.found.values()].filter((found) => found === kind).length;
+    const tried = this.found.size - count("shown");
+    if (tried < 2) return "";
+    const same = count("same");
+    const good = count("good");
+    return `<p class="ok">Of ${tried} moves that you guessed, ${same} ${same === 1 ? "was" : "were"} the one played${good ? `, and ${good} ${good === 1 ? "was" : "were"} just as good` : ""}.</p>`;
   }
 
   // Keeps the move on the board in view in the list, without moving the page.
@@ -245,6 +288,7 @@ export class ModelGame {
     on: () => this.step(1),
     tell: () => this.step(1),
     first: () => this.go(0),
+    along: () => this.playAlong(),
     leave: () => { this.side = null; },
     go: ({ at }) => this.go(Number(at)),
     "next-key": () => {

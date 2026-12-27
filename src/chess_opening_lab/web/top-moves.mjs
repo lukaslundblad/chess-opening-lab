@@ -41,8 +41,9 @@ export function differenceText({ moves, you, youTop, top }) {
 
 export class TopMoves {
   // `onMove` hears about every new position, to keep it in the address.
-  constructor(tree, { moves, onMove = () => {} }) {
-    Object.assign(this, { data: tree, onMove, selected: null, promotion: null, said: "" });
+  // `extra` is what the page adds to a game in the list.
+  constructor(tree, { moves, onMove = () => {}, extra = () => "" }) {
+    Object.assign(this, { data: tree, onMove, extra, selected: null, promotion: null, said: "" });
     this.path = [];
     this.games = tree.games.map((game) => ({ ...game, moves: game.moves.split(" ") }));
     // The places where the games are now: [game, how many moves it has played].
@@ -193,9 +194,9 @@ export class TopMoves {
   }
 
   gamesHtml() {
-    const rows = this.places.slice(0, SHOWN_GAMES).map(([{ url, white, black, ratings, date, score }]) => {
+    const rows = this.places.slice(0, SHOWN_GAMES).map(([{ id, url, white, black, ratings, date, score }]) => {
       const result = score === 0.5 ? "draw" : `${colourName((score === 1) === (this.data.colour === "white") ? "white" : "black")} won`;
-      return `<li><a href="${escapeHtml(url)}">${escapeHtml(white)} against ${escapeHtml(black)}</a> <small>${ratings.join(" and ")}, ${result}, ${day(date)}</small></li>`;
+      return `<li><a href="${escapeHtml(url)}">${escapeHtml(white)} against ${escapeHtml(black)}</a> <small>${ratings.join(" and ")}, ${result}, ${day(date)}</small> ${this.extra(id)}</li>`;
     });
     return `<h3 class="plain">${this.places.length > SHOWN_GAMES ? "The strongest games from here" : "The games from here"}</h3><ul class="from-here">${rows.join("")}</ul>`;
   }

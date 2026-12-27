@@ -351,6 +351,32 @@ def test_as_many_games_wait_as_the_player_wants(tmp_path: Path) -> None:
     assert len(store.picked) == 4
 
 
+def test_a_wish_comes_even_when_enough_games_wait(tmp_path: Path) -> None:
+    names = [letter * 8 for letter in "abcdef"]
+    old = [master_game(game_id=name, date="2026-10-01") for name in names]
+    weak = master_game(game_id="weakweak", black_rating=2350)
+    store = store_with(tmp_path, *old, weak)
+    watches = [saved_watch(SAVED)]
+
+    def update(wishes: list[str], seen: tuple[str, ...] = (), now: datetime = NOW) -> list[str]:
+        known = Known([], now)
+        added = pick(store, watches, 2, seen, known, Rarity(None), now, wishes)
+        return [found.game.id for found in added]
+
+    assert len(update([])) == 2
+    wishes = ["weakweak", "notthere"]
+    assert update(wishes) == ["weakweak"]
+    assert update(wishes) == []
+    # With three waiting, one gone through leaves enough.
+    assert update(wishes, ("weakweak",)) == []
+    # A new game takes the place of one that has waited long, but not of the wish.
+    store.add(found(master_game(game_id="newnewne", date="2027-02-01")))
+    for name in store.picked:
+        store.picked[name] = 0 if name == "weakweak" else 1
+    assert update(wishes, now=datetime(2027, 2, 5, tzinfo=UTC)) == ["newnewne"]
+    assert "weakweak" in store.picked
+
+
 def test_short_or_weak_games_are_not_picked(tmp_path: Path) -> None:
     store = store_with(
         tmp_path,
@@ -617,6 +643,11 @@ def test_the_choice_is_read_from_the_website(monkeypatch: pytest.MonkeyPatch) ->
     assert choice is not None
     assert choice["seen"] == ["aaaaaaaa"]
     assert [w.name for w in watches_of(choice, {}).watches] == ["My French"]
+    assert choice["wishes"] == []  # the website may not know them yet
+    answers["wishes"] = {"games": ["bbbbbbbb"]}
+    choice = read_choice("https://site.example")
+    assert choice is not None
+    assert choice["wishes"] == ["bbbbbbbb"]
     # With a part missing, nothing is changed.
     del answers["practice"]
     assert read_choice("https://site.example") is None

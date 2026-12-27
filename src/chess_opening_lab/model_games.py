@@ -368,9 +368,11 @@ def pick(
     known: Known,
     rarity: Rarity,
     now: datetime,
+    wishes: Collection[str] = (),
 ) -> list[Found]:
-    """Pick games until `waiting` of them are waiting for the Player. The Watches take turns.
-    When nothing is missing, at most one game that has waited long gives way to a new one."""
+    """Pick the Player's `wishes`, and then games until `waiting` of them are waiting for the
+    Player. The Watches take turns. When nothing is missing, at most one game that has waited
+    long gives way to a new one, but never a wish."""
     queue = [found for key, found in store.picks().items() if key not in seen]
     ids = [watch.id for watch in watches]
     # A Watch that was removed takes its games along.
@@ -406,6 +408,10 @@ def pick(
         queue.append(found)
         added.append(found)
 
+    for wish in wishes:
+        asked = next((f for (w, key), f in store.pool.items() if key == wish and w in ids), None)
+        if asked is not None and wish not in store.picked and wish not in seen:
+            add(asked)
     open_watches = list(ids)
     while len(queue) < waiting and open_watches:
         counts = Counter(found.watch for found in queue)
@@ -416,7 +422,9 @@ def pick(
         else:
             add(candidate)
     if not added:
-        _refresh_oldest(store, queue, best, add, now)
+        _refresh_oldest(
+            store, [found for found in queue if found.game.id not in wishes], best, add, now
+        )
     return added
 
 

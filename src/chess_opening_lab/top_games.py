@@ -36,6 +36,7 @@ def read_choice(site: str, password_hash: str = "") -> dict[str, Any] | None:
     chosen = read_site(site, "watches", password_hash)
     openings = read_site(site, "openings", password_hash)
     log = read_site(site, "practice", password_hash)
+    wishes = read_site(site, "wishes", password_hash)
     if chosen is None or openings is None or log is None:
         return None
     return {
@@ -43,6 +44,7 @@ def read_choice(site: str, password_hash: str = "") -> dict[str, Any] | None:
         "waiting": chosen.get("waiting"),
         "openings": openings.get("openings", []),
         "seen": sorted(gone_through(log.get("log", {}))),
+        "wishes": (wishes or {}).get("games", []),
     }
 
 
@@ -59,6 +61,7 @@ def update_top_games(
     masters: TheorySource | None,
     now: datetime,
     *,
+    wishes: Collection[str] = (),
     source: Broadcasts | None = None,
     max_seconds: float | None = None,
     checkpoint: Callable[[], None] = lambda: None,
@@ -72,10 +75,12 @@ def update_top_games(
         refresh(store, watches, source, now, max_seconds=max_seconds, log=log)
         store.save()
     rarity = Rarity(masters)
-    added = pick(store, watches, watch_list.waiting, seen, Known(games, now), rarity, now)
+    known = Known(games, now)
+    added = pick(store, watches, watch_list.waiting, seen, known, rarity, now, wishes)
     store.save()
     log(f"Picked {len(added)} new Model Games.")
-    for game_id, found in store.picks().items():
+    # What the Player asked for is ready first.
+    for game_id, found in sorted(store.picks().items(), key=lambda item: item[0] not in wishes):
         if store.look(game_id) is not None:
             continue
         if max_seconds is not None and time.monotonic() - start >= 2 * max_seconds:
@@ -83,6 +88,11 @@ def update_top_games(
             break
         store.save_look(game_id, look_at(found.game.moves, evaluator).to_dict())
         checkpoint()
+
+
+def _order(entry: Mapping[str, Any]) -> tuple[bool, bool, int, str]:
+    """What the Player asked for comes first, and then the games with written comments."""
+    return not entry["wished"], not entry["written"], entry["picked"], entry["id"]
 
 
 def site_files(
@@ -134,10 +144,11 @@ def site_files(
             "known": comments["known"],
             "written": comments["written"],
             "seen": game_id in seen,
+            "wished": game_id in store.choice.get("wishes", []),
         }
         files[f"model-{game_id}.json"] = {**about, **comments}
         listed.append(about)
-    listed.sort(key=lambda entry: (not entry["written"], entry["picked"], entry["id"]))
+    listed.sort(key=_order)
     trees = {}
     for watch in watch_list.watches:
         tree = move_tree(store.pool.values(), watch, own, now)

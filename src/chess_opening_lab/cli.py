@@ -247,6 +247,7 @@ def _top_games(
             engine,
             masters,
             datetime.now(UTC),
+            wishes=store.choice.get("wishes", []),
             source=Broadcasts(),
             max_seconds=None if max_minutes is None else max_minutes * 60,
             log=lambda message: print(message, flush=True),

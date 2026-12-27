@@ -80,6 +80,7 @@ def _player(
         ],
         "closest": [
             {
+                "id": f.game.id,
                 "url": f.game.url,
                 "opponent": f.game.black if f.colour == "white" else f.game.white,
                 "date": f.game.date,

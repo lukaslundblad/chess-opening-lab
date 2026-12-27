@@ -25,6 +25,14 @@ export function playerText({ games, score, also }) {
   return [plural(games, "game"), `${Math.round(score * 100)}% of the points`, ...others].join(", ");
 }
 
+// The Wishes after the Player asked for one more game: without the ones they have been through.
+// Null when there is no room.
+export const MAX_WISHES = 10;
+export function withWish(wishes, id, isSeen) {
+  const left = wishes.filter((wish) => wish !== id && !isSeen(wish));
+  return left.length < MAX_WISHES ? [...left, id] : null;
+}
+
 // The Model Game to go through today: the first that waits, at most one a day.
 export function todaysGame(games, log, now) {
   const entryOf = ({ id }) => log[`model:${id}`];

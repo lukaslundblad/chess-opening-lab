@@ -244,6 +244,20 @@ test("the Watches are what the Player chose last", async () => {
   assert.deepEqual(await stored(), { watches: [], waiting: null });
 });
 
+test("the Wishes are at most ten ids of games", async () => {
+  const env = openingsEnv();
+  const send = (body, method = "PUT") =>
+    worker.fetch(new Request("https://site.example/api/wishes", { method, body: JSON.stringify(body) }), env);
+  const stored = async () => (await worker.fetch(get("/api/wishes"), env)).json();
+  assert.deepEqual(await stored(), { games: [] });
+  assert.deepEqual(await (await send({ games: ["AbCd1234"], more: 1 })).json(), { games: ["AbCd1234"] });
+  for (const body of [null, {}, { games: "AbCd1234" }, { games: ["short"] }, { games: ["../../ab"] }, { games: [1] }, { games: Array(11).fill("AbCd1234") }]) {
+    assert.equal((await send(body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await send({ games: [] }, "POST")).status, 405);
+  assert.deepEqual(await stored(), { games: ["AbCd1234"] });
+});
+
 test("a Model Game can be in the Practice Log", async () => {
   const env = openingsEnv();
   const entry = { level: 2, at: 1, right: 1, wrong: 0, first: 1 };
