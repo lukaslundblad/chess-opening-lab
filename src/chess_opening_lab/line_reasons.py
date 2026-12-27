@@ -2,47 +2,31 @@
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Iterable
 from typing import Any
 
 import chess
-import httpx
 
 from chess_opening_lab.reasons import reasons_for
+from chess_opening_lab.site_storage import read_site
 
 # Practice says this much after a right move.
 SHOWN_REASONS = 2
 
 
-def _login(password_hash: str) -> dict[str, str]:
-    """What the website lets the nightly job in with, if it has a Site Password."""
-    return {"authorization": f"Bearer {password_hash}"} if password_hash else {}
-
-
 def saved_openings(site: str, password_hash: str = "") -> list[dict[str, Any]]:
     """The Saved Openings from the website's own storage. They are extra here, so when the
     site can't be reached the report goes on without them."""
-    try:
-        response = httpx.get(f"{site}/api/openings", headers=_login(password_hash), timeout=20)
-        response.raise_for_status()
-        openings: list[dict[str, Any]] = response.json()["openings"]
-    except (httpx.HTTPError, ValueError, KeyError) as error:
-        print(f"Left out the Reasons for Saved Openings: {error}", file=sys.stderr)
-        return []
+    answer = read_site(site, "openings", password_hash)
+    openings: list[dict[str, Any]] = (answer or {}).get("openings", [])
     return openings
 
 
 def main_moves(site: str, password_hash: str = "") -> dict[str, str]:
     """The moves that the Player chose as their own, by position (pieces, side to move and
     castling), from the website's own storage."""
-    try:
-        response = httpx.get(f"{site}/api/main-moves", headers=_login(password_hash), timeout=20)
-        response.raise_for_status()
-        mains: dict[str, str] = response.json()["mains"]
-    except (httpx.HTTPError, ValueError, KeyError) as error:
-        print(f"Left out the Main Moves: {error}", file=sys.stderr)
-        return {}
+    answer = read_site(site, "main-moves", password_hash)
+    mains: dict[str, str] = (answer or {}).get("mains", {})
     return mains
 
 

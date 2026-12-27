@@ -1,0 +1,39 @@
+{
+  "intro": [
+    "This game is from the chess Olympiad of 2026. It is the classical French with 3...Nf6 and 4...Be7. White castles queenside, Black castles kingside, and both sides run at each other's king.",
+    "Praggnanandhaa wins the race. Count how many of Black's moves come with a threat, and how few of White's do."
+  ],
+  "moves": {
+    "7": "Black attacks e4 and asks White to decide what to do with the centre.",
+    "9": "The normal retreat. White's pawns on d4 and e5 take space on the kingside, so Black will hit them from the side with ...c5 and sometimes with ...f6.",
+    "11": "The dark-squared bishops are gone. That suits Black in one way, since Black has less space and trades help. What is left is the problem bishop on c8, so watch what happens to it.",
+    "13": "Black castles before White has a real attack. The king is safe enough here as long as Black gets counterplay on the other wing.",
+    "15": "The most important move in this structure. The pawn chain is attacked at d4, and the c-file will open for Black's rooks.",
+    "19": "Black recaptures with the knight. From c5 it can jump to e4 or take a bishop on d3, and it leaves room for the bishop on c8.",
+    "21": "A small move with a clear plan: ...b5 and ...b4. White has just castled to that side, so every pawn move there also gains time.",
+    "25": "Black takes the bishop that is most dangerous for the king on g8. Without it White has no quick sacrifice on h7, and the attack becomes much slower.",
+    "27": "The pawn hits the knight, and the knight has to go backwards. This is the difference between the two attacks: Black's moves come with threats.",
+    "29": "The knight is on its way to c4, right next to the white king. White's best try was to answer at once with 16.f5.",
+    "30": "Too slow. 16.f5! was needed, to open lines towards Black's king before the knight reaches c4.",
+    "31": "The knight reaches its dream square. It attacks b2, and there is no white bishop left that could remove it.",
+    "33": "Now the pawns come up behind the knight. Black isn't in a hurry, because White has no direct threat yet.",
+    "37": "The bad French bishop finally joins in. From a6 it supports the knight and looks through it at the rook on d3.",
+    "39": "The rook chooses the open c-file. The other rook stays on the a-file, where the pawns are about to open lines.",
+    "41": "The breakthrough. If the king goes to a1, the knight takes on c2 with check. If White takes the knight with the pawn, the bishop takes the rook on d3. So White has to give a rook for the knight.",
+    "44": "White's only hope is the king on g8, so the f-pawn goes forward. It looks frightening, but there is only a queen behind it.",
+    "45": "The queen covers g7, and that one defender holds everything. It looks passive, but it is the only good move. Taking the time to find such a move is what wins these races.",
+    "47": "The pawn on b2 now takes squares from White's king, and it is only one step from promotion.",
+    "48": "Another slow attacking move. 25.Nh4 was a better try, to bring a knight towards g6.",
+    "51": "The bishop goes into White's position and attacks c2. Black brings the last piece into the attack while White still needs moves to threaten anything.",
+    "53": "The rook joins with tempo. It attacks along the third rank, and behind it the other rook can go to c8.",
+    "55": "The king steps aside and doesn't take. After 28...Qxg7?? 29.Qxg7 it's mate, because the pawn on f6 protects the queen. In a won position, check every capture for a trap.",
+    "59": "Black opens the last door. The bishop gives itself up on c2, and the rooks come through on the c-file.",
+    "61": "White resigned. The king on b1 can't escape from the rooks and the pawn on b2, and White's own attack has only one or two checks left."
+  },
+  "lessons": [
+    "With kings on opposite sides, the faster attack wins, and pawn moves that hit a piece are free moves. Black's ...b5, ...b4 and ...a4 came with threats, and White's h4 and Kb1 didn't.",
+    "In the French, trade the bishop on d3 when you can. It's the piece that makes sacrifices on h7 work.",
+    "The knight route c6-a5-c4 is worth remembering whenever White has castled queenside."
+  ],
+  "guess": [21, 29, 41, 45]
+}

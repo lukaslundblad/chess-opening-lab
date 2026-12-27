@@ -14,6 +14,7 @@ from chess_opening_lab.site import (
     PRACTISE_FILES,
     SHARED_FILES,
     TABS,
+    TOP_GAMES_FILES,
     WALKTHROUGH_FILES,
     pieces_svg,
     render_map_page,
@@ -137,7 +138,14 @@ def test_the_my_openings_page_is_linked_and_loads_its_script() -> None:
 
 
 def test_every_module_the_page_imports_is_written() -> None:
-    written = {*OPENINGS_FILES, *PRACTISE_FILES, *MAP_FILES, *WALKTHROUGH_FILES, *SHARED_FILES}
+    written = {
+        *OPENINGS_FILES,
+        *PRACTISE_FILES,
+        *MAP_FILES,
+        *WALKTHROUGH_FILES,
+        *TOP_GAMES_FILES,
+        *SHARED_FILES,
+    }
     for name in written:
         for imported in re.findall(r'(?:from |import\()"\./([\w.-]+)"', web_file(name)):
             assert imported in written

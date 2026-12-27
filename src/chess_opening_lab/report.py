@@ -91,10 +91,10 @@ class Report:
     Endgames section on its own, `data` the per-Game records the website filters, `openings` the
     Games' first moves for the search on My openings, `frequent` the Frequent Openings it adds,
     `strengths` the Strengths page, `lost_wins` the Lost Wins to play again, `plans` the Plans,
-    `puzzles` the Puzzles, `lessons` the Lessons, `usual_moves` the habits that
-    come before the lines, `week` the Week in Short, `reasons` the
-    Reasons in the Player's lines, and `recommendations` the Recommendations page (only with
-    the masters database).
+    `puzzles` the Puzzles, `model_games` the files with the Model Games (see top_games.py),
+    `lessons` the Lessons, `usual_moves` the habits that come before the lines, `week` the Week in
+    Short, `reasons` the Reasons in the Player's lines, and `recommendations` the Recommendations
+    page (only with the masters database).
     """
 
     markdown: str
@@ -114,6 +114,7 @@ class Report:
     week: str = ""
     reasons: dict[str, str] = field(default_factory=dict)
     recommendations: Recommendations | None = None
+    model_games: dict[str, Any] = field(default_factory=dict)
 
 
 def build_report(

@@ -223,6 +223,36 @@ test("a Main Move is stored, changed and forgotten", async () => {
   assert.deepEqual(await (await send({ position, san: null })).json(), { mains: {} });
 });
 
+test("the Watches are what the Player chose last", async () => {
+  const env = openingsEnv();
+  const send = (body, method = "PUT") =>
+    worker.fetch(new Request("https://site.example/api/watches", { method, body: JSON.stringify(body) }), env);
+  const stored = async () => (await worker.fetch(get("/api/watches"), env)).json();
+  assert.deepEqual(await stored(), { watches: null, waiting: null });
+  const chosen = { watches: [{ opening: "abc-1" }, { name: "King's Indian Defense", colour: "black" }], waiting: 3 };
+  assert.deepEqual(await (await send({ ...chosen, more: 1 })).json(), chosen);
+  assert.deepEqual(await stored(), chosen);
+  assert.equal((await send({ watches: [], waiting: null })).status, 200);
+  const wrong = [
+    null, {}, { watches: null, waiting: null }, { ...chosen, waiting: 0 }, { ...chosen, waiting: 21 },
+    { watches: [null], waiting: 5 }, { watches: [{ opening: "../x" }], waiting: 5 },
+    { watches: [{ name: " ", colour: "white" }], waiting: 5 }, { watches: [{ name: "Catalan", colour: "red" }], waiting: 5 },
+    { watches: Array(31).fill({ opening: "a" }), waiting: 5 },
+  ];
+  for (const body of wrong) assert.equal((await send(body)).status, 400, JSON.stringify(body));
+  assert.equal((await send(chosen, "POST")).status, 405);
+  assert.deepEqual(await stored(), { watches: [], waiting: null });
+});
+
+test("a Model Game can be in the Practice Log", async () => {
+  const env = openingsEnv();
+  const entry = { level: 2, at: 1, right: 1, wrong: 0, first: 1 };
+  const send = (key) =>
+    worker.fetch(new Request("https://site.example/api/practice", { method: "POST", body: JSON.stringify({ [key]: entry }) }), env);
+  assert.equal((await send("model:baRcYKhe")).status, 200);
+  for (const key of ["model:", "model:a b", "model:a:b", "win:baRcYKhe"]) assert.equal((await send(key)).status, 400, key);
+});
+
 test("the Practice Log keeps the newest entry of each line and exercise", async () => {
   const env = openingsEnv();
   const send = (body) =>

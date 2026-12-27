@@ -1,6 +1,6 @@
 """The website: an overview that filters the Games by Period and Opening, a study page per
-Problem Line, a Strengths page, a Practise page, an Endgames page, the My openings page for the
-Player's Saved Openings, and their boards and drill files.
+Problem Line, a Strengths page, a Practise page, an Endgames page, the top players' games, the
+My openings page for the Player's Saved Openings, and their boards and drill files.
 
 Cloudflare publishes the `site/` folder of the `data` branch through a small Worker
 (see docs/adr/0003, 0005 and 0006).
@@ -246,6 +246,13 @@ def render_practise_page(player: str) -> str:
     return _page("Practise", subtitle, [], body, tab="practise.html")
 
 
+def render_top_games_page() -> str:
+    """The top players' games, which top-games.mjs fills. It is opened from the Practise page."""
+    subtitle = "What strong players do in the openings that you play, with comments on their moves."
+    back = ("practise.html", "Practise")
+    return _page("Top players' games", subtitle, [], TOP_GAMES_BODY, tab="practise.html", back=back)
+
+
 def render_week_page(body: str) -> str:
     """The Week in Short, around the HTML from week.py. It is opened from the report."""
     subtitle = "What went better, what went worse, and what to practise next."
@@ -385,8 +392,19 @@ def write_site(report: Report, out_dir: Path) -> None:
     (out_dir / "lessons.json").write_text(
         json.dumps(report.lessons, separators=(",", ":")), encoding="utf-8"
     )
-    for name in (*OPENINGS_FILES, *PRACTISE_FILES, *MAP_FILES, *WALKTHROUGH_FILES):
+    for name in (
+        *OPENINGS_FILES,
+        *PRACTISE_FILES,
+        *MAP_FILES,
+        *WALKTHROUGH_FILES,
+        *TOP_GAMES_FILES,
+    ):
         (out_dir / name).write_text(web_file(name), encoding="utf-8")
+    (out_dir / "top-games.html").write_text(render_top_games_page(), encoding="utf-8")
+    for name, content in report.model_games.items():
+        (out_dir / name).write_text(
+            json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+        )
     (out_dir / "strengths.html").write_text(
         render_strengths_page(report.strengths.body), encoding="utf-8"
     )
@@ -506,6 +524,8 @@ OPENINGS_FILES = (
 )
 PRACTISE_BODY = """<link rel="stylesheet" href="openings.css">
 <link rel="stylesheet" href="practise.css">
+<link rel="stylesheet" href="walkthrough.css">
+<link rel="stylesheet" href="top-games.css">
 <div id="practise-app" data-player="PLAYER"></div>
 <noscript><p>This page needs JavaScript for its exercises.</p></noscript>
 <script type="module" src="practise.mjs"></script>"""
@@ -538,6 +558,14 @@ WALKTHROUGH_FILES = (
     "walkthrough-view.mjs",
     "walkthrough-page.mjs",
 )
+TOP_GAMES_BODY = """<link rel="stylesheet" href="openings.css">
+<link rel="stylesheet" href="practise.css">
+<link rel="stylesheet" href="walkthrough.css">
+<link rel="stylesheet" href="top-games.css">
+<div id="top-games-app"><p><em>Loading the games…</em></p></div>
+<noscript><p>This page needs JavaScript to show the games.</p></noscript>
+<script type="module" src="top-games.mjs"></script>"""
+TOP_GAMES_FILES = ("top-games.css", "top-games.mjs", "model-game.mjs", "watches.mjs")
 # What every page loads: the navigation, and the Previews with their board.
 SHARED_FILES = ("nav.js", "preview.mjs", "board.mjs", "board.css", "chess.mjs")
 

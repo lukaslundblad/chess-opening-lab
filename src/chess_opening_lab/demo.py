@@ -11,6 +11,7 @@ import html
 import json
 import re
 import shutil
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -18,15 +19,20 @@ from typing import Any
 import chess
 
 from chess_opening_lab.analysis_store import AnalysisStore
+from chess_opening_lab.broadcasts import Broadcasts
 from chess_opening_lab.demo_games import DEMO_NOW, DEMO_PLAYER, QuickStockfish, make_games
 from chess_opening_lab.engine import Evaluator, Stockfish
 from chess_opening_lab.explorer import LichessMasters
 from chess_opening_lab.games import Game
+from chess_opening_lab.model_games import Found, Rarity, TopGameStore
 from chess_opening_lab.offline import NotCached
 from chess_opening_lab.report import Report, build_report
+from chess_opening_lab.role_models import role_models
 from chess_opening_lab.runner import analyse_pending
 from chess_opening_lab.site import web_file, write_site
 from chess_opening_lab.store import GameStore
+from chess_opening_lab.top_games import site_files, update_top_games, watches_of
+from chess_opening_lab.watches import WAITING
 
 # demo-api.mjs takes the storage of the Saved Openings from the Worker.
 DEMO_FILES = ("demo.js", "demo-api.mjs", "worker.mjs")
@@ -114,10 +120,39 @@ def make_demo_data(data: Path, count: int, token: str, stockfish: str) -> None:
     engine = Stockfish(stockfish, data / "cache" / "evaluations.json")
     try:
         analyse_pending(store, AnalysisStore(data, DEMO_PLAYER), masters, engine)
+        make_demo_top_games(data, engine, Broadcasts())
     finally:
         engine.save()
         engine.close()
         masters.save()
+
+
+def make_demo_top_games(data: Path, engine: Evaluator, source: Broadcasts) -> None:
+    """Find Model Games for the made-up player's openings. Only the picked games and those of
+    the Role Models are kept, because the Demo doesn't need the others."""
+    shutil.rmtree(data / "top-games", ignore_errors=True)
+    store = TopGameStore(data)
+    store.choice = {"watches": None, "waiting": WAITING + 1, "openings": SAVED, "seen": []}
+    watches = watches_of(store.choice, {})
+    games = list(GameStore(data, DEMO_PLAYER).all_games())
+    masters = StoredMasters(data / "cache")
+    update_top_games(store, watches, games, [], engine, masters, DEMO_NOW, source=source)
+    groups = role_models(store.pool.values(), watches.watches, Rarity(masters), DEMO_NOW)
+    shown = {(group["watch"], player["name"]) for group in groups for player in group["players"]}
+    store.pool = {
+        key: found if found.game.id in store.picked else _without_clocks(found)
+        for key, found in store.pool.items()
+        if found.game.id in store.picked or (found.watch, found.model) in shown
+    }
+    # They have been through one of them.
+    store.choice |= {"waiting": WAITING, "seen": sorted(store.picked)[:1]}
+    store.months = {}
+    store.rounds = {}
+    store.save()
+
+
+def _without_clocks(found: Found) -> Found:
+    return replace(found, game=replace(found.game, clocks=()))
 
 
 def build_demo(
@@ -137,6 +172,14 @@ def build_demo(
         synced_at=int(DEMO_NOW.timestamp()),
         study_seconds=study_minutes * 60,
         saved=SAVED,
+    )
+    store = TopGameStore(data)
+    report.model_games = site_files(
+        store,
+        watches_of(store.choice, {}),
+        list(games.all_games()),
+        StoredMasters(data / "cache"),
+        DEMO_NOW,
     )
     write_site(report, out)
     for name in DEMO_FILES:
@@ -225,6 +268,9 @@ def demo_start(report: Report) -> dict[str, Any]:
         practice[key] = _entry(now, level, days, right, wrong)
     for puzzle in report.puzzles[2:8]:
         practice[f"mistake:{puzzle['id']}"] = _entry(now, 2, 2, 1, 0)
+    for game in report.model_games.get("top-games.json", {}).get("games", []):
+        if game["seen"]:
+            practice[f"model:{game['id']}"] = _entry(now, 2, 2, 1, 0)
     return {"openings": SAVED, "practice": practice, "mains": {}}
 
 

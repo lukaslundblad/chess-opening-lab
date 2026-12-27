@@ -1,0 +1,40 @@
+{
+  "intro": [
+    "Magnus Carlsen plays the Dutch with d5, e6 and f5, but leaves the c-pawn at home. That choice gives Black ...b6, ...Bb7 and later ...c5, so the bishop on c8 has a real job from the start.",
+    "It's a rapid game, and both players make mistakes near the end. The first 25 moves are what you can copy. The rook ending shows why active pieces matter more than a pawn."
+  ],
+  "moves": {
+    "1": "Straight into the Dutch. Black fights for e4 from the first move.",
+    "7": "The pawns on d5, e6 and f5 make a Stonewall. The c-pawn isn't on c6 yet, and here it never goes there.",
+    "9": "The active square for the bishop. It guards e5, the one square that the Stonewall gives to White.",
+    "13": "Instead of the usual ...c6, Black makes room for the bishop on b7. This is more flexible: the pawn can go to c5 in one move later.",
+    "15": "White offers the trade of dark-squared bishops, because White's knights would then own e5. Black takes and pulls the knight to a3, far from the centre.",
+    "17": "The problem bishop is solved. On b7 it looks along the long diagonal and holds e4.",
+    "18": "White brings the knight back, but this gives Black time. 10.cxd5 first would have kept Black's bishop shut in behind the d5 pawn.",
+    "19": "Black changes the structure at the right moment. The bishop on b7 gets an open diagonal, and White's pawn on c4 can be attacked later.",
+    "21": "The queen makes room for a rook on d8 and gets ready for ...c5. The rooks are connected.",
+    "23": "The freeing move. Black attacks d4 as soon as the pieces are developed, just like in the French.",
+    "29": "The knight takes the square that the f5 pawn has been holding for it all game.",
+    "33": "The knight is good here too, but taking back with the pawn was a bit stronger. The knight on e4 would have stayed, and the rooks would have had the d-file.",
+    "35": "The knight goes to the edge for a reason: it attacks c4, and White's weak pawn needs a defender for the rest of the game.",
+    "39": "Black takes back with the pawn and gets a pawn on e4 that takes the f3 square from White's pieces. The f-file is now open for the rook.",
+    "47": "Black offers the queens. The c4 pawn stays weak without them, and it is the only weakness on the board that is easy to attack.",
+    "51": "It looks strong, but it leaves the c-file. 26...Rfe8 against the pawn on e3 kept the pressure.",
+    "58": "White lets the pawn go. 30.Rd4 defended it and kept the position level.",
+    "59": "The pawn that has been weak since move 11 finally falls. It took twenty moves, and Black never had to hurry.",
+    "65": "The rook goes behind the last weak pawn. In a rook ending, an active rook is often worth more than a pawn, and here Black gets both.",
+    "81": "A mistake. 41...Nxg4 42.Kxg4 h5+ wins back the knight on f5, and Black keeps everything under control.",
+    "82": "White doesn't see the chance. After 42.e4! the knight on d5 has no good square, and White would even be better. Both players were short of time.",
+    "93": "The pawn takes the f3 square from White's king. It will soon be part of a mating net.",
+    "96": "The last mistake. The pawn is only two steps from promotion, but White's king is in a net. 49.Rf7 kept the game going.",
+    "97": "The check pushes the king to the first rank. If 50.Ke2, then 50...Nf4+ and 51...Rd3+ wins the knight on d6.",
+    "99": "The threat is ...Rb1 mate: the knight covers g2, and the pawn covers f2 and h2. A rook, a knight and one pawn are enough when the king can't move.",
+    "101": "Good enough to win, because the last dangerous pawn is gone. 51...Rb2! was faster, with ...Nh3+ to follow."
+  },
+  "lessons": [
+    "You don't have to play ...c6 in the Stonewall. With ...b6, ...Bb7 and ...c5 the bad bishop becomes one of the best pieces.",
+    "Find the weak pawn early and keep it weak. The pawn on c4 had to be defended from move 11, and it fell on move 30.",
+    "In time trouble look at your opponent's checks first. White pushed the e-pawn and missed ...g3+ and ...Nf4."
+  ],
+  "guess": [13, 19, 23, 97]
+}

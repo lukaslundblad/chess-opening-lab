@@ -1,0 +1,130 @@
+{
+ "choice": {
+  "openings": [
+   {
+    "colour": "black",
+    "id": "demo-caro-kann",
+    "lines": [
+     {
+      "id": "advance",
+      "moves": [
+       "e4",
+       "c6",
+       "d4",
+       "d5",
+       "e5",
+       "Bf5",
+       "Nf3",
+       "e6",
+       "Be2",
+       "c5"
+      ],
+      "name": "Advance"
+     },
+     {
+      "id": "exchange",
+      "moves": [
+       "e4",
+       "c6",
+       "d4",
+       "d5",
+       "exd5",
+       "cxd5",
+       "Bd3",
+       "Nc6",
+       "c3",
+       "Nf6"
+      ],
+      "name": "Exchange"
+     },
+     {
+      "id": "classical",
+      "moves": [
+       "e4",
+       "c6",
+       "d4",
+       "d5",
+       "Nc3",
+       "dxe4",
+       "Nxe4",
+       "Bf5",
+       "Ng3",
+       "Bg6",
+       "h4",
+       "h6"
+      ],
+      "name": "Classical"
+     }
+    ],
+    "name": "My Caro-Kann",
+    "names": {},
+    "notes": {
+     "e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6": "The h-pawn is coming, so the bishop needs a square on h7.",
+     "e4 c6 d4 d5 e5 Bf5": "Get the bishop out before playing ...e6."
+    },
+    "version": 1
+   },
+   {
+    "colour": "white",
+    "id": "demo-queens-gambit",
+    "lines": [
+     {
+      "id": "declined",
+      "moves": [
+       "d4",
+       "d5",
+       "c4",
+       "e6",
+       "Nc3",
+       "Nf6",
+       "Bg5",
+       "Be7",
+       "e3",
+       "O-O",
+       "Nf3"
+      ],
+      "name": "Declined"
+     },
+     {
+      "id": "slav",
+      "moves": [
+       "d4",
+       "d5",
+       "c4",
+       "c6",
+       "Nf3",
+       "Nf6",
+       "Nc3",
+       "dxc4",
+       "a4",
+       "Bf5",
+       "e3"
+      ],
+      "name": "Slav"
+     }
+    ],
+    "name": "Queen's Gambit",
+    "names": {},
+    "notes": {
+     "d4 d5 c4": "Not a real gambit: White nearly always gets the pawn back."
+    },
+    "version": 1
+   }
+  ],
+  "seen": [
+   "8q9IcmYc"
+  ],
+  "waiting": 5,
+  "watches": null
+ },
+ "months": {},
+ "picked": {
+  "8q9IcmYc": 1797800400,
+  "CN9sIpPV": 1797800400,
+  "N85Akvfj": 1797800400,
+  "Peqywp9h": 1797800400,
+  "XfCh20Do": 1797800400,
+  "gRlUKXaA": 1797800400
+ },
+ "rounds": {}
+}

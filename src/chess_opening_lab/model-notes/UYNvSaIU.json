@@ -1,0 +1,41 @@
+{
+  "intro": [
+    "A closed Catalan where White develops the knight to c3 at once and then jumps to e5. The bishop on g2 looks at a wall of pawns for twenty moves, and then it decides the game.",
+    "It's a long game with a lot of thinking time. The most useful part is moves 19 to 29, where White has to find several only moves in a row."
+  ],
+  "moves": {
+    "4": "The pawn goes to g3 before d4. That hides White's plan a little, and after the next moves it's a normal Catalan.",
+    "10": "Many Catalan players castle first and answer ...dxc4 with Qc2. Here White lets the c-pawn hang and develops. If Black takes on c4, White gets the centre in return.",
+    "12": "The knight goes into the centre and opens the long diagonal at the same time. The bishop on g2 now looks at d5.",
+    "16": "The pawn on e5 takes f6 away from Black's knight and gives White space on the kingside.",
+    "18": "White trades in the centre so that the pawn on d5 is fixed. From now on it is a target for the bishop, the knight and a rook.",
+    "20": "This holds the e5 pawn, so White's space is safe.",
+    "21": "Black stops f4-f5, but the position now has a protected white pawn on e5. Attacking the king first with 11...Bc5+ was better.",
+    "22": "The bishop takes control of d4, so Black's pawn can't move forward, and it looks at a7.",
+    "26": "Every white piece now points at d5. In the Catalan a rook on d1 opposite the queen is almost always useful.",
+    "36": "White wants to attack the pawn with the rooks, but in front of the pawns the rook becomes a target. 19.Rd3 did the same work from a safer square.",
+    "37": "Black uses it at once. The b-pawns run forward with tempo.",
+    "41": "The turning point. 21...Qa6! kept the queen away from the d-file, and ...c5 would then come with an attack on the rook. After the move in the game White's rook gets back in time.",
+    "44": "White takes the pawn and trusts the calculation. The pieces on the d-file look pinned, but everything holds.",
+    "46": "Stepping back one square is enough. The bishop still guards the important squares, and White has an extra pawn.",
+    "48": "The key move, and the Catalan bishop makes it. The rook on d3 seems lost to the c-pawn, but after 25...cxd3 26.Bxe6+ White takes with check and hits the rook on c8.",
+    "51": "Black goes for tactics, but they work for White. 26...c3 was better, and then White is only a little ahead.",
+    "52": "White takes the queen and lets Black take the rook with check. You have to see to the end of this line before you start it.",
+    "54": "The right square. The king comes closer to the centre, because the queens are about to go.",
+    "56": "The only move. The queen steps away from the pawn and offers itself to the rook. After the trades White is about to win the a-pawn and has the better pieces. A quiet retreat is often the hardest move to see in a long line.",
+    "60": "White opens the position while Black's knight is on the edge of the board. That is when you want open lines.",
+    "64": "White supports the pawn on f5. The two pawns on e5 and f5 are hard to stop, and the next one can go to e6 with an attack on the rook.",
+    "68": "A little too fast. 35.Nc5 first brought the last piece into play, and the pawn could go forward later. When you're winning, ask which piece isn't playing yet.",
+    "71": "Black had a real chance to defend here with 36...Rd1, which attacks the bishop on c1.",
+    "74": "The rook comes back from the edge and takes the d-file. Now the pawns and the rook work together against the king.",
+    "78": "Now the knight joins the attack too, and Black has no answer to all of it.",
+    "80": "The rook goes in with check. White has counted that the pawn on c2 comes too late.",
+    "84": "Black resigned. The knight goes to d6 next, and the king on e8 has nowhere to go."
+  },
+  "lessons": [
+    "The bishop on g2 can wait for a long time. Keep the diagonal in mind, because one move like Bd5 may solve everything.",
+    "When you have fixed a pawn on d5, attack it with pieces from behind your own lines. The rook on d4 only helped Black's pawns.",
+    "In long forced lines, look for quiet moves at the end. 29.Qc1 is what made the whole idea work."
+  ],
+  "guess": [12, 48, 56]
+}

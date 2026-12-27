@@ -18,10 +18,13 @@ from chess_opening_lab.demo import (
     link_games,
 )
 from chess_opening_lab.demo_games import DEMO_NOW, DEMO_PLAYER, OPPONENTS, make_games
+from chess_opening_lab.model_games import TopGameStore
 from chess_opening_lab.report import Report
 from chess_opening_lab.site import render_overview
 from chess_opening_lab.store import GameStore
+from chess_opening_lab.top_games import site_files, watches_of
 from chess_opening_lab.transition import ANALYSIS_VERSION, analyse_game
+from chess_opening_lab.watches import WAITING
 from tests.conftest import FakeEvaluator, FakeTheory
 from tests.test_demo_games import THEORY, FirstMoves
 
@@ -121,3 +124,19 @@ def test_the_saved_openings_can_be_played() -> None:
                 board.push_san(san)
                 played.append(f"{played[-1]} {san}".strip())
         assert opening["notes"]
+
+
+def test_the_stored_top_games_are_enough_for_the_page() -> None:
+    store = TopGameStore(DATA)
+    seen = store.choice["seen"]
+    assert len(seen) == 1
+    assert len(store.picks()) == len(seen) + WAITING
+    assert all(store.look(game_id) for game_id in store.picked)
+    watches = watches_of(store.choice, {})
+    games = list(GameStore(DATA, DEMO_PLAYER).all_games())
+    files = site_files(store, watches, games, StoredMasters(DATA / "cache"), DEMO_NOW)
+    index = files["top-games.json"]
+    assert {game["watch"] for game in index["games"]} == {opening["id"] for opening in SAVED}
+    assert all(group["players"] for group in index["players"])
+    report = Report(markdown="", model_games=files)
+    assert f"model:{seen[0]}" in demo_start(report)["practice"]

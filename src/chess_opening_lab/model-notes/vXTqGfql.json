@@ -1,0 +1,48 @@
+{
+  "intro": [
+    "A closed Catalan from the Sinquefield Cup, and a very instructive one, because nothing special happens for a long time. The position is level at move 36. White just keeps a bit more space and waits for a mistake.",
+    "White wins without the queens, with two knights and a pawn on h7. Look at how the pawns on e5 and h5 make that possible."
+  ],
+  "moves": {
+    "4": "The bishop looks through the centre at Black's queenside. In the Catalan nearly every white plan starts from this diagonal.",
+    "12": "White protects c4 and gets ready for e4. The queen usually goes to c2 here. On d3 it does the same job, but a black bishop on a6 can bother it.",
+    "13": "Black takes space on the queenside and may play ...a4 later. The pawn also leaves b5 and b6 a little weak.",
+    "14": "The knight supports the pawn push e4. That break is what White is preparing in the closed Catalan.",
+    "16": "Now c4 has solid support, so White doesn't have to think about ...dxc4 any more.",
+    "18": "The break. If Black takes twice on e4, White's pieces are all better placed than Black's.",
+    "19": "Black goes for the queenside at the moment when the centre needed an answer. 10...dxe4 or 10...Ba6 was better.",
+    "20": "White closes the centre and takes f6 away from Black's knight. With a pawn on e5, White's play is on the kingside, because that is where the pawns point.",
+    "22": "A natural developing move, but White could simply take the pawn with 12.Nxa4. After a pawn push always check if it can be taken.",
+    "24": "The first step of the kingside plan. The pawn helps a piece to stand on g5, and it can go on to h5 and h6.",
+    "36": "The knight has gone from c3 over e2 to f4. White moves pieces from the closed side to the side where the attack will be.",
+    "40": "White offers to trade the bishop that has been so proud on g2. With the pawns fixed on light squares, its diagonal is closed, and Black's bishop on a6 was the better one. An opening piece isn't sacred.",
+    "52": "White meets every try on the a-file with a trade. Black has the open lines on this side, so fewer rooks suit White.",
+    "62": "All the rooks are gone. The game is level, but the white pawn on e5 keeps Black's knight away from f6, so Black's king has fewer defenders.",
+    "64": "The pawn goes on to h5. In the ending and in an attack it takes g6 away from Black.",
+    "66": "Slow but steady. The pawn wants to go to g5 and open a line towards the king.",
+    "68": "White doesn't wait. After the trade on g5 the knight gets the square that White has wanted since move 13.",
+    "73": "The mistake that loses. The knight goes after the queenside, and now three black pieces stand far from the king. 37...Be7 attacked the knight on g5 at once and kept the balance.",
+    "74": "White brings the last knight across and opens the way for the queen to g4. Count the pieces around Black's king: White has three attackers and the h-pawn, and Black has one bishop and one knight.",
+    "76": "The queen joins and attacks e6. Every one of White's moves now makes a threat.",
+    "77": "Black looks for counterplay with the queen, but it is alone. An attack needs several pieces, and a lone queen is only able to give a few checks.",
+    "82": "The knight takes the pawn that held Black's position together. It attacks the bishop on f8, and it is protected by nothing but tactics.",
+    "84": "The pawn that started on h4 at move 13 now decides the game. It threatens to open the king completely.",
+    "86": "The king walks to g2 and is safe there. White calculated that Black has no more useful checks.",
+    "88": "First the check, then the trade of queens. The order matters, because the pawn on h7 now locks in the king.",
+    "90": "White trades queens because the attack goes on without them. The pawn on h7 and the two knights are enough.",
+    "95": "Black's knight and b-pawn go for a queen, but White is faster.",
+    "96": "Now a mating net appears. The knight on f5 covers g7 and is one jump from e7.",
+    "98": "The knight covers g8 and g6. The black king on h8 has no square left, and one more check is mate.",
+    "100": "Mate with two knights. Black's own pieces on h7 and g7 take the last squares from the king."
+  },
+  "lessons": [
+    "In the closed Catalan the plan is e4, and after e5 the play moves to the kingside. The h-pawn is part of the attack.",
+    "Trade the bishop on g2 when its diagonal is closed. A good piece is a piece that does something in this position.",
+    "Before you send a piece far away, count who is left to defend your king. Black was level until 37...Na3."
+  ],
+  "guess": [
+    18,
+    24,
+    74
+  ]
+}

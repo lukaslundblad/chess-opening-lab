@@ -1,0 +1,37 @@
+{
+  "intro": [
+    "A Stonewall Dutch from the World Rapid Championship. The move order starts with 1...e6, so it can come from a French player's move order too.",
+    "Black gets the break ...e5 as early as move 8, and later wins with a pawn on e3 that White never gets rid of."
+  ],
+  "moves": {
+    "3": "The Dutch pawn. It takes control of e4, and that square is what the whole opening is about.",
+    "7": "With pawns on d5, e6 and f5 Black has the Stonewall. It gives up the e5 square but holds e4 firmly.",
+    "9": "The bishop goes to d6 and not to e7. On d6 it helps to guard e5, and it looks at White's king.",
+    "13": "The wall is complete. The pawn on c6 protects d5, so the other pieces are free to move.",
+    "14": "A natural move that is a mistake here. It opens the long diagonal in front of the rook on a1, and the knight on f4 already stands in the way of Black's centre pawns.",
+    "15": "Black sees it at once. If White takes with 9.dxe5 Bxe5, the bishop attacks both the rook on a1 and the knight on f4. In the Stonewall, always check whether ...e5 works, because it solves the problem of the bishop on c8.",
+    "17": "Black gains space and closes the diagonal of White's best bishop on g2.",
+    "19": "The knight attacks the one on e5. White's knight looks strong there, but it has no support from other pieces.",
+    "23": "Black recaptures with the bishop that is usually the problem piece in the Stonewall. Now it is developed and all the pieces play.",
+    "24": "A move too many with this bishop. Black gets ...h6 for free, and White has to give up the bishop pair.",
+    "29": "Black has a strong centre and White has few active pieces, so Black can start on the kingside. The king on g8 looks open, but nothing of White's can reach it.",
+    "33": "Direct, and there was something even better: 17...Rac8 or 17...Qe6 first. Before you break, see if one more piece can join in.",
+    "37": "Black offers the queens. The endgame is very good, because White's pawns on the kingside are broken and Black's centre pawns are strong.",
+    "43": "The key moment. The pawn goes to e3 and cuts White's position in two. The bishop on g2 now has no good diagonal at all.",
+    "51": "Black gives a pawn for activity. The bishop looks at b3, and the rook on f8 stays behind the f-pawn. Taking on a3 at once was even stronger.",
+    "57": "Now the a-pawn is free to run. Black has two strong passed pawns far from each other, and one white rook can't stop both.",
+    "61": "Black takes back towards the centre. The pawn on b4 supports the next step, ...b3.",
+    "67": "The pawns on b3 and e3 are now both two steps from promotion.",
+    "79": "A slip with seconds on the clock. It gives White the b-pawn and a passed d-pawn. After 41.d6! it would have been a game again. The simple 40...Re7 stopped the pawn.",
+    "87": "The only move that wins, and an easy one to get wrong. The rook has to stand behind White's passed pawn. After 44...Ra1 45.d7 White's pawn is so strong that it's only a draw.",
+    "97": "The last white hope is gone, and only Black's pawns are left.",
+    "103": "Black trades the last defender. When you are far ahead, trade pieces and not pawns.",
+    "111": "White resigned. The pawns on e3, f4 and b3 have the king of Black beside them, and White's rook can't stop them all."
+  },
+  "lessons": [
+    "In the Stonewall, look at ...e5 after every white move. When it works, it frees the whole black position at once.",
+    "A protected pawn on e3 is worth a lot more than a pawn. It shuts out the bishop on g2 and keeps the king passive for the rest of the game.",
+    "In rook endings, put your rook behind passed pawns, your own and your opponent's."
+  ],
+  "guess": [15, 43, 87]
+}

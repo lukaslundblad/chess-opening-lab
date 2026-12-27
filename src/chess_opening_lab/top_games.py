@@ -1,0 +1,154 @@
+"""The nightly step for Model Games, and what the website gets from it."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from datetime import datetime
+from typing import Any
+
+from chess_opening_lab.broadcasts import Broadcasts
+from chess_opening_lab.engine import Evaluator
+from chess_opening_lab.games import Colour, Game
+from chess_opening_lab.model_comments import Commentator, short_name
+from chess_opening_lab.model_compare import OwnGames
+from chess_opening_lab.model_games import Known, Rarity, TopGameStore, pick, refresh
+from chess_opening_lab.model_look import Look, look_at
+from chess_opening_lab.role_models import role_models
+from chess_opening_lab.site_storage import read_site
+from chess_opening_lab.theory import TheorySource
+from chess_opening_lab.watches import WatchList, resolve
+
+LOG_PREFIX = "model:"
+# How many Model Games stay on the website after the Player has been through them.
+SEEN_KEPT = 60
+
+
+def gone_through(log: Mapping[str, Any]) -> set[str]:
+    """The ids of the Model Games in the Practice Log."""
+    return {key.removeprefix(LOG_PREFIX) for key in log if key.startswith(LOG_PREFIX)}
+
+
+def read_choice(site: str, password_hash: str = "") -> dict[str, Any] | None:
+    """What the Player chose on the website, or None when a part of it can't be reached: with
+    half of it, the games of an opening would be thrown away."""
+    chosen = read_site(site, "watches", password_hash)
+    openings = read_site(site, "openings", password_hash)
+    log = read_site(site, "practice", password_hash)
+    if chosen is None or openings is None or log is None:
+        return None
+    return {
+        "watches": chosen.get("watches"),
+        "waiting": chosen.get("waiting"),
+        "openings": openings.get("openings", []),
+        "seen": sorted(gone_through(log.get("log", {}))),
+    }
+
+
+def watches_of(choice: Mapping[str, Any], names: Mapping[str, Colour]) -> WatchList:
+    return resolve(choice, choice.get("openings", []), names)
+
+
+def update_top_games(
+    store: TopGameStore,
+    watch_list: WatchList,
+    games: Iterable[Game],
+    seen: Collection[str],
+    evaluator: Evaluator,
+    masters: TheorySource | None,
+    now: datetime,
+    *,
+    source: Broadcasts | None = None,
+    max_seconds: float | None = None,
+    checkpoint: Callable[[], None] = lambda: None,
+    log: Callable[[str], None] = print,
+) -> None:
+    """Find new Master Games in the Watches (not without a `source`), fill up the ones that wait
+    for the Player, and let Stockfish look at each."""
+    start = time.monotonic()
+    watches = watch_list.watches
+    if source is not None:
+        refresh(store, watches, source, now, max_seconds=max_seconds, log=log)
+        store.save()
+    rarity = Rarity(masters)
+    added = pick(store, watches, watch_list.waiting, seen, Known(games, now), rarity, now)
+    store.save()
+    log(f"Picked {len(added)} new Model Games.")
+    for game_id, found in store.picks().items():
+        if store.look(game_id) is not None:
+            continue
+        if max_seconds is not None and time.monotonic() - start >= 2 * max_seconds:
+            log("The other games wait for the next night.")
+            break
+        store.save_look(game_id, look_at(found.game.moves, evaluator).to_dict())
+        checkpoint()
+
+
+def site_files(
+    store: TopGameStore,
+    watch_list: WatchList,
+    games: Sequence[Game],
+    masters: TheorySource | None,
+    now: datetime,
+    names: Mapping[str, Colour] | None = None,
+) -> dict[str, Any]:
+    """The files of the website, by name: `top-games.json` with the lists, and one for each
+    Model Game with its comments. Of the games that the Player has been through, the last ones
+    stay. `names` are the openings that are watched until the Player chooses."""
+    names = names or {}
+    own = OwnGames(games, now)
+    watches = {watch.id: watch for watch in watch_list.watches}
+    files: dict[str, Any] = {}
+    listed = []
+    picks = store.picks()
+    seen = [key for key in store.choice.get("seen", []) if key in picks]
+    seen.sort(key=lambda key: -store.picked[key])
+    old = set(seen[SEEN_KEPT:])
+    for game_id, found in picks.items():
+        if game_id in old:
+            continue
+        look = store.look(game_id)
+        watch = watches.get(found.watch)
+        if look is None or watch is None:
+            continue
+        game = found.game
+        comments = Commentator(found, Look.from_dict(game.moves, look), watch, own).comments()
+        about = {
+            "id": game_id,
+            "watch": watch.id,
+            "opening": watch.name,
+            "colour": found.colour,
+            "white": game.white,
+            "black": game.black,
+            "ratings": [game.white_rating, game.black_rating],
+            "model": short_name(found.model),
+            "names": [short_name(game.white), short_name(game.black)],
+            "outcome": {1.0: "win", 0.5: "draw", 0.0: "loss"}[found.score],
+            "event": game.event,
+            "date": game.date,
+            "url": game.url,
+            "picked": store.picked[game_id],
+            "length": len(game.moves),
+            "known": comments["known"],
+            "written": comments["written"],
+            "seen": game_id in seen,
+        }
+        files[f"model-{game_id}.json"] = {**about, **comments}
+        listed.append(about)
+    listed.sort(key=lambda entry: (not entry["written"], entry["picked"], entry["id"]))
+    files["top-games.json"] = {
+        "games": listed,
+        "watches": [
+            {
+                "id": watch.id,
+                "name": watch.name,
+                "colour": watch.colour,
+                "found": sum(1 for f in store.pool.values() if f.watch == watch.id),
+            }
+            for watch in watch_list.watches
+        ],
+        "waiting": watch_list.waiting,
+        "starting": [{"name": name, "colour": colour} for name, colour in names.items()],
+        "players": role_models(store.pool.values(), watch_list.watches, Rarity(masters), now),
+    }
+    return files

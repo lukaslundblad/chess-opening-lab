@@ -1,0 +1,38 @@
+{
+  "intro": [
+    "This is the quiet Exchange French, the line that many players choose against the French to get an easy draw. Caruana answers it with 4...Nc6, keeps all the pieces on, and wins with Black.",
+    "Look at two things. First, how Black uses the e4 square, because in this structure it is Black's best square. Second, how the game turns on one tactic in time trouble."
+  ],
+  "moves": {
+    "7": "The knight comes out before the f6 knight and before c7-c5 is decided. It puts pressure on d4 straight away, and it makes the symmetrical position a little less symmetrical. That is exactly what you want when White is hoping for a dull game.",
+    "9": "Black pins the c3 knight. White can't easily get rid of the pin, because a2-a3 lets Black take on c3 and double White's pawns.",
+    "11": "The knight goes to e7 and not to f6. From e7 it can go to g6, it defends the other knight, and White gets nothing from a pin with Bg5.",
+    "13": "Active, but it lets White ask a hard question. After 8.h3 Bh5 9.a3 White gets the better game, because the bishop can be chased and d4 isn't really hanging. Stockfish prefers 7...Bf5, which offers a trade of the light-squared bishops.",
+    "17": "Black doesn't give up the bishop for the knight. On f5 it looks at c2 and at e4, and White's own bishop has already lost a move on e2.",
+    "23": "This is the main idea of the game. The bishop sits on e4 in the middle of the board, supported by the d5 pawn. If White takes it, 13.Bxe4 dxe4 hits the f3 knight and opens the d-file against d4.",
+    "25": "A calm answer. White's knight attacked c7, and the rook defends it. It looks passive, but White's knight has nothing else to do on b5 and will soon be pushed back.",
+    "27": "The bishop has done its work on b4 and goes back. It keeps c7 and the king safe, and it can come out to d6 later, which is what happens.",
+    "31": "Black supports the bishop on e4 with a second pawn. This makes the outpost permanent. The price is the e5 square, so Black has to keep an eye on a knight jump there.",
+    "34": "White starts pushing on the queenside, but the pawns leave weak squares behind, and Black's pieces are already pointing at the king. Moving a rook to e1 first was calmer.",
+    "42": "The bishop steps back at the wrong moment, and Black gets a chance on the kingside.",
+    "43": "Black misses it. After 22...Bxg3 23.fxg3 f4! the white king loses its pawn cover: 24.gxf4 Nxf4 and the queen, bishop and knight all aim at it. When your pieces point at the king, look first at captures and pawn breaks in front of it.",
+    "47": "Too slow. White now gets rid of the strong bishop with Nd2 and Nxe4, and a white knight lands on d5. 24...f4 kept the initiative.",
+    "53": "White's knight on d5 is now the best piece on the board, the way Black's bishop on e4 was ten moves ago. In this structure the player who owns the central square is usually better.",
+    "56": "White gives away the knight that gave them the advantage. 29.Nb6 kept it and hit the rook on c8. Ask before every trade: which of the two pieces was doing more?",
+    "69": "The break that Black had been waiting for. The pawns on d5, e4 and f5 now form a chain, and White's rook on a3 is far from the king.",
+    "73": "With very little time left, Black opens the c-file. Both queens are now under attack at once: White's by the rook on c7, and Black's by the rook on a6.",
+    "74": "The losing move. White had to find 38.Qxc7! Rxc7 39.Rxf6 gxf6 40.Rxd4, when each side has a rook and a minor piece and the position is about level. In such a moment, look at the captures first, even the one that seems to give up your queen.",
+    "75": "The rook goes into c2 with tempo and hits the queen. White can't solve both problems, the attacked queen and the strong centre pawns.",
+    "82": "The rook attacks the pawn on e4, and White still has practical chances.",
+    "83": "This lets White back in. After 43.b6! the passed pawn is so fast that Black has nothing better than about a draw.",
+    "84": "White takes the pawn at once and misses Black's reply. The idea looks good, because after 43...Nxe4 44.Bxd3 the bishop attacks a rook and a knight at the same time.",
+    "87": "The point. The rook gives itself up on e2 so that the knight gets a fork: 45.Bxe2 Ng3+ hits the king and the bishop. After it Black simply has an extra knight.",
+    "99": "The knight stops the last white pawn, and it will be taken on b6. White resigned."
+  },
+  "lessons": [
+    "In the Exchange French the e4 square is Black's. A bishop or knight there, supported by d5 and f5, gives real winning chances in a position that people call drawish.",
+    "Before you trade, ask which of the two pieces is doing more. White gave up the knight on d5, and the advantage went with it.",
+    "When several pieces are attacked at once, look at every capture before you move a piece away. The game was decided by 38.Qxc7, which White didn't play."
+  ],
+  "guess": [23, 31, 75, 87]
+}

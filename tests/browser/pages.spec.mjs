@@ -20,6 +20,7 @@ const PAGES = [
   ["practise.html#main", "Practise", (page) => page.locator("[data-action=main]").first()],
   ["practise.html#games", "Practise", (page) => page.locator('a[href^="#games/"]').first()],
   ["practise.html#missing", "Practise", (page) => page.getByText(/^As (White|Black), \d+ Games? last year/).first()],
+  ["top-games.html", "Practise", (page) => page.locator(".model-games a").first()],
   ["endgames.html", "Practise", (page) => page.getByRole("table").first()],
   ["recommendations.html", "Explore", (page) => page.getByRole("heading", { name: "New openings to explore" })],
 ];

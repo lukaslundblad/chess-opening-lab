@@ -27,14 +27,14 @@ const SCRIPTS = (names) => names.split(" ").map((name) => `/${name}.mjs`);
 export const PAGES = {
   report: ["/", "/board.css", "/nav.js", "/preview.mjs", "/app.js", "/games.json"],
   practise: [
-    "/practise", "/board.css", "/openings.css", "/practise.css", "/nav.js",
+    "/practise", "/board.css", "/openings.css", "/practise.css", "/walkthrough.css", "/top-games.css", "/nav.js",
     ...SCRIPTS(
       "preview practise board board-input chess clock-exercise engine html lessons line-check line-pages " +
-        "line-practice line-reasons listening lost-win main-moves move-judge openings-frequent " +
-        "openings-model practice-log puzzle-exercise speed-round today",
+        "line-practice line-reasons listening lost-win main-moves model-game move-judge openings-frequent " +
+        "openings-model opponent practice-log puzzle-exercise speed-round today walkthrough walkthrough-view watches",
     ),
     "/lessons.json", "/reasons.json", "/usual-moves.json", "/frequent-openings.json", "/game-moves.json",
-    "/practice.json", "/puzzles.json", "/lost-wins.json",
+    "/practice.json", "/puzzles.json", "/lost-wins.json", "/top-games.json",
     "/api/openings", "/api/main-moves", "/api/practice",
   ],
 };

@@ -31,7 +31,8 @@ _PIECE_NAMES = {
 }
 
 
-def _move_ideas(board: chess.Board, move: chess.Move) -> set[str]:
+def move_ideas(board: chess.Board, move: chess.Move) -> set[str]:
+    """What a move does, as the Ideas are called, except for Targets."""
     if board.is_kingside_castling(move):
         return {"Castle kingside"}
     if board.is_queenside_castling(move):
@@ -93,7 +94,7 @@ def idea_occurrences(
             break
         if board.turn == side:
             last_own = Occurrence(ply, board.copy(), move, tuple(parsed[ply + 1 :]))
-            for idea in _move_ideas(board, move):
+            for idea in move_ideas(board, move):
                 found.setdefault(idea, last_own)
         board.push(move)
         for square, kind in targets.items():

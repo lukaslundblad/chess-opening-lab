@@ -194,6 +194,8 @@ const MAX_ENTRIES = 5000;
 const MAX_LOG_BATCH = 100;
 const isCount = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 
+const MODEL_ID = /^[A-Za-z0-9]{1,20}$/;
+
 function isLogKey(key) {
   if (!isText(key, 1000)) return false;
   const [kind, name, moves] = key.split(":");
@@ -204,6 +206,8 @@ function isLogKey(key) {
   if (kind === "line") {
     return key === `line:${name}:${moves}` && /^(white|black)$/.test(name) && areMoves(moves.split(" "));
   }
+  // A Model Game has the id that Lichess gave it, with capitals.
+  if (kind === "model") return key === `model:${name}` && MODEL_ID.test(name);
   return key === `${kind}:${name}` && /^(win|mistake)$/.test(kind) && ID.test(name);
 }
 
@@ -220,9 +224,27 @@ function logEntry(value) {
 const MAX_MAINS = 500;
 const POSITION = /^[pnbrqkPNBRQK1-8/]{15,80} [wb] (-|[KQkq]{1,4})$/;
 
+// The Watches: the Saved Openings and the named openings in which the Player follows what top
+// players do, and how many Model Games wait at a time. Both are null until the Player chooses.
+const MAX_WATCHES = 30;
+const MAX_WAITING = 20;
+
+function validWatches(value) {
+  if (!isObject(value) || !Array.isArray(value.watches) || value.watches.length > MAX_WATCHES) return null;
+  const { waiting } = value;
+  if (waiting !== null && (!isCount(waiting, MAX_WAITING) || !waiting)) return null;
+  const watches = value.watches.map((watch) => {
+    if (!isObject(watch)) return null;
+    const { opening, name, colour } = watch;
+    if (opening !== undefined) return isText(opening, 40) && ID.test(opening) ? { opening } : null;
+    return isText(name, MAX_NAME) && name.trim() && /^(white|black)$/.test(colour) ? { name, colour } : null;
+  });
+  return watches.every(Boolean) ? { watches, waiting } : null;
+}
+
 // The one Durable Object that holds every Saved Opening, one stored value each, and what the
 // Player deleted from the Frequent Openings (see docs/adr/0008). It also holds the Practice log
-// (see docs/adr/0010) and the Main Moves. `version`
+// (see docs/adr/0010), the Main Moves and the Watches (see docs/adr/0021). `version`
 // counts the saves, so a page with an old copy can't overwrite a newer one.
 export class OpeningsStore {
   constructor(ctx) {
@@ -234,6 +256,7 @@ export class OpeningsStore {
     if (pathname === "/api/removed-openings") return this.changeRemoved(request);
     if (pathname === "/api/practice") return this.practiceLog(request);
     if (pathname === "/api/main-moves") return this.mainMoves(request);
+    if (pathname === "/api/watches") return this.watches(request);
     const id = pathname.slice("/api/openings".length).replace(/^\//, "");
     if (!id) {
       if (request.method !== "GET") return json({ message: "Not allowed." }, 405);
@@ -304,6 +327,16 @@ export class OpeningsStore {
     if (Object.keys(mains).length > MAX_MAINS) return json({ message: "There are too many main moves." }, 400);
     await this.storage.put("mains", mains);
     return json({ mains });
+  }
+
+  // GET is what the Player chose, and PUT { watches, waiting } replaces it.
+  async watches(request) {
+    if (request.method === "GET") return json((await this.storage.get("watches")) ?? { watches: null, waiting: null });
+    if (request.method !== "PUT") return json({ message: "Not allowed." }, 405);
+    const chosen = validWatches(await request.json().catch(() => null));
+    if (!chosen) return json({ message: "That couldn't be read." }, 400);
+    await this.storage.put("watches", chosen);
+    return json(chosen);
   }
 
   // POST adds what the Player deleted, and DELETE forgets all of it.
@@ -440,7 +473,8 @@ async function answer(request, env) {
       pathname.startsWith("/api/openings/") ||
       pathname === "/api/removed-openings" ||
       pathname === "/api/practice" ||
-      pathname === "/api/main-moves"
+      pathname === "/api/main-moves" ||
+      pathname === "/api/watches"
     ) {
       return await env.OPENINGS.get(env.OPENINGS.idFromName("openings")).fetch(request);
     }

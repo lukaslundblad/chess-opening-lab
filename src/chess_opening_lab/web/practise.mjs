@@ -20,7 +20,9 @@ import { lineKeyOf, PracticeLog } from "./practice-log.mjs";
 import { Opponent } from "./lost-win.mjs";
 import { keyOf, PuzzleExercise } from "./puzzle-exercise.mjs";
 import { SpeedRound } from "./speed-round.mjs";
+import { ModelGame } from "./model-game.mjs";
 import { nextUp, ownItem, planLines, progress, scoresAround, timesMet } from "./today.mjs";
+import { todaysGame } from "./watches.mjs";
 
 const YEAR_SECONDS = 365 * 86_400;
 const app = document.getElementById("practise-app");
@@ -84,7 +86,8 @@ async function keepMove(item, ply, san) {
 
 const TODAYS_PUZZLES = 2;
 
-// What Today is made of: the lines to practise, a line of a Rule, two Puzzles and a Lost Win.
+// What Today is made of: the lines to practise, a line of a Rule, two Puzzles, a Lost Win and
+// a game of top players in one of the Player's openings.
 async function planToday() {
   const [openings, games, sets, lostWins, puzzles] = await Promise.all([
     allOpenings(),
@@ -108,6 +111,10 @@ async function planToday() {
   }
   const [win] = nextUp(lostWins.games.map((g) => `win:${g.id}`), log.entries, now);
   if (win) tasks.push({ kind: "win", key: win, lostWins });
+  // Without the list, such as before the first update, Today goes on without a game.
+  const topGames = await file("top-games.json").catch(() => ({ games: [] }));
+  const model = todaysGame(topGames.games, log.entries, now);
+  if (model) tasks.push({ kind: "model", key: `model:${model.id}`, about: model, game: await file(`model-${model.id}.json`) });
   const habits = Object.keys(main.usual).filter((position) => !main.chosen[position]).length;
   return { tasks, openings, games, habits };
 }
@@ -152,6 +159,8 @@ function startTask() {
   if (task.kind === "win") {
     const index = task.lostWins.games.findIndex((g) => `win:${g.id}` === task.key);
     view.exercise = clockExercise(task.lostWins, { index, single: true });
+  } else if (task.kind === "model") {
+    view.exercise = new ModelGame(task.game, { redraw: render, onDone: () => remember(task.key, true) });
   } else if (task.kind === "puzzle") view.exercise = puzzleExercise([task.puzzle], { single: true });
   else {
     view.exercise = new LinePractice([task], {
@@ -172,6 +181,7 @@ function startTask() {
 const EXERCISES = [
   ["#clock", "Beat the clock", "Win your own games that you were winning, but lost on time."],
   ["#puzzles", "Your own mistakes", "Positions from your newest games where you can find something better."],
+  ["top-games.html", "Top players' games", "Games in the openings you play, with comments, and the players who play them most."],
   ["walkthrough.html", "Walk through a game", "Every move of one of your newest games, the good and the bad ones."],
   ["#speed", "Speed round", "Play one line as fast as you can, and see which moves cost you time."],
   ["#listen", "Listen to a line", "Your phone reads the moves aloud, and you say yours first."],
@@ -190,10 +200,11 @@ const TASK_NAMES = {
   rule: (task) => ["A rule", task.opening.name],
   puzzle: ({ puzzle }) => [puzzle.chance ? "A chance you missed" : "A mistake of your own", `against ${puzzle.opponent}`],
   win: () => ["Win a won position", "against the clock"],
+  model: ({ about }) => ["A game of top players", `in your ${about.opening}: ${about.white} against ${about.black}`],
 };
 // Learning the moves and then playing them from memory takes twice as long.
 const LEARNING_SECONDS = 30;
-const TASK_SECONDS = { line: 30, rule: 20, puzzle: 30, win: 60 };
+const TASK_SECONDS = { line: 30, rule: 20, puzzle: 30, win: 60, model: 300 };
 
 function todayHtml() {
   const { plan, problem } = view;
@@ -254,7 +265,8 @@ function sessionHtml() {
   const [name, about] = TASK_NAMES[task.kind](task).map(escapeHtml);
   const title = task.kind === "win" ? "" : `<h2 class="page-title">${task.kind === "rule" ? about : name}</h2>`;
   const body = exercise.html(input, () => `<div class="actions">${next}</div>`);
-  const after = task.kind === "win"
+  // These can be left before they are over.
+  const after = ["win", "model"].includes(task.kind) && !(task.kind === "model" && exercise.done)
     ? `<div class="actions">${exercise.finished ? next : button("next-task", "Skip", "quiet")}</div>`
     : "";
   return `<p class="count">Task ${total - tasks.length} of ${total}</p>${title}${body}${after}`;
@@ -440,6 +452,7 @@ function render() {
   if (view.page === "list") delete document.body.dataset.page;
   else document.body.dataset.page = "practise";
   app.innerHTML = pageHtml();
+  view.exercise?.drawn?.(app);
   if (square) app.querySelector(`[data-square="${square}"]`)?.focus({ preventScroll: true });
 }
 
@@ -473,7 +486,7 @@ app.addEventListener("click", (event) => {
   // Choosing a piece plays the move, which draws the page by itself.
   if (action === "promote") return input.promote(piece);
   if (action === "main") return setMain(target.dataset);
-  (ACTIONS[action] ?? view.exercise.actions[action])();
+  (ACTIONS[action] ?? view.exercise.actions[action])(target.dataset);
   render();
 });
 

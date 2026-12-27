@@ -276,8 +276,22 @@ What the page remembers of Practice: for each line or exercise, how often the Pl
 _Avoid_: History, statistics, score
 
 **Today**:
-The few minutes of Practice that the page puts together from what is due in the Practice Log, new Lessons where the Player's usual moves cost them most, a Rule, Puzzles and a Lost Win.
+The few minutes of Practice that the page puts together from what is due in the Practice Log, new Lessons where the Player's usual moves cost them most, a Rule, Puzzles, a Lost Win and, once a day, a Model Game.
 _Avoid_: Session, daily challenge
+
+### Following top players
+
+**Watch**:
+An opening in which the Player follows what top players do, with the colour they play: one of their Saved Openings, or one with a name in Lichess's list, such as "Catalan Opening". A Master Game is in the Watch of a Saved Opening when it has at least three of the Player's own moves in it, whatever the move order, and in the other kind when it reaches one of that opening's Named Lines. Until the Player chooses, every Saved Opening is one.
+_Avoid_: Subscription, alert, favourite
+
+**Model Game**:
+A Master Game from one of the Watches, picked for the Player to go through: with comments on its moves, up to a few moves to guess, and what the Player usually does in the same positions. Only a few wait at a time, and a new one comes when the Player has been through one.
+_Avoid_: Example game, Game (that is the Player's own), Walkthrough (that judges the Player's Games in the browser)
+
+**Role Model**:
+A strong player who was in one of the Watches at least twice in the last year, with the Player's colour. Moves that few others play, and a second opening they share with the Player, put them higher.
+_Avoid_: Favourite player, idol
 
 ### The website
 

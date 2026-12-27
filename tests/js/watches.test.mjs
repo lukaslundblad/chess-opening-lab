@@ -1,0 +1,44 @@
+// Tests for the Watches on the page of the top players' games, and for the game in Today.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { asChosen, followed, isSame, nameOf, playerText, todaysGame } from "../../src/chess_opening_lab/web/watches.mjs";
+
+const SAVED = [
+  { id: "french", name: "My French", colour: "black", lines: [{}] },
+  { id: "empty", name: "Empty", colour: "white", lines: [] },
+];
+const CATALAN = { name: "Catalan Opening", colour: "white" };
+
+test("until the Player chooses, every Saved Opening with lines is followed", () => {
+  const nothing = { watches: null, waiting: null };
+  assert.deepEqual(followed(nothing, SAVED, [CATALAN]), [{ opening: "french" }, CATALAN]);
+  assert.deepEqual(asChosen(nothing, [CATALAN]), { watches: [CATALAN], waiting: null });
+});
+
+test("a choice replaces that, without the openings that are gone", () => {
+  const chosen = { watches: [{ opening: "gone" }, CATALAN], waiting: 3 };
+  assert.deepEqual(followed(chosen, SAVED, []), [CATALAN]);
+  assert.equal(asChosen(chosen, []).waiting, 3);
+});
+
+test("a Watch has the name and the id that the nightly job gives it", () => {
+  assert.equal(nameOf(CATALAN, SAVED).id, "white:Catalan Opening");
+  assert.deepEqual(nameOf({ opening: "french" }, SAVED), { id: "french", name: "My French", colour: "black" });
+  assert.ok(isSame(CATALAN, { ...CATALAN }));
+  assert.ok(!isSame(CATALAN, { ...CATALAN, colour: "black" }));
+});
+
+test("a player is described in one line", () => {
+  const player = { games: 1, score: 0.5, also: [{ name: "Catalan Opening", games: 3 }] };
+  assert.equal(playerText(player), "1 game, 50% of the points, 3 in Catalan Opening");
+});
+
+test("Today has the first game that waits, once a day", () => {
+  const games = [{ id: "a" }, { id: "b" }];
+  const now = new Date(2026, 11, 27, 8).getTime();
+  const yesterday = new Date(2026, 11, 26, 22).getTime();
+  assert.equal(todaysGame(games, {}, now).id, "a");
+  assert.equal(todaysGame(games, { "model:a": { at: yesterday } }, now).id, "b");
+  assert.equal(todaysGame(games, { "model:a": { at: now - 1000 } }, now), null);
+  assert.equal(todaysGame(games, { "model:a": { at: yesterday }, "model:b": { at: yesterday } }, now), null);
+});

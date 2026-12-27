@@ -7,23 +7,31 @@ import os
 import shutil
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from chess_opening_lab.analysis_store import AnalysisStore
+from chess_opening_lab.broadcasts import Broadcasts
 from chess_opening_lab.chesscom import ChessComClient
 from chess_opening_lab.demo import PUBLIC_CODE, build_demo, make_demo_data
 from chess_opening_lab.engine import Stockfish
 from chess_opening_lab.explorer import LichessMasters
+from chess_opening_lab.games import Colour
 from chess_opening_lab.line_reasons import main_moves, saved_openings
 from chess_opening_lab.locate import find_stockfish
+from chess_opening_lab.model_games import TopGameStore
 from chess_opening_lab.report import build_report
 from chess_opening_lab.runner import analyse_pending
 from chess_opening_lab.site import SITE_URL, web_file, wrangler_config, write_site
 from chess_opening_lab.site_password import set_password, stored_hash
 from chess_opening_lab.store import GameStore
 from chess_opening_lab.sync import sync_games
+from chess_opening_lab.top_games import read_choice, site_files, update_top_games, watches_of
 
 DEFAULT_PLAYER = "laselu"
+# The named openings that are watched, next to the Saved Openings, until the Player changes the
+# Watches on the website.
+STARTING_WATCHES: dict[str, Colour] = {"Catalan Opening": "white"}
 # New made-up Games need new study pages. Later builds take them from the stored answers.
 NEW_DEMO_STUDY_MINUTES = 45
 
@@ -58,6 +66,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--max-minutes", type=float, help="stop starting new Games after this many minutes"
     )
     analyse.add_argument("--stockfish", help="path to Stockfish (found automatically if left out)")
+    top = commands.add_parser(
+        "top-games", help="find top players' games in the Player's openings, and pick a few"
+    )
+    top.add_argument("--stockfish", help="path to Stockfish (found automatically if left out)")
+    top.add_argument(
+        "--max-minutes", type=float, help="stop looking for games after this many minutes"
+    )
+    top.add_argument(
+        "--site-url",
+        nargs="?",
+        const=SITE_URL,
+        help="read the Watches and the Saved Openings from the website",
+    )
     report_command = commands.add_parser(
         "report", help="write REPORT.md and the website in the data directory"
     )
@@ -116,6 +137,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _analyse(
             args.data, games, analyses, token, str(stockfish), args.limit, args.max_minutes
         )
+    elif args.command == "top-games":
+        stockfish = find_stockfish(args.stockfish)
+        if stockfish is None:
+            print(MISSING_STOCKFISH, file=sys.stderr)
+            return 2
+        _top_games(args.data, games, str(stockfish), args.max_minutes, args.site_url)
     elif args.command == "report":
         stockfish = find_stockfish(args.stockfish)
         if stockfish is None:
@@ -194,6 +221,43 @@ def _analyse(
     return 0
 
 
+def _top_games(
+    data: Path,
+    games: GameStore,
+    stockfish_path: str,
+    max_minutes: float | None,
+    site_url: str | None,
+) -> None:
+    store = TopGameStore(data)
+    if site_url:
+        choice = read_choice(site_url, stored_hash(data))
+        if choice is None:
+            print("The Watches stay as they were.", file=sys.stderr)
+        else:
+            store.choice = choice
+    token = os.environ.get("LICHESS_TOKEN")
+    masters = LichessMasters(token, data / "cache") if token else None
+    engine = Stockfish(stockfish_path, data / "cache" / "evaluations.json")
+    try:
+        update_top_games(
+            store,
+            watches_of(store.choice, STARTING_WATCHES),
+            games.all_games(),
+            store.choice.get("seen", []),
+            engine,
+            masters,
+            datetime.now(UTC),
+            source=Broadcasts(),
+            max_seconds=None if max_minutes is None else max_minutes * 60,
+            log=lambda message: print(message, flush=True),
+        )
+    finally:
+        engine.save()
+        engine.close()
+        if masters is not None:
+            masters.save()
+
+
 def _report(
     data: Path,
     player: str,
@@ -227,6 +291,15 @@ def _report(
         if engine is not None:
             engine.save()
             engine.close()
+    store = TopGameStore(data)
+    report.model_games = site_files(
+        store,
+        watches_of(store.choice, STARTING_WATCHES),
+        list(games.all_games()),
+        masters,
+        datetime.now(UTC),
+        STARTING_WATCHES,
+    )
     if masters is not None:
         masters.save()
     (data / "REPORT.md").write_text(report.markdown, encoding="utf-8")

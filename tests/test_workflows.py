@@ -83,3 +83,10 @@ def test_the_code_is_only_published_from_the_players_own_repository() -> None:
     assert f"PUBLIC_REPOSITORY: {REPOSITORY}\n" not in text
     # Otherwise a run started from another branch, or an old one again, would publish its code.
     assert "          ref: main\n" in text
+
+
+def test_a_quick_run_looks_for_top_games_only_shortly_and_a_failure_is_no_problem() -> None:
+    _, command = step("chess-opening-lab --data data-branch top-games")
+    assert "--max-minutes ${{ inputs.quick && '2' || '20' }}" in command
+    text = NIGHTLY.read_text()
+    assert "continue-on-error: true" in text[: text.index("data-branch top-games")][-120:]

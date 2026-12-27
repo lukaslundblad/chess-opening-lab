@@ -62,6 +62,16 @@ jobs:
         env:
           LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
 
+      # Top players' games in the Player's openings. Games found so far are kept when the time is
+      # up, and the next night goes on. A failure here must not stop the report.
+      - if: ${{ !cancelled() && !inputs.site_only }}
+        continue-on-error: true
+        run: >-
+          uv run chess-opening-lab --data data-branch top-games
+          --max-minutes ${{ inputs.quick && '2' || '20' }} --site-url
+        env:
+          LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
+
       # The report and the commit run even if analysis failed, so synced Games and
       # finished analyses are never lost.
       # Study pages not built yet are added until the time is up; built ones are cached.
