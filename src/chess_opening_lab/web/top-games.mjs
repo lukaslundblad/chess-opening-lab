@@ -6,7 +6,7 @@ import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
 import { day, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
-import { differenceText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
+import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
 import { asChosen, followed, isSame, nameOf, playerText, withWish } from "./watches.mjs";
 
@@ -86,14 +86,23 @@ async function wish(id) {
 
 const wishProblemHtml = () => (view.wishProblem ? `<p class="bad" role="alert">${escapeHtml(view.wishProblem)}</p>` : "");
 
+function ownGamesHtml(mine, colour, tree) {
+  if (!mine.length) return "<p>You haven't played it in the last year.</p>";
+  const rows = mine.map((game) => `<li>${RESULTS[game.outcome][0].toUpperCase()}${RESULTS[game.outcome].slice(1)} against ${escapeHtml(game.opponent)}
+      <small>${day(new Date(game.time * 1000).toISOString().slice(0, 10))}</small><br>${escapeHtml(ownGameText(game, colour))}
+      <a href="${treeAddress(tree, ownGameMoves(game))}">What they play there</a></li>`);
+  return `<details><summary>${mine.length === 1 ? "Your newest game" : `Your ${mine.length} newest games`} next to theirs</summary><ul class="from-here">${rows.join("")}</ul></details>`;
+}
+
 function movesHtml() {
   const watches = index.watches.filter(({ tree }) => tree);
   if (!watches.length) return "";
-  const cards = watches.map(({ name, colour, tree, differences }) => {
+  const cards = watches.map(({ name, colour, tree, differences, mine }) => {
     const rows = differences.map((row) => `<li><p>${markedMoves(row.moves, colour)}</p>
       <p>${escapeHtml(differenceText(row))} <a href="${treeAddress(tree, row.moves)}">See the position</a></p></li>`);
     return `<article><h3 class="plain">${escapeHtml(name)} <small>as ${colourName(colour)}</small></h3>
       ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : "<p>Nothing that you play often here is rare among top players.</p>"}
+      ${ownGamesHtml(mine, colour, tree)}
       <a class="button quiet" href="${treeAddress(tree)}">Explore their moves</a></article>`;
   });
   return `<h2 id="moves">Your moves and theirs</h2>

@@ -45,7 +45,7 @@ from chess_opening_lab.top_games import (
     update_top_games,
     watches_of,
 )
-from chess_opening_lab.top_moves import file_name, move_tree
+from chess_opening_lab.top_moves import file_name, move_tree, own_newest
 from chess_opening_lab.watches import (
     MAX_WAITING,
     WAITING,
@@ -483,6 +483,23 @@ def test_a_usual_move_that_no_top_player_chooses_is_a_difference() -> None:
         tree = move_tree(fewer, watch, played, NOW)
         assert tree is not None
         assert tree["differences"] == []
+
+
+def test_the_players_newest_games_say_where_they_left_the_top_players() -> None:
+    watch = saved_watch(SAVED)
+    pool = [found(master_game(FRENCH + " Bb5 Bd6"))]
+    games = [
+        own_game("1. d4 e6 2. e4 d5 3. exd5 exd5 4. Nf3 Nc6 5. Bb5 a6", "mine"),
+        own_game("1. e4 e6 2. d4 d5 3. exd5 exd5 4. Nf3 Nc6 5. Bb5 Bd6", "end"),
+        # It left before it was in the opening, so the pool can't say anything about it.
+        own_game("1. e4 e6 2. d4 d5 3. e5 c5", "early"),
+        own_game("1. d4 d5", "other"),
+    ]
+    mine, end = own_newest(games, pool, watch, NOW)
+    assert (mine["same"], mine["next"]) == (9, "a6")
+    assert mine["moves"] == FRENCH + " Bb5"  # the way that the top players took
+    assert (end["same"], end["next"]) == (10, None)
+    assert own_newest(games, [], watch, NOW) == []
 
 
 # ---------------------------------------------------------------------------------------

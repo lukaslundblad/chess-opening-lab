@@ -13,9 +13,11 @@ from typing import Any
 import chess
 
 from chess_opening_lab.broadcasts import played_at
+from chess_opening_lab.games import Game
 from chess_opening_lab.model_compare import MIN_TIMES, OwnGames
 from chess_opening_lab.model_games import KNOWN_PLIES, YEAR, Found
 from chess_opening_lab.positions import position_key
+from chess_opening_lab.theory import game_moves
 from chess_opening_lab.watches import Watch
 
 # The tree starts at the last position that this share of the games went through. When they
@@ -27,6 +29,8 @@ MIN_TOP_GAMES = 10
 RARE = 0.1
 USUAL = 0.4
 SHOWN_DIFFERENCES = 5
+# How many of the Player's newest Games in a Watch are compared with the top players'.
+OWN_GAMES = 10
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,52 @@ class _Played:
     found: Found
     moves: list[str]
     keys: list[str]  # the position before the first move, and after each one
+
+
+def own_newest(
+    games: Iterable[Game], pool: Iterable[Found], watch: Watch, now: datetime
+) -> list[dict[str, Any]]:
+    """The Player's newest Games in a Watch, and how many moves (plies) of each were played when
+    a top player was in the same position for the last time. `moves` is the usual way there, and
+    `next` the Game's next move."""
+    ways: dict[str, Counter[tuple[str, ...]]] = defaultdict(Counter)
+    for found in pool:
+        if found.watch == watch.id and played_at(found.game) >= now - YEAR:
+            game = _replay(found)
+            for ply, key in enumerate(game.keys):
+                ways[key][tuple(game.moves[:ply])] += 1
+    since = (now - YEAR).timestamp()
+    newest = sorted(
+        (game for game in games if game.colour == watch.colour and game.end_time >= since),
+        key=lambda game: -game.end_time,
+    )
+    out: list[dict[str, Any]] = []
+    for own in newest:
+        board = chess.Board()
+        moves, keys = [], []
+        for move in game_moves(own)[:KNOWN_PLIES]:
+            moves.append(board.san(move))
+            board.push(move)
+            keys.append(position_key(board))
+        same = max((ply for ply, key in enumerate(keys, start=1) if key in ways), default=0)
+        # Before a game is in the Watch, the pool doesn't have the ones that went elsewhere.
+        if not watch.follows(keys[:same]):
+            continue
+        way = ways[keys[same - 1]].most_common(1)[0][0]
+        out.append(
+            {
+                "url": own.url,
+                "time": own.end_time,
+                "opponent": own.opponent,
+                "outcome": own.outcome,
+                "moves": " ".join(way),
+                "next": moves[same] if same < len(moves) else None,
+                "same": same,
+            }
+        )
+        if len(out) == OWN_GAMES:
+            break
+    return out
 
 
 def file_name(watch: Watch) -> str:

@@ -17,7 +17,7 @@ from chess_opening_lab.model_look import Look, look_at
 from chess_opening_lab.role_models import role_models
 from chess_opening_lab.site_storage import read_site
 from chess_opening_lab.theory import TheorySource
-from chess_opening_lab.top_moves import file_name, move_tree
+from chess_opening_lab.top_moves import file_name, move_tree, own_newest
 from chess_opening_lab.watches import WatchList, resolve
 
 LOG_PREFIX = "model:"
@@ -164,6 +164,9 @@ def site_files(
                 "found": sum(1 for f in store.pool.values() if f.watch == watch.id),
                 "tree": file_name(watch) if watch.id in trees else None,
                 "differences": trees.get(watch.id, {}).get("differences", []),
+                "mine": own_newest(games, store.pool.values(), watch, now)
+                if watch.id in trees
+                else [],
             }
             for watch in watch_list.watches
         ],

@@ -2,6 +2,7 @@
 // chess.com link, or "#latest"; without one the page lists the newest Games. They come straight
 // from chess.com, so a Game can be walked through before the site has fetched it.
 import { gamesOfMonth, newestGames } from "./opponent.mjs";
+import { ownGameMoves, treeAddress } from "./top-moves.mjs";
 import { Analyst, readGame, Walkthrough } from "./walkthrough.mjs";
 import * as parts from "./walkthrough-view.mjs";
 
@@ -82,6 +83,24 @@ function drawSoon() {
 
 // ---------------------------------------------------------------------------------------
 // Moving through the Game
+
+// For a Game in one of the Watches: the way to what top players do in it.
+async function linkTopMoves(own, number) {
+  const response = await fetch("top-games.json", { cache: "no-cache" }).catch(() => null);
+  if (!response?.ok) return;
+  const { watches } = await response.json();
+  for (const { name, tree, mine } of watches) {
+    const game = mine?.find(({ url }) => url.endsWith(`/${number}`));
+    if (!game || view !== own) continue;
+    const link = document.createElement("p");
+    const a = document.createElement("a");
+    a.href = `top-games.html${treeAddress(tree, ownGameMoves(game))}`;
+    a.textContent = `Compare it with top players' games in your ${name}`;
+    link.append(a);
+    app.append(link);
+    return;
+  }
+}
 
 const go = (at) => Object.assign(view, { at: Math.max(0, Math.min(view.walk.length, at)), side: null });
 
@@ -180,6 +199,7 @@ async function openPage() {
     Object.assign(own, { walk, at: 0, side: null, theirs, drawn: {} });
     app.innerHTML = parts.gameHtml(walk);
     draw();
+    linkTopMoves(own, number);
     if (!walk.done) walk.run();
   } catch (error) {
     if (view !== own) return;

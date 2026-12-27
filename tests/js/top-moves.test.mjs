@@ -1,7 +1,7 @@
 // Tests for exploring every move that top players tried in a Watch.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { differenceText, readTreeAddress, TopMoves, treeAddress } from "../../src/chess_opening_lab/web/top-moves.mjs";
+import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, treeAddress } from "../../src/chess_opening_lab/web/top-moves.mjs";
 
 const about = { ratings: [2700, 2650], date: "2026-12-01", url: "https://lichess.org/x" };
 // 1.d4 e6 2.e4 gets to the position after 1.e4 e6 2.d4, which has number 4.
@@ -67,4 +67,15 @@ test("a difference is told in one sentence or two", () => {
   const row = { moves: ["e4", "e6", "d4", "d5", "Nc3", "Nf6", "e5"], you: ["Ng8", 4, 7], youTop: 0, top: ["Nfd7", 30, 30] };
   assert.equal(differenceText(row), "You play 4...Ng8 here, in 4 of your 7 games. None of the 30 top games had that. They all chose 4...Nfd7.");
   assert.match(differenceText({ ...row, youTop: 2, top: ["Nfd7", 24, 30] }), /Only 2 of the 30 top games had that\. 80% chose/);
+});
+
+test("a Game of the Player's own says who left the top players, and opens the tree there", () => {
+  const game = { moves: "e4 e6 d4", same: 3, next: "a6" };
+  assert.equal(ownGameText(game, "black"), "You were with them for 2 moves. Then you played 2...a6.");
+  assert.equal(ownGameText(game, "white"), "You were with them for 2 moves. Then your opponent played 2...a6.");
+  assert.match(ownGameText({ ...game, next: null }, "black"), /as far as the games are followed/);
+  const tree = new TopMoves(TREE, { moves: ownGameMoves(game) });
+  assert.deepEqual(tree.path, ["e4", "e6", "d4"]);
+  assert.match(tree.html(input), /The game went on with 2\.\.\.a6\. No top player was in that position/);
+  assert.deepEqual(ownGameMoves({ ...game, next: null }), ["e4", "e6", "d4"]);
 });

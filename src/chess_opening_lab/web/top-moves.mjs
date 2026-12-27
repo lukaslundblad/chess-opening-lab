@@ -39,6 +39,18 @@ export function differenceText({ moves, you, youTop, top }) {
   return `You play ${moveLabel(san, ply)} here, in ${n} of your ${all} games. ${never}. ${most === total ? "They all" : `${percent(most / total)}`} chose ${moveLabel(other, ply)}.`;
 }
 
+// The moves that open the tree where one of the Player's own newest Games left it.
+export const ownGameMoves = ({ moves, next }) => [...moves.split(" "), ...(next ? [next] : [])];
+
+// "You were with them for 4 moves. Then your opponent played 5.h3." for one of the Player's own
+// newest Games.
+export function ownGameText({ same, next }, colour) {
+  const together = `You were with them for ${plural(Math.ceil(same / 2), "move")}`;
+  if (!next) return `${together}, as far as the games are followed.`;
+  const mine = same % 2 === (colour === "white" ? 0 : 1);
+  return `${together}. Then ${mine ? "you" : "your opponent"} played ${moveLabel(next, same)}.`;
+}
+
 export class TopMoves {
   // `onMove` hears about every new position, to keep it in the address.
   // `extra` is what the page adds to a game in the list.
@@ -49,7 +61,11 @@ export class TopMoves {
     // The places where the games are now: [game, how many moves it has played].
     this.places = this.games.map((game) => [game, 0]);
     this.trail = [this.places];
-    for (const san of moves ?? tree.start) if (!this.enter(san)) break;
+    for (const san of moves ?? tree.start) {
+      if (this.enter(san)) continue;
+      this.said = `The game went on with ${moveLabel(san, this.path.length)}. No top player was in that position in the last year.`;
+      break;
+    }
     this.later = []; // the moves that were taken back
   }
 

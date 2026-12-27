@@ -67,6 +67,8 @@ test("comments can be asked for on another game", async ({ page, press }) => {
 
 test("the moves of top players can be explored on the board", async ({ page, press }) => {
   await page.goto("top-games.html#moves");
+  await press(page.getByText(/newest games? next to theirs$/).first());
+  await expect(page.getByText(/You were with them for/).first()).toBeVisible();
   await press(page.getByRole("link", { name: "Explore their moves" }).first());
   const table = page.locator(".top-moves table");
   await expect(table).toBeVisible();
