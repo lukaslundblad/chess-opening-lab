@@ -123,3 +123,13 @@ test("the opening of a game can be saved in the Saved Opening it belongs to", as
   await expect(page.locator("select[name=target] option:checked")).toHaveText(/My Caro-Kann/);
   await expect(page.getByRole("button", { name: /^Save up to 10\.\.\./ })).toBeVisible();
 });
+
+test("plans that differ from those of top players are in a table", async ({ page, press }) => {
+  await page.goto("top-games.html#moves");
+  const plan = page.locator(".plans").first();
+  await expect(plan.getByRole("columnheader", { name: "They" })).toBeVisible();
+  await expect(plan.locator("tbody tr").first()).toContainText(/\d+%.*\d+%/s);
+  await press(page.getByText("What they usually do").first());
+  await expect(page.getByText(/^castle kingside, around move \d+/).first()).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});

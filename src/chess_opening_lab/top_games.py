@@ -14,6 +14,7 @@ from chess_opening_lab.model_comments import Commentator, short_name
 from chess_opening_lab.model_compare import OwnGames
 from chess_opening_lab.model_games import Known, Rarity, TopGameStore, pick, refresh
 from chess_opening_lab.model_look import Look, look_at
+from chess_opening_lab.plan_differences import plans
 from chess_opening_lab.role_models import role_models
 from chess_opening_lab.site_storage import read_site
 from chess_opening_lab.theory import TheorySource
@@ -174,6 +175,7 @@ def site_files(
                 "mine": own_newest(games, store.pool.values(), watch, now)
                 if watch.id in trees
                 else [],
+                "plans": plans(store.pool.values(), games, watch, now),
             }
             for watch in watch_list.watches
         ],

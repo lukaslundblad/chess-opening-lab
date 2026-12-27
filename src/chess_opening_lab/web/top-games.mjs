@@ -7,7 +7,7 @@ import { day, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
 import { readSparringAddress, Sparring, sparringAddress } from "./sparring.mjs";
-import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
+import { differenceText, ownGameMoves, ownGameText, percent, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
 import { asChosen, followed, isSame, nameOf, playerText, withPlayer, withWish } from "./watches.mjs";
 
@@ -121,20 +121,40 @@ function ownGamesHtml(mine, colour, tree) {
   return `<details><summary>${mine.length === 1 ? "Your newest game" : `Your ${mine.length} newest games`} next to theirs</summary><ul class="from-here">${rows.join("")}</ul></details>`;
 }
 
+const inWords = (idea) => idea[0].toLowerCase() + idea.slice(1); // "Knight to c6" in a sentence
+
+// From positions that both came to: what top players do more often, and what the Player does.
+function planHtml({ moves, top, you, more, less }, colour, tree) {
+  const rows = (ideas) => ideas.map(([idea, theirs, own]) =>
+    `<tr><th scope="row">${escapeHtml(idea)}</th><td>${percent(theirs)}</td><td>${percent(own)}</td></tr>`).join("");
+  return `<li><p>${markedMoves(moves, colour)}</p>
+    <table class="plans"><thead><tr><th scope="col">Later in the game, up to move 20</th><th scope="col">They</th><th scope="col">You</th></tr></thead>
+      <tbody>${rows(more)}${rows(less)}</tbody></table>
+    <p>From ${plural(top[0], "game")} of top players, who scored ${percent(top[1])}, and ${you[0]} of yours, where you scored ${percent(you[1])}. <a href="${treeAddress(tree, moves)}">See the position</a></p></li>`;
+}
+
+function usualHtml(usual, isOpen) {
+  if (!usual.length) return "";
+  const rows = usual.map(([idea, share, move]) => `<li>${escapeHtml(inWords(idea))}, around move ${move} <small>${percent(share)}</small></li>`);
+  return `<details ${isOpen ? "open" : ""}><summary>What they usually do</summary><ul class="from-here">${rows.join("")}</ul></details>`;
+}
+
 function movesHtml() {
   const watches = index.watches.filter(({ tree }) => tree);
   if (!watches.length) return "";
-  const cards = watches.map(({ name, colour, tree, differences, mine }) => {
+  const cards = watches.map(({ name, colour, tree, differences, mine, plans }) => {
     const rows = differences.map((row) => `<li><p>${markedMoves(row.moves, colour)}</p>
       <p>${escapeHtml(differenceText(row))} <a href="${treeAddress(tree, row.moves)}">See the position</a></p></li>`);
     return `<article><h3 class="plain">${escapeHtml(name)} <small>as ${colourName(colour)}</small></h3>
-      ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : "<p>Nothing that you play often here is rare among top players.</p>"}
+      ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : mine.length ? "<p>Nothing that you play often here is rare among top players.</p>" : ""}
+      ${plans.differences.length ? `<h4>Other plans than theirs</h4><ul class="differences">${plans.differences.map((plan) => planHtml(plan, colour, tree)).join("")}</ul>` : ""}
+      ${usualHtml(plans.usual, !mine.length)}
       ${ownGamesHtml(mine, colour, tree)}
       <div class="actions"><a class="button" href="${sparringAddress(tree)}">Play against their moves</a>
         <a class="button quiet" href="${treeAddress(tree)}">Explore their moves</a></div></article>`;
   });
   return `<h2 id="moves">Your moves and theirs</h2>
-    <p>Where top players hardly ever play what you usually do, and every move they tried in your openings in the last year.</p>
+    <p>Where top players hardly ever play what you usually do, where your plans are different, and every move they tried in your openings in the last year. Another plan isn't a mistake, but theirs may be worth a try.</p>
     <div class="groups">${cards.join("")}</div>`;
 }
 
