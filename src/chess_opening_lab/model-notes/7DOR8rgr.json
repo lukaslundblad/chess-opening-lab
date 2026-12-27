@@ -1,0 +1,59 @@
+{
+  "intro": [
+    "A Closed Catalan with White between two grandmasters, in a team match.",
+    "Watch the d-pawn. White gets it to d5, puts a knight in front of Black's pieces on c6, and even trades the queens, because the pawn gets stronger with every trade."
+  ],
+  "moves": {
+    "6": "The Catalan bishop. It looks along the long diagonal, and most of White's play comes from there.",
+    "11": "The closed way. Black keeps the pawn on d5 and brings out the pieces first.",
+    "12": "The queen guards c4 and prepares e4.",
+    "13": "Black takes space and stops b4. The price is the square b5, which no a-pawn can guard any more.",
+    "14": "The rook goes to d1 before the middle opens. It stands opposite Black's queen.",
+    "15": "Black gives up the middle to win time against the queen later.",
+    "16": "White stops ...b5, so the pawn on c4 can't be held. White gets it back next.",
+    "17": "The knight heads for b4, the square that a4 left behind.",
+    "18": "The pawn is back, and nothing has been lost.",
+    "21": "The bishop attacks the queen.",
+    "22": "The queen steps back to a quiet square, away from Black's bishop.",
+    "24": "This is what the Catalan is about. White has two pawns in the middle, and Black has none.",
+    "26": "It looks passive, but here nothing can attack the queen.",
+    "27": "Black attacks the middle, a move too early.",
+    "28": "White goes past it. The pawn on d5 takes c6 and e6 from Black's pieces.",
+    "30": "Now it is a passed pawn, and the bishop on g2 stands behind it.",
+    "31": "Black gets c5 for the knight, but gives White d4.",
+    "32": "The knight goes straight there, on the way to c6.",
+    "34": "The best square on the board. The pawn holds the knight, and no black pawn can chase it away.",
+    "36": "A piece comes out and attacks the queen. 19.Nb5 was even stronger.",
+    "38": "White trades the bishop that stood in front of the d-pawn.",
+    "40": "And offers to trade the good knight on c5 as well.",
+    "44": "The queen goes to the middle of the board and looks at b6.",
+    "46": "White wants the queens off. Without them there is less that can stop the pawn, and White's king is safe.",
+    "48": "The pawns are doubled now, but the front one will soon be useful.",
+    "50": "It takes g6 and e6 from Black.",
+    "51": "Black has five minutes left, and this makes the king weaker.",
+    "52": "The bishop attacks c4 and the knight. 27.d6 at once was stronger.",
+    "54": "The rook comes to the fourth rank. It attacks c4 and can go to h4 later. Remember that.",
+    "55": "Black wants to get rid of the knight, but it goes away with a check.",
+    "58": "The rook attacks the knight on b2.",
+    "60": "The pawn goes on, and the diagonal for Black's bishop doesn't matter any more.",
+    "62": "White takes the pawn, and the bishop looks at f7.",
+    "64": "Another pawn, and now h5 is weak as well.",
+    "68": "A check that drives the king out. 35.Bxh5 was simpler.",
+    "70": "Here is the rook on the fourth rank again.",
+    "72": "The other rook comes along the third rank.",
+    "78": "The pawn attacks the bishop, and the king attacks the knight.",
+    "84": "White is a piece ahead by now, and the rest is technique.",
+    "90": "The king has to go back to h6, because 46...Kf6 47.g5 is mate.",
+    "92": "Black gave up. The king can't move, and 48.g5 mate is next."
+  },
+  "lessons": [
+    "When Black takes on c4, get the pawn back in peace and play e4. That gives you the middle.",
+    "A pawn on d5 makes c6 a home for your knight.",
+    "With a strong passed pawn, trade the queens. The other side needs them more."
+  ],
+  "guess": [
+    24,
+    32,
+    60
+  ]
+}

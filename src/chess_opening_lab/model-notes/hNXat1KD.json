@@ -1,0 +1,59 @@
+{
+  "intro": [
+    "A Closed Catalan with White between two very strong grandmasters, with hours to think.",
+    "White gives a bishop for a knight early to get e4 in. Later the queen can be taken twice, and both times a knight fork stands behind it."
+  ],
+  "moves": {
+    "11": "The closed way, with the pieces behind the pawns.",
+    "12": "The queen guards c4 and prepares e4.",
+    "14": "Not the most common move. White wants to get rid of the knight on f6, which guards d5 and e4.",
+    "16": "White gives the bishop. Black gets the two bishops, but they have little space behind the pawns.",
+    "18": "All of White's pieces come out without losing time.",
+    "20": "The rook goes to d1 before the middle opens.",
+    "22": "This is the move that White has prepared. The middle opens, and White's pieces are ready for it.",
+    "24": "White doesn't hurry to take the pawn on c4. The knight stands well here and takes it next.",
+    "28": "The knight steps back and keeps an eye on d5, f5 and g4.",
+    "30": "The last piece. The rook stands opposite the weak pawn on c6.",
+    "32": "The pawn chases the knight away from the king, and e4 becomes free for White's knight.",
+    "34": "The knight goes in. It looks at c5, d6 and f6.",
+    "35": "The mistake. The knight had to take on e3. Now it leaves the king alone.",
+    "36": "The queen is safe here and can go to the kingside.",
+    "37": "Black takes a pawn far from where the game is decided.",
+    "38": "White takes a moment to chase the knight. It has to spend another move.",
+    "40": "Now the attack. Black has to take, and White's pawn comes to f6.",
+    "44": "The king has lost its cover, and the extra pawn on the queenside doesn't help.",
+    "46": "The knight looks at h6 and f6.",
+    "48": "A check that makes Black weaken e6.",
+    "50": "White takes the pawn. The queen can always go back.",
+    "52": "And it goes back in peace. The material is even, but Black's king is open.",
+    "54": "The knight is on its way to f5, right next to the king.",
+    "56": "White opens the diagonal for the bishop on g2.",
+    "58": "The queen takes a pawn, and Black can't take the queen. After 30...Bxb5 31.Nf5+ the knight attacks the king and the queen.",
+    "59": "The knight attacks the rook on a1 and the knight on e3, and White's queen is still under attack.",
+    "60": "The same idea again. After 31...Bxc6 32.Nf5+ White wins the queen back and stands better.",
+    "61": "The queen leaves the square where the knight could fork it.",
+    "62": "The queen pins the bishop on d7 to Black's queen. 32.d6 was stronger.",
+    "64": "The pawn attacks the queen and is hard to stop from here.",
+    "66": "The rook attacks the knight and looks at the queen behind it.",
+    "68": "Calm and strong. Every white piece takes part, and Black has two minutes left.",
+    "70": "The queen has to go away from the kingside.",
+    "72": "White throws in a pawn to pull the queen away.",
+    "74": "The bishop falls, with a check.",
+    "76": "White gives the queen for a rook to get the pawn to d7. 39.Qc8 was even better.",
+    "78": "The pawn is one step from a new queen.",
+    "80": "White gives a rook as well, so that the new queen comes with a check. 41.d8=Q at once was simpler.",
+    "82": "The new queen.",
+    "84": "Queen and rook hunt the king across the board.",
+    "94": "Mate. The queen is guarded by the rook on g7."
+  },
+  "lessons": [
+    "When the knight on f6 is gone, e4 gets easier to play. Bxf6 is worth a thought when it comes with e4.",
+    "Look at the forks before you say that a piece is unguarded. Here the queen went to b5 and c6 because of one check on f5.",
+    "When Black's pieces are on the queenside, attack on the other side at once."
+  ],
+  "guess": [
+    40,
+    58,
+    72
+  ]
+}
