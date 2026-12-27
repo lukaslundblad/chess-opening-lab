@@ -661,7 +661,7 @@ def test_the_players_own_usual_move_is_compared() -> None:
     same = [own_game(f"{FRENCH} Be2", f"g{i}") for i in range(4)]
     said = comments(own=same)
     assert said["known"] == 8
-    assert "you had this position 4 times" in said["notes"]["7"]["text"]
+    assert "you had this position 4 times" in said["notes"]["7"]["way"]
 
 
 def test_hand_written_comments_take_the_place_of_the_rules() -> None:

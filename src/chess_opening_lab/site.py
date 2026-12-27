@@ -583,6 +583,7 @@ TOP_GAMES_FILES = (
     "top-games.mjs",
     "model-game.mjs",
     "showing.mjs",
+    "model-pgn.mjs",
     "top-moves.mjs",
     "sparring.mjs",
     "watches.mjs",

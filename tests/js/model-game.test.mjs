@@ -15,7 +15,7 @@ const GAME = {
     7: { text: "The end." },
   },
   keys: [1, 4, 7], guesses: [{ ply: 5, answer: "exd5", also: ["Qxd5"] }],
-  intro: ["Look at the centre."], lessons: ["Take back with the pawn."], known: 4, written: false,
+  intro: ["Look at the centre."], lessons: ["Take back with the pawn."], habits: ["You seldom castle."], known: 4, written: false,
 };
 const input = { marks: () => ({ playable: true }), promotionHtml: () => "" };
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -123,7 +123,7 @@ test("moves in a comment can be pointed at, also when a line goes on after some 
   assert.match(apart, /data-before="e4 e6 d4 d5 Nc3 Nf6" data-colour="black">4\.Bg5</);
 });
 
-const LONG = { ...GAME, moves: [...MOVES, "Bd3", "Bd6", "O-O", "Nge7", "Re1", "O-O"], known: 4, guesses: [],
+const LONG = { ...GAME, moves: [...MOVES, "Bd3", "Bd6", "O-O", "Nge7", "Re1", "O-O"], habits: ["You seldom castle."], known: 4, guesses: [],
   kinds: [...GAME.kinds, "best", "best", "best", "inaccuracy", "best", "best"], scores: Array(15).fill(0.5) };
 
 test("the Player can play along and guess every good move of the one with their colour", async () => {

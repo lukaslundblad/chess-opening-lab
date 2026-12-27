@@ -36,7 +36,7 @@ export class Showing {
       await this.comment(over);
     }
     if (over()) return;
-    if (this.aloud) await this.tell(["What to take with you:", ...game.data.lessons], over);
+    if (this.aloud) await this.tell(["What to take with you:", ...game.data.lessons, ...game.data.habits], over);
     if (over()) return;
     this.stop();
     game.redraw();
@@ -56,12 +56,12 @@ export class Showing {
   async comment(over) {
     const { game } = this;
     const ply = game.at - 1;
-    const { text = "", you = "", rare = "" } = game.data.notes[ply] ?? {};
+    const { text = "", way = "", you = "", rare = "" } = game.data.notes[ply] ?? {};
     const told = game.told.get(ply) ?? "";
-    if (!this.aloud) return this.wait(MOVE_MS + READING_MS * (text.length + you.length + rare.length + told.length));
+    if (!this.aloud) return this.wait(MOVE_MS + READING_MS * (text.length + way.length + you.length + rare.length + told.length));
     const move = `${ply % 2 ? "Black" : "White"}: ${spoken(game.data.moves[ply])}.`;
     const isKey = game.data.keys.includes(ply) || told;
-    return this.tell([move, ...(isKey ? [told, text, rare, you] : [])], over);
+    return this.tell([move, ...(isKey ? [told, text, way, rare, you] : [])], over);
   }
 
   async tell(texts, over) {

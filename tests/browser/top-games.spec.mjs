@@ -171,3 +171,11 @@ test("a game can play by itself", async ({ page, press }) => {
   await expect(page.getByRole("button", { name: "Let it play" })).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
+
+test("a game can be saved with its comments", async ({ page, press }) => {
+  await page.goto("top-games.html");
+  await press(page.locator(".model-games a").first());
+  const waiting = page.waitForEvent("download");
+  await press(page.getByRole("button", { name: "Save with comments" }));
+  expect((await waiting).suggestedFilename()).toMatch(/^[a-z-]+-\d{4}-\d{2}-\d{2}\.pgn$/);
+});

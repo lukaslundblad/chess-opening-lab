@@ -8,7 +8,7 @@ const GAME = {
   id: "AbCd1234", colour: "black", names: ["White", "Black"], white: "Ann", black: "Bo", ratings: [2600, 2600],
   event: "Open", date: "2026-12-01", url: "https://lichess.org/x", moves: MOVES, scores: MOVES.map(() => 0.5), kinds: MOVES.map(() => "good"),
   notes: { 0: { text: "Takes the centre." }, 1: { text: "It prepares ...d5. Good.", you: "You play it too." } },
-  keys: [1], guesses: [{ ply: 3, answer: "d5", also: [] }], intro: ["A short game."], lessons: ["Play d5."], known: 0, written: false,
+  keys: [1], guesses: [{ ply: 3, answer: "d5", also: [] }], intro: ["A short game."], lessons: ["Play d5."], habits: ["You seldom castle."], known: 0, written: false,
 };
 
 // Runs a Showing in no time. `waiting` can act while it waits.
@@ -48,7 +48,7 @@ test("the voice reads every move, and the comments on the key moments", async ()
   assert.deepEqual(heard, [
     "A short game.", "White: pawn to e 4.", "Black: pawn to e 6.", "It prepares pawn to d 5.", "Good.", "You play it too.",
     "White: pawn to d 4.", "What would you play as Black?", "Black: pawn to d 5.", "White: pawn takes d 5.",
-    "DONE", "Black: pawn takes d 5.", "What to take with you:", "Play d 5.", "HUSH",
+    "DONE", "Black: pawn takes d 5.", "What to take with you:", "Play d 5.", "You seldom castle.", "HUSH",
   ]);
 });
 

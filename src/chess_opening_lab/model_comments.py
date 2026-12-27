@@ -399,13 +399,7 @@ class Commentator:
     def leaving(self) -> list[str]:
         """What is said where the Player's own Games leave the game."""
         name = self.names[self.colour]
-        out = []
-        if self.been:
-            out.append(
-                f"Up to here you know the way: you had this position {self.times} times last year."
-                " From now on the game is new to you."
-            )
-        out.append(f"{self._capital(self._standing(self.been))}.")
+        out = [f"{self._capital(self._standing(self.been))}."]
         # A move to guess isn't given away.
         asked = {guess["ply"] for guess in self.guesses()}
         plan = [entry for entry in self.ideas() if entry["ply"] not in asked][:4]
@@ -584,6 +578,11 @@ class Commentator:
                     texts.append(self.ending())
                 importance += 2
             note: dict[str, Any] = {"text": " ".join(filter(None, texts))}
+            if ply + 1 == self.been:
+                note["way"] = (
+                    f"Up to here you know the way: you had this position {self.times} times last"
+                    " year. From now on the game is new to you."
+                )
             if you:
                 note["you"] = you
                 if "You usually play" in you:
@@ -613,7 +612,8 @@ class Commentator:
             "keys": keys,
             "guesses": guesses,
             "intro": [*self.note.get("intro", []), *self.intro()],
-            "lessons": [*(self.note.get("lessons") or self.lessons()), *self.habits()],
+            "lessons": self.note.get("lessons") or self.lessons(),
+            "habits": self.habits(),
             "written": bool(self.note),
             "known": self.been,
         }

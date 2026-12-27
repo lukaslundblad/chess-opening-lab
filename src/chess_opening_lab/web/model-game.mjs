@@ -4,6 +4,7 @@
 // and by Today.
 import { boardHtml } from "./board.mjs";
 import { colourName, escapeHtml, firstMoves, markedMoves, movesText, plural } from "./html.mjs";
+import { savePgn } from "./model-pgn.mjs";
 import { compareMoves } from "./move-judge.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
 import { canSpeak, Showing } from "./showing.mjs";
@@ -215,7 +216,7 @@ export class ModelGame {
     const { data } = this;
     const { own } = this;
     return `<p class="count">${escapeHtml(players(data))}. ${escapeHtml(data.event)}, ${day(data.date)}.
-        <a href="${escapeHtml(data.url)}">Open on Lichess</a></p>
+        <a href="${escapeHtml(data.url)}">Open on Lichess</a> ${button("save", "Save with comments", "quiet small")}</p>
       <div class="workspace walk model"><div><div>${this.boardHtml(input)}</div><div class="controls">${this.controlsHtml()}</div>${this.showingHtml()}</div>
       <div><div class="comment" role="status">${this.commentHtml()}${this.done && !this.side ? ending() : ""}</div>
         <figure><figcaption>${escapeHtml(this.names[own])}'s expected score</figcaption><div class="chart">${chartPart(this, this)}</div>
@@ -265,6 +266,7 @@ export class ModelGame {
     return `<h3 class="plain">${sign}${escapeHtml(name)}</h3>
       ${told ? `<p class="ok">${escapeHtml(told)}</p>` : ""}
       ${note?.text ? `<p>${this.marked(note.text, ply)}</p>` : ""}
+      ${note?.way ? `<p>${escapeHtml(note.way)}</p>` : ""}
       ${note?.rare ? `<p class="count">${escapeHtml(note.rare)}</p>` : ""}
       ${note?.you ? `<p class="versus"><b>And you?</b> ${escapeHtml(note.you)}</p>` : ""}
       ${note?.line ? `<div class="actions">${button("better", "Show the better line", "quiet")}</div>` : ""}
@@ -315,7 +317,7 @@ export class ModelGame {
   }
 
   lessonsHtml() {
-    return `${this.scoreHtml()}<h3 class="lessons">What to take with you</h3><ul>${this.data.lessons.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>${this.addHtml()}`;
+    return `${this.scoreHtml()}<h3 class="lessons">What to take with you</h3><ul>${[...this.data.lessons, ...this.data.habits].map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>${this.addHtml()}`;
   }
 
   // The opening of the game as a line for My openings, up to a move of the model player.
@@ -354,6 +356,7 @@ export class ModelGame {
   actions = {
     back: () => this.step(-1),
     on: () => this.step(1),
+    save: () => savePgn(this.data),
     tell: () => this.step(1),
     first: () => this.go(0),
     along: () => this.playAlong(),
