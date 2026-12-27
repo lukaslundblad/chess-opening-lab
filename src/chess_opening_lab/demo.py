@@ -229,11 +229,12 @@ def as_demo(page: str, repository: str) -> str:
     """A page of the website as one of the Demo: demo.js comes before every other script, and a
     line at the top says that the Games are made up."""
     now = int(DEMO_NOW.timestamp() * 1000)
-    script = f'<head>\n<script src="demo.js" data-now="{now}"></script>\n{_STYLE}'
+    script = f'<head>\n<script src="demo.js" data-now="{now}"></script>\n{_ABOUT}{_STYLE}'
     # The project's own site is only for its owner, but the Demo is there to be found.
     page = _once(page, '<meta name="robots" content="noindex">\n', "")
     page = _once(page, "<head>", script)
-    return _once(page, "<body>", "<body>\n" + _BANNER.format(repository=html.escape(repository)))
+    banner = _BANNER.format(repository=html.escape(repository))
+    return _once(page, '<nav class="tabs"', banner + '\n<nav class="tabs"')
 
 
 def _once(page: str, old: str, new: str) -> str:
@@ -242,6 +243,9 @@ def _once(page: str, old: str, new: str) -> str:
     return page.replace(old, new)
 
 
+_ABOUT = """<meta name="description" content="A personal chess opening coach, shown with made-up
+games: which openings cost points, what to play instead, and practice from memory.">
+"""
 # The Fetch button's box is left out, because no new Games can come.
 _STYLE = """<style>
   .demo { background: #1f3a2a; color: #e8f5ec; font-size: .92rem; }

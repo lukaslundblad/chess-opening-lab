@@ -3,6 +3,11 @@
   "description": "Clicks through the Demo in a real browser. Only the tests need this; the website's scripts have no dependencies.",
   "private": true,
   "version": "0.0.0",
-  "scripts": { "test": "playwright test" },
-  "devDependencies": { "@playwright/test": "1.63.0" }
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0"
+  }
 }

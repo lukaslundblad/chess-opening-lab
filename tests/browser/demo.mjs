@@ -2,8 +2,6 @@
 // the scenes, and ways to press things that work with a mouse and with a finger.
 import { test as base, expect } from "@playwright/test";
 
-const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
-
 export const test = base.extend({
   page: async ({ page, baseURL }, use) => {
     const problems = [];
@@ -15,12 +13,11 @@ export const test = base.extend({
     page.on("response", (response) => {
       if (response.status() >= 400) problems.push(`${response.status()} for ${response.url()}`);
     });
-    // The Demo asks no other website for anything but its font, which the tests do without.
+    // The Demo asks no other website for anything.
     await page.context().route(
       (url) => url.protocol.startsWith("http") && url.origin !== origin,
       (route) => {
         const address = route.request().url();
-        if (FONTS.test(address)) return route.fulfill({ contentType: "text/css", body: "" });
         problems.push(`Asked another website: ${address}`);
         return route.abort();
       },

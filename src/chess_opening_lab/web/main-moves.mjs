@@ -6,19 +6,24 @@ import { Chess } from "./chess.mjs";
 import { isPlayersTurn } from "./openings-model.mjs";
 
 const API = "api/main-moves";
-const positions = new Map();
+const positions = new Map(); // by line
+const fens = new Map([["", new Chess().fen()]]); // after each start of a line
 
-// The position before each move of a line: the pieces, the side to move and castling.
+// The position before each move of a line: the pieces, the side to move and castling. Most lines
+// share their first moves with another one, and playing a move takes time on a phone, so only
+// the moves after the longest start that was played before are played.
 export function positionsOf(moves) {
-  const id = moves.join(" ");
+  const start = (length) => moves.slice(0, length).join(" ");
+  const id = start(moves.length);
   if (!positions.has(id)) {
-    const chess = new Chess();
-    const found = moves.map((san) => {
-      const position = chess.fen().split(" ").slice(0, 3).join(" ");
-      chess.move(san);
-      return position;
-    });
-    positions.set(id, found);
+    let known = moves.length;
+    while (!fens.has(start(known))) known -= 1;
+    const chess = new Chess(fens.get(start(known)));
+    for (let i = known; i < moves.length; i += 1) {
+      chess.move(moves[i]);
+      fens.set(start(i + 1), chess.fen());
+    }
+    positions.set(id, moves.map((_, i) => fens.get(start(i)).split(" ").slice(0, 3).join(" ")));
   }
   return positions.get(id);
 }

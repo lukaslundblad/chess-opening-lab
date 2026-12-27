@@ -124,7 +124,7 @@ export class Sparring {
   html(input) {
     const { data, tree, over, checking } = this;
     const chess = this.position();
-    const board = boardHtml(chess, { flipped: data.colour === "black", ...(!over && !checking && input.marks(chess)) });
+    const board = boardHtml(chess, { flipped: data.colour === "black", ...input.marks(chess, !over && !checking) });
     return `<div class="workspace walk top-moves"><div><div>${board}${input.promotionHtml()}</div></div>
       <div><p class="path">${tree.path.length ? markedMoves(tree.path, data.colour) : "The first move"}</p>
         ${over ? this.overHtml() : this.turnHtml()}</div></div>`;
@@ -134,7 +134,7 @@ export class Sparring {
     const { moves, answer, checking, tree } = this;
     const last = moves.at(-1);
     const intro = last ? "" : `<p>You are ${colourName(this.data.colour)}. Your opponent plays what top players really met, as often as they met it. Play what you would play.</p>`;
-    return `${intro}<div class="status" role="status">${checking ? "<p>Checking your move with Stockfish…</p>" : `${last ? `<p>${escapeHtml(last.text)}</p>` : ""}${answer ? `<p><b>Your opponent plays ${escapeHtml(answer)}.</b></p>` : ""}`}</div>
+    return `${intro}<div class="status">${checking ? "<p>Checking your move with Stockfish…</p>" : `${last ? `<p>${escapeHtml(last.text)}</p>` : ""}${answer ? `<p><b>Your opponent plays ${escapeHtml(answer)}.</b></p>` : ""}`}</div>
       <p class="count">${plural(tree.places.length, "game")} of top players came here.</p>
       <div class="actions">${button("show", "Show their move", "quiet")}</div>`;
   }
@@ -146,7 +146,7 @@ export class Sparring {
     const went = tree.places.length < MIN_GAMES
       ? "Only one game of top players came this far."
       : `${plural(tree.places.length, "game")} of top players came this far, and ${colourName(data.colour)} got ${percent(points)} of the points.`;
-    return `<h3 class="plain">${right} of ${plural(moves.length, "move")} were good</h3>
+    return `<h3 class="plain" data-say>${right} of ${plural(moves.length, "move")} were good</h3>
       <ol class="spar-moves">${moves.map(({ verdict, text }) => `<li class="${verdict}">${escapeHtml(text)}</li>`).join("")}</ol>
       <p>${went}</p>
       <div class="actions">${button("again", "Play again")}<a class="button quiet" href="${treeAddress(file, tree.path)}">See every move here</a></div>

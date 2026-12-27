@@ -1,8 +1,17 @@
 // Moving the pieces on a board from board.mjs: a piece can be dragged, or pressed and then its
-// square pressed. Used by My openings and the exercises on the Practise tab.
+// square pressed. With the keyboard, the arrow keys go to a square and Enter presses it. Used by My openings and the exercises on the Practise tab.
 import { PIECES } from "./board.mjs";
 
 const DRAG_PX = 6;
+const ARROWS = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] };
+
+// The place on the board, counted from the top left, that an arrow key goes to from `index`.
+export function squareAfter(index, key) {
+  const [down, right] = ARROWS[key];
+  const row = Math.floor(index / 8) + down;
+  const column = (index % 8) + right;
+  return row < 0 || row > 7 || column < 0 || column > 7 ? index : row * 8 + column;
+}
 
 // `root` holds the board, which is drawn again by `render`. `state()` is the page's own object,
 // where the input keeps the `selected` square and a `promotion` that waits for its piece.
@@ -12,6 +21,9 @@ export class BoardInput {
     Object.assign(this, { root, state, position, render, play });
     // `drag.wasSelected` tells a press that picked the piece up from one that puts it down.
     this.drag = null;
+    // The square that the keyboard is on.
+    this.cursor = undefined;
+    root.addEventListener("keydown", (event) => this.walk(event));
     root.addEventListener("pointerdown", (event) => this.press(event));
     // A click without a pointer press comes from the keyboard.
     root.addEventListener("click", (event) => {
@@ -27,11 +39,27 @@ export class BoardInput {
     });
   }
 
-  // The options of boardHtml for a board to play on.
-  marks(chess) {
+  walk(event) {
+    const from = event.target.closest?.("[data-square]");
+    if (!from || !ARROWS[event.key] || event.altKey || event.ctrlKey || event.metaKey) return;
+    // Not for the page, which may use the arrows to step through a line.
+    event.preventDefault();
+    event.stopPropagation();
+    const squares = [...from.closest(".board").querySelectorAll("[data-square]")];
+    const to = squares[squareAfter(squares.indexOf(from), event.key)];
+    for (const square of squares) square.tabIndex = -1;
+    to.tabIndex = 0;
+    this.cursor = to.dataset.square;
+    to.focus();
+  }
+
+  // The options of boardHtml for a board to play on, or one where the Player has to wait.
+  marks(chess, playable = true) {
+    const cursor = this.cursor ?? (chess.turn() === "w" ? "e2" : "e7");
+    if (!playable) return { cursor };
     const { selected } = this.state();
     const legal = selected ? chess.moves({ square: selected, verbose: true }) : [];
-    return { playable: true, selected, targets: new Set(legal.map((m) => m.to)) };
+    return { playable: true, cursor, selected, targets: new Set(legal.map((m) => m.to)) };
   }
 
   // The pieces to choose from while a pawn waits to promote. The page passes the choice on to
@@ -65,6 +93,7 @@ export class BoardInput {
   }
 
   pressSquare(square) {
+    this.cursor = square;
     const state = this.state();
     if (state.selected && state.selected !== square && this.tryMove(state.selected, square)) return;
     const chess = this.position();

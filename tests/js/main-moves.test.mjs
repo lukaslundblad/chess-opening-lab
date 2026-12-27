@@ -1,6 +1,7 @@
 // Tests for the positions with more than one answer, and the Main Move in them.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Chess } from "../../src/chess_opening_lab/web/chess.mjs";
 import { findChoices, isSurprise, positionsOf, withOwnMoves, allMains, loadMains } from "../../src/chess_opening_lab/web/main-moves.mjs";
 
 const opening = (colour, ...lines) => ({
@@ -71,4 +72,20 @@ test("a choice comes before a habit, and both can be missing", async (t) => {
   assert.deepEqual(allMains(await loadMains()), { a: "Ng8", b: "c5" });
   mock.mock.mockImplementation(async () => { throw new TypeError("offline"); });
   assert.deepEqual(await loadMains(), { chosen: {}, usual: {} });
+});
+
+test("lines that share their first moves have the same positions as when each is played alone", () => {
+  const lines = ["e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O", "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6", "e4 e5 Nf3", "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7"];
+  for (const line of lines) {
+    const moves = line.split(" ");
+    const chess = new Chess();
+    const alone = moves.map((san) => {
+      const position = chess.fen().split(" ").slice(0, 3).join(" ");
+      chess.move(san);
+      return position;
+    });
+    assert.deepEqual(positionsOf(moves), alone);
+  }
+  assert.deepEqual(positionsOf([]), []);
+  assert.throws(() => positionsOf(["e4", "e4"]));
 });

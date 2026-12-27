@@ -3,16 +3,19 @@
          border-radius: 6px; overflow: hidden; user-select: none; -webkit-user-select: none; }
 .square { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0;
           background: #ffce9e; color: #7a4a1e; cursor: default; }
-.square.dark { background: #d18b47; color: #ffe3c4; }
+.square.dark { background: #d18b47; color: #2a1604; }
 .square.last { background: #cdd16a; }
 .square.dark.last { background: #aaa23b; }
-.square.selected, .square.dark.selected { background: #7fb37a; }
-.square.hint, .square.dark.hint { box-shadow: inset 0 0 0 4px #2e9e4f; }
+.square.selected, .square.dark.selected { background: #7fb37a; color: #2a1604; }
+.square.hint, .square.dark.hint { box-shadow: inset 0 0 0 4px #0f5a2a, inset 0 0 0 6px #fff; }
+/* Dark and white next to each other, to be seen on every square. */
+.square:focus-visible { outline: 3px solid #10261a; outline-offset: -3px; box-shadow: inset 0 0 0 6px #fff; }
 .square svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .square.target::after { content: ""; position: absolute; inset: 36%; border-radius: 50%;
                         background: #15171a66; }
 .square.target:has(svg)::after { inset: 4%; background: none; border: 4px solid #15171a66; }
 .square i { position: absolute; font: 600 .65rem/1 Figtree, sans-serif; pointer-events: none; }
+.square i::before { content: attr(data-text); }
 .square .file { right: 3px; bottom: 3px; }
 .square .rank { left: 3px; top: 3px; }
 .board.playable { touch-action: none; }

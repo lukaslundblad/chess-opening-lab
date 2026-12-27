@@ -92,7 +92,7 @@ export class ClockExercise {
       const other = again && button(...again, won ? "" : "quiet");
       const same = button("start", won ? "Play it again" : "Try again", won || this.single ? "quiet" : "");
       return `<h2 class="page-title ${won ? "ok" : "bad"}">${won ? "You won it." : "Not this time."}</h2>
-        <p role="status">${text}${pace}</p><div class="actions">${won ? other + same : same + other}</div>`;
+        <p class="status">${text}${pace}</p><div class="actions">${won ? other + same : same + other}</div>`;
     }
     const { increment, seconds, colour } = lostWin;
     if (game) {
@@ -122,7 +122,7 @@ export class ClockExercise {
     const chess = game?.chess ?? new Chess(lostWin.fen);
     const board = boardHtml(chess, {
       flipped: lostWin.colour === "black",
-      ...(game?.isPlayersTurn && input.marks(chess)),
+      ...(game && input.marks(chess, game.isPlayersTurn)),
     });
     return `<div class="workspace"><div>
         <p class="clock"><span>Stockfish</span><span>${thinking ? "thinking…" : ""}</span></p>${board}

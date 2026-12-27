@@ -2,6 +2,7 @@
 // column is one move, each block is as high as the number of Games that went there, and its
 // colour compares the score with Par. The address holds where it starts: "#white/d4 d5".
 import { boardHtml } from "./board.mjs";
+import { redraw } from "./focus.mjs";
 import { colourName, escapeHtml, movesText, plural } from "./html.mjs";
 import { positionAfter } from "./openings-model.mjs";
 
@@ -10,6 +11,9 @@ const YEAR_SECONDS = 365 * 86_400;
 export const COLUMNS = 4;
 const HEIGHT = 480;
 const LEAST_HEIGHT = 9;
+// A lower block is hard to hit with a finger, so it is only shown (24 px, as WCAG 2.2 asks, and
+// the gap between two blocks).
+const LEAST_LINK = 26;
 // Less than this says little, and a difference this small (of the score) is as good as none.
 const FEW_GAMES = 10;
 const DIFFERENCE = 0.06;
@@ -79,20 +83,29 @@ export function layOut(start, startPath) {
 const percent = (share) => `${Math.round(share * 100)}%`;
 const SIGNS = { above: "▲", below: "▼", level: "", few: "" };
 const addressOf = (colour, path) => `#${colour}/${encodeURIComponent(path.join(" "))}`;
-const summary = ({ games, score, par }) =>
-  `${plural(games, "Game")}. You score ${percent(score)}, and the ratings promise ${percent(par)}.`;
+const result = ({ score, par }) => `You score ${percent(score)}, and the ratings promise ${percent(par)}.`;
+const summary = (node) => `${plural(node.games, "Game")}. ${result(node)}`;
 
 function blockHtml({ path, column, top, height, node }, colour) {
   const px = height * HEIGHT;
   const look = lookOf(node);
   const move = movesText([node.san], path.length - 1);
-  const lines = [
-    px >= 18 && `<b>${escapeHtml(move)} ${SIGNS[look]}</b>`,
-    px >= 38 && `<span>${plural(node.games, "Game")}</span>`,
-    px >= 58 && node.games >= FEW_GAMES && `<span>${percent(node.score)}</span>`,
-  ];
-  return `<a class="block ${look}" href="${addressOf(colour, path)}" aria-label="${escapeHtml(movesText(path))}: ${summary(node)}"
-    style="left:${(column * 100) / COLUMNS}%;top:${(top * HEIGHT).toFixed(1)}px;height:${(px - 2).toFixed(1)}px">${lines.filter(Boolean).join("")}</a>`;
+  const shown = [
+    px >= 18 && move,
+    px >= 38 && plural(node.games, "Game"),
+    px >= 58 && node.games >= FEW_GAMES && percent(node.score),
+  ].filter(Boolean);
+  const lines = shown.map((text, i) => (i ? `<span>${text}</span>`
+    : `<b>${escapeHtml(text)}${SIGNS[look] && ` <span aria-hidden="true">${SIGNS[look]}</span>`}</b>`));
+  // What the block shows is in its name in the same words, so that saying them presses it.
+  const text = [movesText(path.slice(0, -1)), move].filter(Boolean).join(" ");
+  const about = `${plural(node.games, "Game")}${shown.length > 2 ? ` ${shown[2]}` : ""}. ${result(node)}`;
+  const name = `aria-label="${escapeHtml(`${text}: ${about}`)}"`;
+  const [tag, attributes] = px < LEAST_LINK
+    ? ["div", `role="img" ${name}`]
+    : ["a", `href="${addressOf(colour, path)}" ${name}`];
+  return `<${tag} class="block ${look}" ${attributes}
+    style="left:${(column * 100) / COLUMNS}%;top:${(top * HEIGHT).toFixed(1)}px;height:${(px - 2).toFixed(1)}px">${lines.join(" ")}</${tag}>`;
 }
 
 export function mapHtml(root, colour, wanted) {
@@ -109,7 +122,7 @@ export function mapHtml(root, colour, wanted) {
     <div><div class="map" style="height:${blocks.length ? HEIGHT : 60}px">${blocks.join("") || "<p>No Game went further than this.</p>"}</div>
       <ul class="key"><li><i class="above"></i>▲ Better than the ratings promise</li><li><i class="below"></i>▼ Worse</li>
         <li><i class="level"></i>As expected</li><li><i class="few"></i>Fewer than ${FEW_GAMES} Games, too few to say</li></ul>
-      <p class="small-print">Each column is one move, and a higher block means more Games. Tap a block to go there. A small coloured block can still be luck.</p></div></div>`;
+      <p class="small-print">Each column is one move, and a higher block means more Games. Tap a block to go there. The lowest ones can be tapped once you have gone to the move before them. A small coloured block can still be luck.</p></div></div>`;
 }
 
 const app = globalThis.document?.getElementById("map-app");
@@ -129,7 +142,9 @@ async function start() {
   const show = () => {
     const [side, moves = ""] = location.hash.slice(1).split("/");
     const colour = side === "black" ? "black" : "white";
-    app.innerHTML = mapHtml(trees[colour], colour, decodeURIComponent(moves).split(" ").filter(Boolean));
+    redraw(app, () => {
+      app.innerHTML = mapHtml(trees[colour], colour, decodeURIComponent(moves).split(" ").filter(Boolean));
+    });
   };
   window.addEventListener("hashchange", show);
   show();

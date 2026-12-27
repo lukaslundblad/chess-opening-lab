@@ -45,6 +45,6 @@ test("only a clear difference over enough Games is coloured", () => {
 test("the page names the position and links each block", () => {
   const html = mapHtml(buildTree(games, "white", 5), "white", ["d4"]);
   assert.match(html, /1\.d4<\/h2>\s*<p>3 Games\. You score 50%/);
-  assert.match(html, /href="#white\/d4%20d5" aria-label="1\.d4 d5: 2 Games/);
+  assert.match(html, /href="#white\/d4%20d5" aria-label="1\.d4 1\.\.\.d5: 2 Games\. You score/);
   assert.match(mapHtml(buildTree([], "black", 0), "black", []), /There are no Games/);
 });

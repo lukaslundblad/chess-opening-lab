@@ -196,7 +196,7 @@ def _where(use: ClockUse) -> str:
     first = start * BLOCK + 1
     return f"""<h2>Where your time goes</h2>
 <p>Moves {first} to {first + 2 * BLOCK - 1} take {both:.0%} of all the time you use.</p>
-<table class="bars"><thead><tr><th>Moves</th><th></th><th>Of your time</th></tr></thead>
+<table class="bars"><thead><tr><th>Moves</th><th colspan="2">Of your time</th></tr></thead>
 <tbody>{rows}</tbody></table>"""
 
 

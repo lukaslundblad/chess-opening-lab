@@ -112,7 +112,7 @@ export class QuickRound {
     if (state === "over") return this.overHtml(after);
     const chess = this.position();
     const playing = state === "running";
-    const board = boardHtml(chess, { flipped: current.colour === "black", ...(playing && input.marks(chess)) });
+    const board = boardHtml(chess, { flipped: current.colour === "black", ...(state !== "ready" && input.marks(chess, playing)) });
     const [, , , , , move] = current.fen.split(" ");
     const last = current.colour === "white" ? `${Number(move) - 1}...${current.before}` : `${move}.${current.before}`;
     return `<div class="workspace quick"><div>${state === "ready" ? `<div class="covered" aria-hidden="true">${board}</div>` : board}${input.promotionHtml()}</div>
@@ -127,18 +127,18 @@ export class QuickRound {
         <div class="actions">${button("begin", "Start")}</div>`;
     }
     if (state === "running" || state === "checking") {
-      return `<h3 class="plain">${colourName(current.colour)} to move</h3>
+      return `<div data-say><h3 class="plain">${colourName(current.colour)} to move</h3>
         <p>Your opponent just played ${escapeHtml(last)}.</p>
         <div class="countdown"><i data-left style="width:100%"></i></div>
-        <p class="status" role="status">${state === "checking" ? "Checking your move with Stockfish…" : ""}</p>`;
+        <p class="status">${state === "checking" ? "Checking your move with Stockfish…" : ""}</p></div>`;
     }
     const { san, good, unsure, spent } = verdict;
     const name = san && numbered(current.fen, san);
     const title = !san ? "Time is up." : unsure ? `${name}, in ${seconds(spent)}.` : good ? `${name} is good, in ${seconds(spent)}.` : `${name} is worse.`;
     const others = current.good.filter((move) => move !== san);
-    return `<h3 class="plain ${good && !unsure ? "ok" : ""}">${escapeHtml(title)}</h3>
+    return `<div data-say><h3 class="plain ${good && !unsure ? "ok" : ""}">${escapeHtml(title)}</h3>
       ${unsure ? "<p>Stockfish couldn't check it.</p>" : ""}
-      <p>${escapeHtml(others.join(", "))} ${others.length === 1 ? "is" : "are"} ${good ? "as good" : "good here"}. In the game you played ${escapeHtml(current.played)} after ${Math.round(current.seconds)} seconds.</p>
+      <p>${escapeHtml(others.join(", "))} ${others.length === 1 ? "is" : "are"} ${good ? "as good" : "good here"}. In the game you played ${escapeHtml(current.played)} after ${Math.round(current.seconds)} seconds.</p></div>
       <div class="actions">${button("next-quick", this.index + 1 < this.round.length ? "Next position" : "See how it went")}</div>
       <p class="count">${gameLink(current)}</p>`;
   }

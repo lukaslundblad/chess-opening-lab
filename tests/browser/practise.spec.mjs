@@ -84,7 +84,7 @@ test("quick moves count down, and say what was good", async ({ page, press }) =>
   await press(page.getByRole("button", { name: "Start", exact: true }));
   await expect(page.locator(".countdown")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Time is up." })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText(/In the game you played \S+ after \d+ seconds\./)).toBeVisible();
+  await expect(page.locator(".quick").getByText(/In the game you played \S+ after \d+ seconds\./)).toBeVisible();
 });
 
 // Leaves out what comes before the quick moves in Today.

@@ -229,7 +229,7 @@ export function gameHtml({ game }) {
     <h2 class="page-title">${RESULTS[game.outcome][0]} against ${escapeHtml(game.opponent)}</h2>
     <p class="count">${escapeHtml(about)}.${link}</p>
     <div class="workspace walk"><div><div data-part="board"></div><div class="controls" data-part="controls"></div><div data-part="toggle"></div></div>
-    <div><div class="comment" data-part="comment"></div><div class="summary" data-part="summary"></div>
+    <div><div class="comment" data-part="comment" aria-live="polite"></div><div class="summary" data-part="summary"></div>
       <figure><figcaption>Your expected score <output data-reading></output></figcaption><div class="chart" data-part="chart"></div>
         <p class="key"><span><i class="mistake own"></i>Your mistake</span><span><i class="mistake their"></i>Your opponent's</span><span><i class="strong own"></i>Your strong move</span></p></figure>
       <div class="move-list" data-part="moves"></div></div></div>`;

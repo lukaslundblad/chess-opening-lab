@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+from importlib.resources import files
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -177,6 +178,40 @@ def test_every_page_can_show_previews() -> None:
     ):
         assert '<link rel="stylesheet" href="board.css">' in page
         assert '<script type="module" src="preview.mjs"></script>' in page
+
+
+def test_no_page_asks_another_website_for_its_font() -> None:
+    page = render_overview("laselu", 1, 1)
+    assert "fonts.googleapis.com" not in page
+    font = files("chess_opening_lab") / "web" / "fonts"
+    for name in re.findall(r"(?:href=\"|url\()fonts/([\w-]+\.woff2)", page):
+        assert (font / name).is_file()
+    assert (font / "OFL.txt").is_file()
+
+
+def test_a_page_names_all_its_modules_at_the_top() -> None:
+    head = render_practise_page("laselu").split("</head>")[0]
+    named = re.findall(r'<link rel="modulepreload" href="([^"]+)">', head)
+    assert named[0] == "practise.mjs"
+    assert {"focus.mjs", "chess.mjs", "lessons.mjs"} < set(named)
+    assert len(named) == len(set(named))
+    for name in named:
+        for imported in re.findall(r'from "\./([\w.-]+)"', web_file(name)):
+            assert imported in named
+    assert "modulepreload" not in render_overview("laselu", 1, 1)
+
+
+def test_the_headings_of_a_page_go_down_one_level_at_a_time() -> None:
+    page = render_markdown_page("# 1.d4 c5\n\nIntro\n\n### How to solve it\n\nText\n")
+    assert '<h2 class="part" id="how-to-solve-it">How to solve it</h2>' in page
+    assert "</h3>" not in page
+    assert "<h3" in render_markdown_page("# Title\n\n## Part\n\n### Smaller\n")
+
+
+def test_every_page_can_be_skipped_to_its_content() -> None:
+    page = render_strengths_page("")
+    assert page.index('href="#content"') < page.index('<nav class="tabs"')
+    assert '<main id="content" tabindex="-1">' in page
 
 
 def test_every_named_line_can_be_played() -> None:

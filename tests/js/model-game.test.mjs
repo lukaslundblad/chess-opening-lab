@@ -17,7 +17,7 @@ const GAME = {
   keys: [1, 4, 7], guesses: [{ ply: 5, answer: "exd5", also: ["Qxd5"] }],
   intro: ["Look at the centre."], lessons: ["Take back with the pawn."], habits: ["You seldom castle."], known: 4, written: false,
 };
-const input = { marks: () => ({ playable: true }), promotionHtml: () => "" };
+const input = { marks: (_, playable = true) => ({ playable }), promotionHtml: () => "" };
 const settle = () => new Promise((resolve) => { setImmediate(resolve); });
 
 function open(compare = async () => null) {

@@ -109,15 +109,15 @@ export class SpeedRound {
     const { opening, line } = this.item;
     const { running, checking, done, tried, ply } = this;
     const chess = this.position();
-    const board = boardHtml(chess, { flipped: opening.colour === "black", ...(running && input.marks(chess)) });
+    const board = boardHtml(chess, { flipped: opening.colour === "black", ...input.marks(chess, running) });
     let side;
     if (done) side = this.resultHtml();
     else if (checking) {
-      side = '<p class="status" role="status">Checking your other moves with Stockfish…</p>';
+      side = '<p class="status">Checking your other moves with Stockfish…</p>';
     } else if (running) {
       const move = `${moveLabel(line.moves[ply], ply)}`;
       side = `<h3 class="plain">Move ${this.times.length + 1} of ${this.count}</h3>
-        <p class="status" role="status">${tried.length ? `This line goes on with ${move}, not ${escapeHtml(tried.at(-1).san)}. Play it to go on.` : "Tap a piece, then where it goes."}</p>
+        <p class="status">${tried.length ? `This line goes on with ${move}, not ${escapeHtml(tried.at(-1).san)}. Play it to go on.` : "Tap a piece, then where it goes."}</p>
         <div class="actions">${button("stop-round", "Stop", "quiet")}</div>`;
     } else {
       side = `<h3 class="plain">${escapeHtml(fullLabel(opening, line.id))}</h3>

@@ -228,7 +228,7 @@ export class ModelGame {
     return `<p class="count">${escapeHtml(players(data))}. ${escapeHtml(data.event)}, ${day(data.date)}.
         <a href="${escapeHtml(data.url)}">Open on Lichess</a> ${button("save", "Save with comments", "quiet small")}</p>
       <div class="workspace walk model"><div><div>${this.boardHtml(input)}</div><div class="controls">${this.controlsHtml()}</div>${this.showingHtml()}</div>
-      <div><div class="comment" role="status">${this.commentHtml()}${this.done && !this.side ? ending() : ""}</div>
+      <div><div class="comment" ${this.showing.on && this.showing.aloud ? "" : "data-say"}>${this.commentHtml()}${this.done && !this.side ? ending() : ""}</div>
         <figure><figcaption>${escapeHtml(this.names[own])}'s expected score</figcaption><div class="chart">${chartPart(this, this)}</div>
           <p class="key"><span><i class="mistake own"></i>${escapeHtml(this.names[own])}'s mistake</span><span><i class="mistake their"></i>${escapeHtml(this.names[1 - own])}'s</span><span><i class="strong own"></i>Strong move</span></p></figure>
         <div class="move-list" data-list>${movesPart(this, this)}</div></div></div>`;
@@ -236,7 +236,7 @@ export class ModelGame {
 
   boardHtml(input) {
     const chess = this.position();
-    const board = boardHtml(chess, { flipped: this.data.colour === "black", ...(this.asking && !this.checking && input.marks(chess)) });
+    const board = boardHtml(chess, { flipped: this.data.colour === "black", ...input.marks(chess, this.asking && !this.checking) });
     return `${board}${input.promotionHtml()}`;
   }
 

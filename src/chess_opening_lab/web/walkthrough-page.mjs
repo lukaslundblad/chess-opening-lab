@@ -2,6 +2,7 @@
 // chess.com link, or "#latest"; without one the page lists the newest Games. They come straight
 // from chess.com, so a Game can be walked through before the site has fetched it.
 import { gamesOfMonth, newestGames } from "./opponent.mjs";
+import { returnTo, spotOf } from "./focus.mjs";
 import { topPlayersIn, topPlayersText, treeAddress } from "./top-moves.mjs";
 import { Analyst, readGame, Walkthrough } from "./walkthrough.mjs";
 import * as parts from "./walkthrough-view.mjs";
@@ -54,11 +55,11 @@ function draw() {
     const html = parts[`${name}Part`](walk, view);
     if (drawn[name] === html) continue;
     drawn[name] = html;
-    const { action } = document.activeElement?.dataset ?? {};
     const element = app.querySelector(`[data-part="${name}"]`);
-    const focused = action && element.contains(document.activeElement);
+    const spot = element.contains(document.activeElement) ? spotOf(app) : null;
     element.innerHTML = html;
-    if (focused) element.querySelector(name === "moves" ? "[aria-current]" : `[data-action="${action}"]`)?.focus({ preventScroll: true });
+    if (spot && name === "moves") element.querySelector("[aria-current]")?.focus({ preventScroll: true });
+    else returnTo(app, spot);
   }
   showCurrent();
 }
@@ -191,13 +192,18 @@ async function openPage() {
   // On a phone the page's own title makes room for the board.
   if (number) document.body.dataset.page = "practise";
   else delete document.body.dataset.page;
+  const spot = spotOf(app);
   app.innerHTML = `<p role="status">Asking chess.com for ${number ? "the game" : "your newest games"}…</p>`;
+  returnTo(app, spot);
   window.scrollTo(0, 0);
   const all = '<p class="crumbs"><a href="#">← Your newest games</a></p>';
   try {
     if (!number) {
       const games = (await loadNewest()).slice(0, LISTED);
-      if (view === own) app.innerHTML = parts.listHtml(games);
+      if (view !== own) return;
+      const held = spotOf(app);
+      app.innerHTML = parts.listHtml(games);
+      returnTo(app, held);
       return;
     }
     const game = await findGame(number, Number(time) || 0);
@@ -212,7 +218,9 @@ async function openPage() {
       walks.set(game.number, walk);
     }
     Object.assign(own, { walk, at: 0, side: null, theirs, drawn: {} });
+    const held = spotOf(app);
     app.innerHTML = parts.gameHtml(walk);
+    returnTo(app, held);
     draw();
     compareWithTopPlayers(own, game);
     if (!walk.done) walk.run();

@@ -485,6 +485,7 @@ test("every answer carries the safety headers, whoever asks and whatever for", a
     const policy = headers.get("content-security-policy");
     assert.match(policy, /default-src 'self'/, name);
     assert.match(policy, /frame-ancestors 'none'/, name);
+    assert.doesNotMatch(policy, /https?:/, `${name}: no other website is needed, not even for the font`);
     assert.doesNotMatch(/script-src[^;]*/.exec(policy)[0], /unsafe-inline|'unsafe-eval'|https?:|\*/, name);
     assert.equal(headers.get("x-content-type-options"), "nosniff", name);
   }

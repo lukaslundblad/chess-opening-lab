@@ -231,7 +231,7 @@ export class TopMoves {
     return `<div class="workspace walk top-moves"><div><div>${board}${input.promotionHtml()}</div>
         <div class="controls">${step("back", "◀", "One move back", !path.length)}${step("on", "▶", "One move on", !this.next.length)}</div></div>
       <div><p class="path">${path.length ? markedMoves(path, data.colour) : "The first move"}</p>
-        <p class="status" role="status">${escapeHtml(this.said)}</p>
+        <p class="status">${escapeHtml(this.said)}</p>
         ${this.movesHtml()}${gamesFrom(this.places.map(([game]) => game), data.colour, this.extra)}
         <div class="actions"><a class="button quiet" href="openings.html#add-${data.colour}=${encodeURIComponent(movesText(path))}" ${path.length ? "" : "hidden"}>Add these moves to My openings</a></div></div></div>`;
   }

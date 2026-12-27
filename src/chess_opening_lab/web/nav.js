@@ -20,8 +20,11 @@ function markSections(bar) {
   const headings = links.map((a) => document.getElementById(a.getAttribute("href").slice(1)));
   let marked = -1;
   const mark = () => {
-    const tops = headings.map((h) => h.getBoundingClientRect().top);
+    // While the report loads, its sections are hidden and none of them is being read.
+    const shown = (h) => h.getClientRects().length > 0;
+    const tops = headings.map((h) => (shown(h) ? h.getBoundingClientRect().top : Infinity));
     const atBottom =
+      headings.every(shown) &&
       window.scrollY > 0 &&
       window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
     const now = currentSection(tops, bar.offsetHeight + 24, atBottom);
@@ -39,7 +42,37 @@ function markSections(bar) {
   mark();
 }
 
+// A table that is wider than the screen can be scrolled with the arrow keys once Tab stops at it.
+// One that fits, or has something else to stop at, needs no stop of its own.
+function needsStop({ scrollWidth, clientWidth }, hasStops) {
+  return scrollWidth > clientWidth + 1 && !hasStops;
+}
+
+function markWideTables() {
+  for (const table of document.querySelectorAll("main table")) {
+    const hasStops = Boolean(table.querySelector("a, button, [tabindex]"));
+    if (needsStop(table, hasStops)) table.tabIndex = 0;
+    else table.removeAttribute("tabindex");
+  }
+}
+
+function watchTables() {
+  let asked = false;
+  const soon = () => {
+    if (asked) return;
+    asked = true;
+    requestAnimationFrame(() => {
+      asked = false;
+      markWideTables();
+    });
+  };
+  window.addEventListener("resize", soon);
+  new MutationObserver(soon).observe(document.querySelector("main"), { childList: true, subtree: true });
+  soon();
+}
+
 function startNavigation() {
+  watchTables();
   const bar = document.querySelector(".sections");
   if (bar) markSections(bar);
 
@@ -64,4 +97,4 @@ function startNavigation() {
 }
 
 if (typeof document !== "undefined") startNavigation();
-if (typeof module !== "undefined") module.exports = { currentSection, overviewAddress };
+if (typeof module !== "undefined") module.exports = { currentSection, needsStop, overviewAddress };

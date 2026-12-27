@@ -12,6 +12,7 @@ import { lessonTitle, loadLessons, practiceItem } from "./lessons.mjs";
 import { loadReasons } from "./line-reasons.mjs";
 import { Listening } from "./listening.mjs";
 import { lineBook, checkGame, missingAnswers } from "./line-check.mjs";
+import { redraw } from "./focus.mjs";
 import { gameHtml, gamesHtml, missingHtml } from "./line-pages.mjs";
 import { allMains, chooseMain, findChoices, isSurprise, loadMains, positionsOf, withOwnMoves } from "./main-moves.mjs";
 import { withFrequent } from "./openings-frequent.mjs";
@@ -64,6 +65,7 @@ async function allOpenings() {
   ]);
   main ??= found;
   mains = allMains(main);
+  await pause();
   return withOwnMoves(withFrequent(stored.openings, frequent, stored.removed ?? []), mains);
 }
 
@@ -89,20 +91,30 @@ const TODAYS_PUZZLES = 2;
 const TODAYS_QUICK_MOVES = 3;
 const TODAYS_RECALLS = 2;
 
+// Lets the browser answer a tap between two pieces of work.
+const pause = () => new Promise((resolve) => setTimeout(resolve));
+
 // What Today is made of: the lines to practise, a line of a Rule, two Puzzles, three Quick
 // Decisions, a Lost Win, two Recalls and a game of top players in one of the Player's openings.
 async function planToday() {
-  const [openings, games, sets, lostWins, puzzles] = await Promise.all([
+  const [openings, games, sets, lostWins, puzzles, decisions, topGames] = await Promise.all([
     allOpenings(),
     file("game-moves.json"),
     file("practice.json"),
     file("lost-wins.json"),
     file("puzzles.json"),
+    // Before their first update, the Quick Decisions and the Model Games are missing, and Today
+    // goes on without them.
+    file("quick-decisions.json").catch(() => []),
+    file("top-games.json").catch(() => ({ games: [] })),
     log.load(),
   ]);
   const now = Date.now();
+  await pause();
   const met = timesMet(openings, games, now / 1000 - YEAR_SECONDS);
+  await pause();
   const tasks = planLines(openings, log.entries, met, now, mains, book).map((item) => ({ kind: "line", ...item }));
+  await pause();
   // A Rule doesn't argue with a move that the Player has chosen, but a habit is what it is for.
   const rules = sets.filter((set) => set.kind === "rule").flatMap((opening) =>
     opening.lines.filter((line) => !isSurprise(opening.colour, line.moves, main.chosen)).map((line) => ({ kind: "rule", key: lineKeyOf(opening.colour, line.moves), opening, line })),
@@ -112,25 +124,25 @@ async function planToday() {
   for (const key of nextUp(puzzles.map(keyOf), log.entries, now, TODAYS_PUZZLES)) {
     tasks.push({ kind: "puzzle", key, puzzle: puzzles.find((p) => keyOf(p) === key) });
   }
-  // Before their first update, the Quick Decisions and the Model Games are missing, and Today
-  // goes on without them.
-  const decisions = await file("quick-decisions.json").catch(() => []);
   const quick = nextUp(decisions.map(quickKey), log.entries, now, TODAYS_QUICK_MOVES);
   if (quick.length) {
     tasks.push({ kind: "quick", key: "quick", decisions: quick.map((key) => decisions.find((d) => quickKey(d) === key)) });
   }
   const [win] = nextUp(lostWins.games.map((g) => `win:${g.id}`), log.entries, now);
   if (win) tasks.push({ kind: "win", key: win, lostWins });
-  const topGames = await file("top-games.json").catch(() => ({ games: [] }));
   const listed = new Set(topGames.games.map(({ id }) => id));
   const recalls = Object.keys(log.entries).filter((key) => listed.has(readRecallKey(key)?.id));
-  for (const key of nextUp(recalls, log.entries, now, TODAYS_RECALLS)) {
-    const { id, ply } = readRecallKey(key);
-    const puzzle = recallPuzzle(await file(`model-${id}.json`), ply);
-    if (puzzle) tasks.push({ kind: "recall", key, puzzle });
-  }
+  const due = nextUp(recalls, log.entries, now, TODAYS_RECALLS);
   const model = todaysGame(topGames.games, log.entries, now);
-  if (model) tasks.push({ kind: "model", key: `model:${model.id}`, about: model, game: await file(`model-${model.id}.json`) });
+  const [game, ...seen] = await Promise.all([
+    model && file(`model-${model.id}.json`),
+    ...due.map((key) => file(`model-${readRecallKey(key).id}.json`)),
+  ]);
+  due.forEach((key, i) => {
+    const puzzle = recallPuzzle(seen[i], readRecallKey(key).ply);
+    if (puzzle) tasks.push({ kind: "recall", key, puzzle });
+  });
+  if (model) tasks.push({ kind: "model", key: `model:${model.id}`, about: model, game });
   const habits = Object.keys(main.usual).filter((position) => !main.chosen[position]).length;
   return { tasks, openings, games, habits };
 }
@@ -435,7 +447,7 @@ function mainHtml() {
   const left = choices.length - MAX_CHOICES;
   return `<h2 class="page-title">One main move</h2>
     <p>In these positions your lines have more than one answer. Choose your main one: Today then only asks for that. The other becomes your surprise, and you can still practise it from its opening. Tap your choice again to undo it. Where you haven't chosen, a sound move that you usually play is the main one.</p>
-    ${view.trouble ? `<p class="bad" role="status">${view.trouble}</p>` : ""}
+    ${view.trouble ? `<p class="status bad">${view.trouble}</p>` : ""}
     <div class="main-choices">${cards.join("")}</div>
     ${left > 0 ? `<p class="count">${plural(left, "position")} you meet less often will follow when these are done.</p>` : ""}`;
 }
@@ -481,13 +493,12 @@ const input = new BoardInput(app, {
 });
 
 function render() {
-  // Drawing again must not lose the keyboard's place.
-  const { square } = document.activeElement?.dataset || {};
   if (view.page === "list") delete document.body.dataset.page;
   else document.body.dataset.page = "practise";
-  app.innerHTML = pageHtml();
-  view.exercise?.drawn?.(app);
-  if (square) app.querySelector(`[data-square="${square}"]`)?.focus({ preventScroll: true });
+  redraw(app, () => {
+    app.innerHTML = pageHtml();
+    view.exercise?.drawn?.(app);
+  });
 }
 
 const ACTIONS = {
@@ -603,6 +614,7 @@ async function openPage() {
       own.plan = own.plans.find((p) => p.id === id) ?? own.plans[0];
     } else {
       own.plan = await planToday();
+      await pause();
       if (view === own && page === "today") {
         Object.assign(own, { tasks: own.plan.tasks, total: own.plan.tasks.length, results: [] });
         if (own.total) startTask();

@@ -12,6 +12,7 @@ import html
 import json
 import re
 import shutil
+from datetime import UTC, datetime
 from importlib import resources
 from pathlib import Path
 
@@ -27,18 +28,45 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>{title}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap"
-      rel="stylesheet">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="board.css">
 <style>
+  /* Figtree as Google Fonts splits it: the second file is only loaded for letters outside
+     Western Europe. Until it arrives, Arial takes the same room, so that nothing moves. */
+  @font-face {{ font-family: Figtree; font-weight: 300 900; font-display: swap;
+    src: url(fonts/figtree.woff2) format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+      U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+      U+FFFD; }}
+  @font-face {{ font-family: Figtree; font-weight: 300 900; font-display: swap;
+    src: url(fonts/figtree-ext.woff2) format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF,
+      U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+      U+A720-A7FF; }}
+  @font-face {{ font-family: "Figtree room"; font-weight: 300 500;
+    src: local("Arial"), local("Liberation Sans");
+    size-adjust: 99.8%; ascent-override: 95%; descent-override: 25%; line-gap-override: 0%; }}
+  @font-face {{ font-family: "Figtree room"; font-weight: 501 900;
+    src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+    size-adjust: 95.5%; ascent-override: 99%; descent-override: 26%; line-gap-override: 0%; }}
   :root {{ color-scheme: dark; --bg: #15171a; --ink: #eceae6; --accent: #5cc77f;
           --bad: #ef6b5f; --muted: #a4a7ad; --line: #2c2f34; --card: #1e2125;
-          --wood: #b58863; --band: #3a2b1f;
+          --wood: #b58863; --band: #3a2b1f; --field: #737983;
           --side: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)); }}
   * {{ box-sizing: border-box; min-width: 0; }}
   body {{ background: var(--bg); color: var(--ink); margin: 0;
-         font: 16px/1.55 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; }}
+         font: 16px/1.55 Figtree, "Figtree room", system-ui, -apple-system, "Segoe UI",
+           sans-serif; }}
+  /* What the keyboard goes to never ends up under the bars that stay in place. */
+  html {{ scroll-padding-top: 4rem; }}
+  :focus-visible {{ outline: 2px solid #fff; outline-offset: 2px; }}
+  [tabindex="-1"]:not(button):focus {{ outline: none; }}
+  .tabs a:focus-visible, .sections a:focus-visible, table:focus-visible {{ outline-offset: -2px; }}
+  .unseen, .skip:not(:focus) {{ position: absolute; width: 1px; height: 1px; overflow: hidden;
+                               clip-path: inset(50%); white-space: nowrap; }}
+  .skip:focus {{ position: absolute; top: .5rem; left: .5rem; z-index: 20; padding: .6rem 1rem;
+                border-radius: 6px; background: var(--accent); color: #10261a; font-weight: 600; }}
   main {{ max-width: 1100px; margin: 0 auto; padding: 0 var(--side) 4rem; }}
   header {{ background: var(--band); color: #f6efe6; padding: 1.5rem var(--side); }}
   header > div {{ max-width: 1100px; margin: 0 auto; }}
@@ -63,11 +91,10 @@ TEMPLATE = """<!DOCTYPE html>
   .sections a {{ flex: none; padding: .7rem 0 .55rem; color: var(--muted);
                 border-bottom: 3px solid transparent; }}
   .sections a[aria-current] {{ color: var(--ink); border-color: var(--accent); }}
-  h2[id], h3[id] {{ scroll-margin-top: 3rem; }}
   h2 {{ font-size: 1.8rem; line-height: 1.15; margin: 2.5rem 0 .5rem; padding-top: 1.5rem;
        border-top: 1px solid var(--line); }}
   main > h2:first-child {{ border-top: 0; margin-top: 1.5rem; }}
-  h3 {{ font-size: 1.2rem; margin: 2rem 0 .8rem; padding-top: .6rem;
+  h3, h2.part {{ font-size: 1.2rem; line-height: inherit; margin: 2rem 0 .8rem; padding-top: .6rem;
        border-top: 2px solid var(--wood); }}
   table {{ border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }}
   th, td {{ padding: .4rem .6rem; border-bottom: 1px solid var(--line); text-align: left;
@@ -108,7 +135,7 @@ TEMPLATE = """<!DOCTYPE html>
                    font-size: .85rem; font-weight: 600; }}
   .filters label:has(#opening) {{ flex: 1 1 260px; }}
   select, input {{ font: inherit; color: var(--ink); background: var(--bg);
-                  border: 1px solid var(--line); border-radius: 6px; padding: .45rem .6rem; }}
+                  border: 1px solid var(--field); border-radius: 6px; padding: .45rem .6rem; }}
   input[type=search] {{ width: 100%; }}
   .opening {{ display: block; min-width: 11rem; white-space: normal; font-weight: 600; }}
   #games-out td:nth-child(4) {{ white-space: normal; min-width: 11rem; }}
@@ -125,6 +152,7 @@ TEMPLATE = """<!DOCTYPE html>
     h1 {{ font-size: 1.6rem; line-height: 1.15; margin-bottom: .3rem; overflow-wrap: anywhere; }}
     main {{ padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }}
     /* The pages move to a bar at the bottom, within reach of the thumb. */
+    html {{ scroll-padding-bottom: 5rem; }}
     .tabs {{ position: fixed; inset: auto 0 0; z-index: 5; background: var(--card);
             border: 0; border-top: 1px solid var(--line);
             padding-bottom: env(safe-area-inset-bottom); }}
@@ -142,11 +170,12 @@ TEMPLATE = """<!DOCTYPE html>
   /* Five labels next to each other on the smallest phones. */
   @media (max-width: 359px) {{ .tabs a {{ font-size: .6rem; }} }}
 </style>
-</head>
+{preloads}</head>
 <body>
+<a class="skip" href="#content">Skip to the content</a>
 <nav class="tabs" aria-label="Pages"><div>{tabs}</div></nav>
 <header><div>{back}<h1>{title}</h1><p>{subtitle}</p></div></header>
-{sections}<main>
+{sections}<main id="content" tabindex="-1">
 {body}
 </main>
 <script src="nav.js"></script>
@@ -197,11 +226,16 @@ def render_markdown_page(
     if intro:
         subtitle = intro.group(1) or ""
         body = body[intro.end() :]
+    # A page about one Line has only parts, which come right under its title.
+    if "<h2" not in body:
+        body = body.replace("<h3", '<h2 class="part"').replace("</h3>", "</h2>")
     return _page(html.escape(title), subtitle, links, body, tab=tab, back=back)
 
 
-def render_overview(player: str, analysed: int, total: int) -> str:
-    """The overview page. app.js fills it from games.json for the chosen Period and Opening."""
+def render_overview(player: str, analysed: int, total: int, updated: int = 0) -> str:
+    """The overview page. app.js fills it from games.json for the chosen Period and Opening.
+    `updated` is shown in UTC until app.js knows the visitor's time zone, so that the line under
+    the title has its full length from the start."""
     links = [
         ("#problem-lines", "Problem Lines"),
         ("#strengths", "Strengths"),
@@ -209,8 +243,10 @@ def render_overview(player: str, analysed: int, total: int) -> str:
         ("#gifts", "Gifts"),
         ("#endgames", "Endgames"),
     ]
+    time = datetime.fromtimestamp(updated, UTC)
     subtitle = (
-        f'Updated <span id="updated"></span>. {analysed:,} of {total:,} fetched Games analysed.'
+        f'Updated <span id="updated">{time.day} {time:%b %Y, %H:%M}</span>. '
+        f"{analysed:,} of {total:,} fetched Games analysed."
     )
     return _page(
         f"Opening report for {html.escape(player)}",
@@ -319,8 +355,30 @@ def _page(
     if back:
         back_link = f'<a class="back" href="{html.escape(back[0])}">← {html.escape(back[1])}</a>'
     return TEMPLATE.format(
-        title=title, subtitle=subtitle, tabs=tabs, back=back_link, sections=sections, body=body
+        title=title,
+        subtitle=subtitle,
+        tabs=tabs,
+        back=back_link,
+        sections=sections,
+        body=body,
+        preloads=(_GAMES_FIRST if 'src="app.js"' in body else "")
+        + "".join(f'<link rel="modulepreload" href="{name}">\n' for name in _modules_of(body)),
     )
+
+
+# app.js is the last thing on the overview, and can't do anything without this file.
+_GAMES_FIRST = '<link rel="preload" href="games.json" as="fetch" crossorigin>\n'
+
+
+def _modules_of(body: str) -> list[str]:
+    """The modules that a page's script imports, and the ones those import. Without being told,
+    a browser only finds them one level at a time, with a trip to the server for each."""
+    found = re.findall(r'<script type="module" src="([^"]+)"', body)
+    for name in found:
+        # The list grows while it is read.
+        imports = re.findall(r'^(?:import|\}) [^;]*?"\./([\w-]+\.mjs)";', web_file(name), re.M)
+        found += [module for module in dict.fromkeys(imports) if module not in found]
+    return found
 
 
 # The study parts' headings are long; the section bar shows these instead.
@@ -359,7 +417,10 @@ def write_site(report: Report, out_dir: Path) -> None:
             (out_dir / folder / name).write_text(content, encoding="utf-8")
     games = report.data.get("games", [])
     overview = render_overview(
-        report.data.get("player", ""), sum(1 for g in games if g["a"]), len(games)
+        report.data.get("player", ""),
+        sum(1 for g in games if g["a"]),
+        len(games),
+        report.data.get("updated", 0),
     )
     (out_dir / "index.html").write_text(overview, encoding="utf-8")
     (out_dir / "games.json").write_text(
@@ -450,8 +511,9 @@ def write_site(report: Report, out_dir: Path) -> None:
     (out_dir / "frequent-openings.json").write_text(
         json.dumps(report.frequent, separators=(",", ":")), encoding="utf-8"
     )
-    with resources.as_file(resources.files("chess_opening_lab") / "web" / "stockfish") as engine:
-        shutil.copytree(engine, out_dir / "stockfish")
+    for folder in ("stockfish", "fonts"):
+        with resources.as_file(resources.files("chess_opening_lab") / "web" / folder) as files_in:
+            shutil.copytree(files_in, out_dir / folder)
     for page in report.studies.values():
         (out_dir / f"line-{page.slug}.html").write_text(
             render_markdown_page(page.markdown, back=("index.html", "Opening report")),
@@ -484,6 +546,7 @@ OVERVIEW_BODY = """<form class="filters">
 <progress max="1" value="0" hidden aria-label="Fetch progress"></progress></div>
 <p id="fetched" class="fetch" role="status" hidden></p>
 <div id="summary"><p><em>Loading your Games…</em></p></div>
+<div id="report" hidden>
 <h2 id="problem-lines">Problem Lines</h2>
 <p>Lines you reach often and then handle badly once Theory ends. <em>Drop</em> is how much
 your expected score falls over the 15 moves after you leave Theory. Below each Line is
@@ -505,6 +568,7 @@ were lost later on. <a href="strengths.html">Openings that win and lose you poin
 Bullet Games are kept apart, because their Endgames are mostly decided by the clock.
 <a href="endgames.html">Drills for your costliest Endgames</a></p>
 <div id="endgames-out"></div>
+</div>
 <noscript><p>This page needs JavaScript to show your Games.</p></noscript>
 <script src="app.js"></script>"""
 
@@ -523,6 +587,7 @@ OPENINGS_FILES = (
     "known-lines.tsv",
     "engine.mjs",
     "board-input.mjs",
+    "focus.mjs",
     "html.mjs",
     "line-reasons.mjs",
     "opponent.mjs",
@@ -589,7 +654,7 @@ TOP_GAMES_FILES = (
     "watches.mjs",
 )
 # What every page loads: the navigation, and the Previews with their board.
-SHARED_FILES = ("nav.js", "preview.mjs", "board.mjs", "board.css", "chess.mjs")
+SHARED_FILES = ("nav.js", "preview.mjs", "board.mjs", "board.css", "chess.mjs", "icon.svg")
 
 
 # The Cloudflare Worker's name; Cloudflare's build checks that the config names it.

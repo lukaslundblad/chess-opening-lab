@@ -2,6 +2,7 @@
 // Games with the players and the Watches, "#<id>" one of the games, and "#moves/…" the Move Tree
 // of a Watch and "#spar/…" Sparring in it.
 import { BoardInput } from "./board-input.mjs";
+import { announce, redraw } from "./focus.mjs";
 import { colourName, escapeHtml, firstMoves, markedMoves, plural } from "./html.mjs";
 import { day, guessedText, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
@@ -61,14 +62,18 @@ function gamesHtml() {
     ${seen.length ? `${folded("seen")}<summary>${plural(seen.length, "game")} you have been through</summary><ul class="model-games">${seen.map(gameHtml).join("")}</ul></details>` : ""}`;
 }
 
+const ASKED = "The comments come with the next update";
+
 // For a game of the year that isn't a Model Game yet: the Player can ask for its comments.
 function wishHtml(id) {
   if (index.games.some((game) => game.id === id)) return `<a href="#${id}">With comments</a>`;
-  if (wishes.includes(id)) return '<small class="ok">The comments come with the next update</small>';
+  // Still a button, so that the keyboard keeps its place when it was pressed.
+  if (wishes.includes(id)) return `<button type="button" class="asked ok" data-action="wish" data-id="${id}" aria-disabled="true" tabindex="-1">${ASKED}</button>`;
   return button("wish", "Ask for comments", "quiet small", `data-id="${id}"`);
 }
 
 async function wish(id) {
+  if (wishes.includes(id)) return;
   const own = view;
   const before = wishes;
   const next = withWish(wishes, id, (other) => index.games.some((game) => game.id === other && isSeen(game)));
@@ -84,7 +89,9 @@ async function wish(id) {
       own.wishProblem = "That couldn't be saved. Check your connection and try again.";
     }
   }
-  if (view === own) render();
+  if (view !== own) return;
+  render();
+  if (!own.wishProblem) announce(ASKED);
 }
 
 async function follow(name) {
@@ -103,7 +110,9 @@ async function follow(name) {
       own.wishProblem = "That couldn't be saved. Check your connection and try again.";
     }
   }
-  if (view === own) render();
+  if (view !== own) return;
+  render();
+  if (!own.wishProblem) announce(`You ${next.includes(name) ? "" : "no longer "}follow ${name}.`);
 }
 
 const followHtml = (name) => {
@@ -112,7 +121,7 @@ const followHtml = (name) => {
     ${on ? "The next update picks one of their games for you, when there is a good one." : ""}</p>`;
 };
 
-const wishProblemHtml = () => (view.wishProblem ? `<p class="bad" role="alert">${escapeHtml(view.wishProblem)}</p>` : "");
+const wishProblemHtml = () => (view.wishProblem ? `<p class="status bad">${escapeHtml(view.wishProblem)}</p>` : "");
 
 // The start of a part of the list that opens and closes. It stays as the Player left it when the
 // list is drawn again, so that nothing jumps under their finger.
@@ -217,7 +226,7 @@ function watchesHtml() {
       <button type="submit">Follow</button></form>
     ${followedNames.length ? `<p>You also follow these players:</p><ul class="watches">${followedNames.map((name) => `<li><b>${escapeHtml(name)}</b> ${button("player", "Stop following", "quiet", `data-name="${escapeHtml(name)}" aria-label="Stop following ${escapeHtml(name)}"`)}</li>`).join("")}</ul>` : ""}
     <p><label>Games waiting at a time <select name="waiting">${options.join("")}</select></label></p>
-    <p class="status ${view.problem ? "bad" : ""}" role="status">${escapeHtml(view.said ?? "")}</p>`;
+    <p class="status ${view.problem ? "bad" : ""}">${escapeHtml(view.said ?? "")}</p>`;
 }
 
 // The page is long, so links at the top lead to the parts below the first one.
@@ -279,19 +288,21 @@ function render() {
   const { exercise, problem, page } = view;
   if (page === "game") {
     document.body.dataset.page = "practise";
-    // Drawing again must not lose the keyboard's place.
-    const { square, action } = document.activeElement?.dataset ?? {};
     const body = exercise
       ? `<h2 class="page-title">${escapeHtml(exercise.data.opening ?? exercise.data.name)}</h2>${view.unsaved ? '<p class="bad">That you have been through it couldn\'t be stored. Check your connection.</p>' : ""}${wishProblemHtml()}${exercise.html(input, ending)}`
-      : `<p role="status">${problem || "Loading…"}</p>`;
-    app.innerHTML = `<p class="crumbs"><a href="#">← Top players' games</a></p>${body}`;
-    exercise?.drawn(app);
-    const place = square ? `[data-square="${square}"]` : action && action !== "go" && `[data-action="${action}"]:not(:disabled)`;
-    if (place) app.querySelector(place)?.focus({ preventScroll: true });
+      : `<p class="status">${problem || "Loading…"}</p>`;
+    redraw(app, () => {
+      app.innerHTML = `<p class="crumbs"><a href="#">← Top players' games</a></p>${body}`;
+      exercise?.drawn(app);
+    });
     return;
   }
   delete document.body.dataset.page;
-  app.innerHTML = index ? listHtml() : `<p role="status">${problem || "Loading…"}</p>`;
+  for (const part of app.querySelectorAll("details[data-keep]")) {
+    view.kept ??= new Map();
+    view.kept.set(part.dataset.keep, part.open);
+  }
+  redraw(app, () => { app.innerHTML = index ? listHtml() : `<p class="status">${problem || "Loading…"}</p>`; });
 }
 
 async function load() {
@@ -342,7 +353,14 @@ async function openPage() {
   }
   if (view !== own) return;
   render();
-  if (own.page === "list" && (id === "waiting" || id in PARTS)) document.getElementById(id)?.scrollIntoView();
+  if (own.page === "list" && (id === "waiting" || id in PARTS)) {
+    const part = document.getElementById(id);
+    if (!part) return;
+    // Tab goes on from here.
+    part.tabIndex = -1;
+    part.focus({ preventScroll: true });
+    part.scrollIntoView();
+  }
 }
 
 app.addEventListener("click", (event) => {
@@ -361,13 +379,6 @@ app.addEventListener("click", (event) => {
   view.exercise.actions[action](target.dataset);
   return render();
 });
-
-app.addEventListener("toggle", ({ target }) => {
-  const { keep } = target.dataset;
-  if (!keep) return;
-  view.kept ??= new Map();
-  view.kept.set(keep, target.open);
-}, true);
 
 // The position under a point of the chart.
 function placeAt({ target, clientX }) {
@@ -417,8 +428,9 @@ app.addEventListener("submit", async (event) => {
     said = "The names of the openings couldn't be loaded. Check your connection and try again.";
   }
   // The form keeps what was typed, so only the line under it is drawn again.
-  const status = app.querySelector("[role=status]");
+  const status = app.querySelector(".status");
   status.textContent = said;
+  announce(said);
   status.classList.add("bad");
   return undefined;
 });

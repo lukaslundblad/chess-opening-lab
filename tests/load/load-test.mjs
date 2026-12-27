@@ -25,16 +25,20 @@ const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 // contacts chess.com. /api/fetch-games would start a real job and is never sent either.
 const SCRIPTS = (names) => names.split(" ").map((name) => `/${name}.mjs`);
 export const PAGES = {
-  report: ["/", "/board.css", "/nav.js", "/preview.mjs", "/app.js", "/games.json"],
+  report: [
+    "/", "/board.css", "/icon.svg", "/fonts/figtree.woff2", "/nav.js", "/preview.mjs", "/app.js", "/games.json",
+  ],
   practise: [
-    "/practise", "/board.css", "/openings.css", "/practise.css", "/walkthrough.css", "/top-games.css", "/nav.js",
+    "/practise", "/board.css", "/icon.svg", "/fonts/figtree.woff2", "/openings.css", "/practise.css",
+    "/walkthrough.css", "/top-games.css", "/nav.js",
     ...SCRIPTS(
-      "preview practise board board-input chess clock-exercise engine html lessons line-check line-pages " +
+      "preview practise board board-input chess clock-exercise engine focus html lessons line-check line-pages " +
         "line-practice line-reasons listening lost-win main-moves model-game move-judge openings-frequent " +
-        "openings-model model-pgn opponent practice-log puzzle-exercise quick-round showing speed-round today walkthrough walkthrough-view watches",
+        "openings-model model-pgn opponent practice-log puzzle-exercise quick-round showing speed-round today " +
+        "walkthrough walkthrough-view watches",
     ),
     "/lessons.json", "/reasons.json", "/usual-moves.json", "/frequent-openings.json", "/game-moves.json",
-    "/practice.json", "/puzzles.json", "/lost-wins.json", "/top-games.json",
+    "/practice.json", "/puzzles.json", "/lost-wins.json", "/quick-decisions.json", "/top-games.json",
     "/api/openings", "/api/main-moves", "/api/practice",
   ],
 };

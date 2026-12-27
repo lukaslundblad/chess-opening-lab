@@ -9,6 +9,7 @@ Chess Opening Lab is under the [GNU GPL, version 3 or later](LICENSE). It includ
 | [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), built from [Stockfish](https://github.com/official-stockfish/Stockfish), unchanged | `src/chess_opening_lab/web/stockfish/` | GPL-3.0, in `Copying.txt` next to it. The source is in the linked repositories. |
 | [chess.js 1.4.0](https://github.com/jhlywa/chess.js), by Jeff Hlywa | `src/chess_opening_lab/web/chess.mjs` | BSD-2-Clause, at the top of the file |
 | [Lichess's list of openings](https://github.com/lichess-org/chess-openings) | `src/chess_opening_lab/web/known-lines.tsv` | CC0 1.0 (public domain) |
+| [Figtree](https://github.com/erikdkennedy/figtree), as split by Google Fonts | `src/chess_opening_lab/web/fonts/` | SIL Open Font License 1.1, in `OFL.txt` next to it |
 | Tournament games from [Lichess's broadcasts](https://database.lichess.org/#broadcasts), shortened to the moves, clocks, names and ratings | `demo/top-games/` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 ## Installed or run beside it

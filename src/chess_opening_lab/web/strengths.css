@@ -57,7 +57,6 @@ main:has([value="good"]:checked) .choices.work, main:has([value="work"]:checked)
 .work .button { background: var(--work); color: #2c1605; }
 .button.quiet, .work .button.quiet { background: var(--bg); color: var(--ink);
                                      border: 1px solid #ffffff2b; }
-.button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .rule { background: var(--card); margin-top: 1rem; }
 .positions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr));

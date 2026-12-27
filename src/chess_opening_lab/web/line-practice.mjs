@@ -268,7 +268,7 @@ export class LinePractice {
       flipped: opening.colour === "black",
       hint,
       ...(arrows.length && { arrows }),
-      ...(this.playable && input.marks(chess)),
+      ...input.marks(chess, this.playable),
     });
     const note = opening.notes[noteKey(moves)];
     const text = moves.map((san, i) => (i % 2 === 0 ? moveLabel(san, i) : san)).join(" ");
@@ -277,7 +277,7 @@ export class LinePractice {
     if (learning) next = "";
     if (done) next = '<button type="button" data-action="next-line">Next line</button>';
     return `<div class="workspace"><div>${board}${input.promotionHtml()}
-        <p class="status ${this.status.kind}" role="status">${escapeHtml(this.status.text)}</p>
+        <p class="status ${this.status.kind}">${escapeHtml(this.status.text)}</p>
         ${this.keepable ? `<div class="actions"><button type="button" class="quiet" data-action="keep-move">Always play ${escapeHtml(this.keepable)} here</button></div>` : ""}</div>
       <div>${this.total > 1 ? `<p>Line ${place} of ${this.total}</p>` : ""}
         <h3 class="plain">${this.titleHtml()}</h3>

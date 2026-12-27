@@ -621,6 +621,7 @@ function renderPage(data, state) {
   set("games-out", renderGames(selected));
   set("gifts-out", renderGifts(selected));
   set("endgames-out", renderEndgames(selected));
+  showReport();
   const fetchBox = document.getElementById("fetch");
   const range = periodRange(state.period, now, state.day);
   if (fetchBox.dataset.busy !== "yes") {
@@ -629,8 +630,18 @@ function renderPage(data, state) {
   }
 }
 
+// The sections stay hidden until they have something in them, so that nothing the Player has
+// started to read is pushed away. An address such as "#games" can only be gone to after that.
+function showReport() {
+  const report = document.getElementById("report");
+  if (!report.hidden) return;
+  report.hidden = false;
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  window.dispatchEvent(new Event("resize")); // nav.js marks the section being read
+}
+
 async function loadData() {
-  const response = await fetch("games.json", { cache: "no-store" });
+  const response = await fetch("games.json", { cache: "no-cache" });
   return response.json();
 }
 

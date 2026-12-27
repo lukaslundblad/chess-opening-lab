@@ -5,6 +5,7 @@ import { boardHtml } from "./board.mjs";
 import { BoardInput } from "./board-input.mjs";
 import { isFrequent, removedLines, withFrequent } from "./openings-frequent.mjs";
 import { describe, Engine, finalResult } from "./engine.mjs";
+import { announce, redraw } from "./focus.mjs";
 import { escapeHtml, plural } from "./html.mjs";
 import { LinePractice } from "./line-practice.mjs";
 import { loadLessons, practiceItem } from "./lessons.mjs";
@@ -123,6 +124,7 @@ function say(text, kind = "") {
   const box = app.querySelector(".status");
   if (box) {
     box.textContent = text;
+    announce(text);
     box.className = `status ${kind}`;
     // On a phone a form can be far below the message about it.
     if (kind === "bad" && view.page !== "practise") box.scrollIntoView({ block: "nearest" });
@@ -245,7 +247,7 @@ const button = (action, label, { kind = "", data = "", disabled = false } = {}) 
   `<button type="button" class="${kind}" data-action="${action}" ${data} ${disabled ? "disabled" : ""}>${label}</button>`;
 
 const statusHtml = () =>
-  `<p class="status ${status.kind}" role="status">${escapeHtml(status.text)}</p>`;
+  `<p class="status ${status.kind}">${escapeHtml(status.text)}</p>`;
 
 const colourOptions = (colour) =>
   ["white", "black"]
@@ -681,23 +683,17 @@ function practisedHtml(results) {
 }
 
 function render() {
-  // Drawing again must not lose the keyboard's place.
-  const focused = document.activeElement?.dataset || {};
   const opening = current();
   // It may have been deleted on another device.
   if (!opening && view.page !== "find" && view.page !== "sheet") view = { page: "list", form: view.page === "list" ? view.form : null };
   document.body.dataset.page = view.page;
-  if (view.page === "practise") app.innerHTML = practiseHtml(opening);
-  else if (view.page === "opening") app.innerHTML = openingHtml(opening);
-  else if (view.page === "find") app.innerHTML = findHtml();
-  else if (view.page === "sheet") app.innerHTML = view.sheet ? sheetHtml(view.sheet, view) : "<p>Loading…</p>";
-  else app.innerHTML = listHtml();
-  const again = focused.square
-    ? `[data-square="${focused.square}"]`
-    : focused.action && !focused.line
-      ? `[data-action="${focused.action}"]`
-      : null;
-  if (again) app.querySelector(again)?.focus({ preventScroll: true });
+  redraw(app, () => {
+    if (view.page === "practise") app.innerHTML = practiseHtml(opening);
+    else if (view.page === "opening") app.innerHTML = openingHtml(opening);
+    else if (view.page === "find") app.innerHTML = findHtml();
+    else if (view.page === "sheet") app.innerHTML = view.sheet ? sheetHtml(view.sheet, view) : "<p>Loading…</p>";
+    else app.innerHTML = listHtml();
+  });
   evaluate();
 }
 

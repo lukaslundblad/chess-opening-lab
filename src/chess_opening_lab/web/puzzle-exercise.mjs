@@ -6,8 +6,8 @@ import { Chess } from "./chess.mjs";
 import { compareMoves } from "./move-judge.mjs";
 import { colourName, escapeHtml, gameLink } from "./html.mjs";
 
-const button = (action, label, kind = "") =>
-  `<button type="button" class="${kind}" data-action="${action}">${label}</button>`;
+const button = (action, label, kind = "", name = "") =>
+  `<button type="button" class="${kind}" data-action="${action}" ${name ? `aria-label="${name}"` : ""}>${label}</button>`;
 const percent = (score) => `${Math.round(score * 100)}%`;
 const day = (time) => new Date(time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
@@ -95,7 +95,7 @@ export class PuzzleExercise {
     const { puzzle, solved, shown, hint, tried, checking, misses } = this;
     const { fen, colour, played, answers, before, after, chance, time, recall } = puzzle;
     const chess = this.position();
-    const board = boardHtml(chess, { flipped: colour === "black", hint, ...(!solved && !checking && input.marks(chess)) });
+    const board = boardHtml(chess, { flipped: colour === "black", hint, ...input.marks(chess, !solved && !checking) });
     const place = this.single ? "" : `<p class="count">Position ${this.index + 1} of ${this.puzzles.length}</p>`;
     let side;
     if (solved) {
@@ -104,7 +104,7 @@ export class PuzzleExercise {
       side = `<h3 class="plain ${misses ? "" : "ok"}">${misses ? `The answer is ${move}.` : `${move} is right.`}</h3>
         <p>${recall ? escapeHtml([misses || solved === answers[0] ? "" : `${recall.mover} played ${answers[0]}.`, recall.why].filter(Boolean).join(" ")) : `You played ${escapeHtml(played)} in the game. That took your expected score from ${percent(before)} to ${percent(after)}.`}</p>
         ${others.length ? `<p>${others.join(" and ")} ${others.length > 1 ? "are" : "is"} just as good.</p>` : ""}
-        ${this.moves.length > 1 ? `<div class="actions">${button("step-back", "◀", "quiet")}${button("step-on", "▶", "quiet")}
+        ${this.moves.length > 1 ? `<div class="actions">${button("step-back", "◀", "quiet", "One move back")}${button("step-on", "▶", "quiet", "One move on")}
           <span>${this.moves.slice(0, shown).join(" ")}</span></div>` : ""}
         ${this.single ? ending() : `<div class="actions">${button("next-puzzle", "Next position")}</div>`}`;
     } else {
@@ -114,7 +114,7 @@ export class PuzzleExercise {
         ? `Your opponent just played ${escapeHtml(chance)}, which is a mistake. Use it.`
         : `Find something better than ${escapeHtml(played)}.`;
       side = `<h3 class="plain">${colourName(colour)} to move</h3><p>${why}</p>
-        <p class="status ${checking ? "" : "bad"}" role="status">${checking ? `Checking ${escapeHtml(checking.san)} with Stockfish…` : escapeHtml(tried)}</p>
+        <p class="status ${checking ? "" : "bad"}">${checking ? `Checking ${escapeHtml(checking.san)} with Stockfish…` : escapeHtml(tried)}</p>
         <div class="actions">${button("help", hint ? "Show the move" : "Hint", "quiet")}</div>`;
     }
     return `<div class="workspace"><div>${board}${input.promotionHtml()}</div><div>${place}${side}

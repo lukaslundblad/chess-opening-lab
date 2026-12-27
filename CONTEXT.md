@@ -118,7 +118,7 @@ The Player's own words about a position in a Saved Opening. Saved Lines that sha
 _Avoid_: Comment, annotation
 
 **Preview**:
-The position after a move, or the one behind an Opening's name, shown on a board only while the Player points at it.
+The position after a move, or the one behind an Opening's name, shown on a board only while the Player points at it or goes to it with the keyboard.
 _Avoid_: Popup, hover board
 
 **Practice**:

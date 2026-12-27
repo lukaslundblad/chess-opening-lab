@@ -433,7 +433,7 @@ const loginPage = (message = "") =>
   h1 { font-size: 1.8rem; margin: 0; }
   p { margin: 0; color: #ef6b5f; }
   input, button { font: inherit; min-height: 2.9rem; border-radius: 6px; padding: 0 .8rem; }
-  input { background: #1e2125; color: inherit; border: 1px solid #ffffff2b; }
+  input { background: #1e2125; color: inherit; border: 1px solid #737983; }
   button { background: #5cc77f; color: #10261a; font-weight: 600; border: 0; }
 </style>
 <form method="post">
@@ -486,8 +486,8 @@ async function logIn(request, env, url) {
 const CONTENT_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "object-src 'none'",
   "base-uri 'none'",
