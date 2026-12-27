@@ -41,10 +41,14 @@ export function withPlayer(names, name) {
   return names.length < MAX_PLAYERS ? [...names, name] : null;
 }
 
-// The Model Game to go through today: the first that waits, at most one a day.
+// The Model Game to go through today, at most one a day: the first that waits in another Watch
+// than the last one, so that the openings take turns. What the Player asked for goes first.
 export function todaysGame(games, log, now) {
   const entryOf = ({ id }) => log[`model:${id}`];
   const today = new Date(now).toDateString();
   if (games.some((game) => entryOf(game) && new Date(entryOf(game).at).toDateString() === today)) return null;
-  return games.find((game) => !entryOf(game)) ?? null;
+  const waiting = games.filter((game) => !entryOf(game));
+  if (waiting[0]?.wished || waiting[0]?.followed) return waiting[0];
+  const [last] = games.filter(entryOf).sort((a, b) => entryOf(b).at - entryOf(a).at);
+  return waiting.find(({ watch }) => watch !== last?.watch) ?? waiting[0] ?? null;
 }

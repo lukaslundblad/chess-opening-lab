@@ -39,6 +39,9 @@ article > details { margin: .5rem 0 1rem; }
 .top-moves th button { min-width: 5.5rem; min-height: 2.5rem; text-align: left; }
 .share { display: block; padding-left: .3rem; border-radius: 3px;
          background: linear-gradient(to right, var(--band) var(--share), transparent var(--share)); }
+.spar-moves { margin: .5rem 0 1rem; padding-left: 1.4rem; }
+.spar-moves li { margin-bottom: .4rem; }
+.spar-moves .worse::marker { color: var(--bad); }
 .from-here { margin: 0 0 1rem; padding-left: 1.1rem; }
 .from-here li { margin-bottom: .35rem; }
 .from-here small { color: var(--muted); }

@@ -202,6 +202,7 @@ const EXERCISES = [
   ["#quick", "Quick moves", "A good move in five seconds, where you thought long in your games."],
   ["#puzzles", "Your own mistakes", "Positions from your newest games where you can find something better."],
   ["top-games.html", "Top players' games", "Games in the openings you play, with comments, and the players who play them most."],
+  ["top-games.html#moves", "Spar with top players", "Play your opening against the moves that they really met."],
   ["walkthrough.html", "Walk through a game", "Every move of one of your newest games, the good and the bad ones."],
   ["#speed", "Speed round", "Play one line as fast as you can, and see which moves cost you time."],
   ["#listen", "Listen to a line", "Your phone reads the moves aloud, and you say yours first."],

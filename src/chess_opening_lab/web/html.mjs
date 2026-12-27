@@ -2,6 +2,9 @@
 import { moveLabel } from "./openings-model.mjs";
 
 export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// "the first move" or "the first 4 moves", from a number of plies.
+export const firstMoves = (plies) => (plies > 2 ? `the first ${Math.ceil(plies / 2)} moves` : "the first move");
+
 export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const colourName = (colour) => (colour === "white" ? "White" : "Black");
 

@@ -18,7 +18,8 @@ from chess_opening_lab.study import numbered
 
 # The chart, in units of its viewBox.
 WIDTH, HEIGHT = 640, 300
-LEFT, RIGHT, TOP, BOTTOM = 44, 92, 16, 36
+# The names on the right are larger on a phone (see clock.css).
+LEFT, RIGHT, TOP, BOTTOM = 44, 124, 16, 36
 
 
 def render_clock_use(use: ClockUse | None) -> str:

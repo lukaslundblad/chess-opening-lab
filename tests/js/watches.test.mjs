@@ -43,6 +43,16 @@ test("Today has the first game that waits, once a day", () => {
   assert.equal(todaysGame(games, { "model:a": { at: yesterday }, "model:b": { at: yesterday } }, now), null);
 });
 
+test("the openings take turns in Today, but a Wish goes first", () => {
+  const now = new Date("2026-12-26T12:00:00").getTime();
+  const log = { "model:a": { at: now - 2 * 86400_000 }, "model:b": { at: now - 86400_000 } };
+  const game = (id, watch, more) => ({ id, watch, ...more });
+  const seen = [game("a", "dutch"), game("b", "french")];
+  assert.equal(todaysGame([...seen, game("c", "french"), game("d", "dutch")], log, now).id, "d");
+  assert.equal(todaysGame([...seen, game("c", "french", { wished: true }), game("d", "dutch")], log, now).id, "c");
+  assert.equal(todaysGame([...seen, game("c", "french")], log, now).id, "c");
+});
+
 test("a Wish is added once, and makes room for itself among the ones gone through", () => {
   const none = () => false;
   assert.deepEqual(withWish(["a"], "b", none), ["a", "b"]);

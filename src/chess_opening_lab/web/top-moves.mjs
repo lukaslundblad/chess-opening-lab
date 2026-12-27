@@ -10,7 +10,7 @@ const SHOWN_MOVES = 8;
 const SHOWN_GAMES = 5;
 const SHOWN_OWN = 3;
 const ROOT = 1;
-const percent = (share) => (share > 0 && share < 0.005 ? "<1%" : `${Math.round(100 * share)}%`);
+export const percent = (share) => (share > 0 && share < 0.005 ? "<1%" : `${Math.round(100 * share)}%`);
 const times = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 // "#moves/<file>/<moves>" is the address of a position in a tree.
@@ -175,7 +175,7 @@ export class TopMoves {
         <div class="controls">${step("back", "◀", "One move back", !path.length)}${step("on", "▶", "One move on", !this.next.length)}</div></div>
       <div><p class="path">${path.length ? markedMoves(path, data.colour) : "The first move"}</p>
         <p class="status" role="status">${escapeHtml(this.said)}</p>
-        ${this.movesHtml()}${this.gamesHtml()}
+        ${this.movesHtml()}${gamesFrom(this.places.map(([game]) => game), data.colour, this.extra)}
         <div class="actions"><a class="button quiet" href="openings.html#add=${encodeURIComponent(movesText(path))}" ${path.length ? "" : "hidden"}>Add these moves to My openings</a></div></div></div>`;
   }
 
@@ -208,14 +208,16 @@ export class TopMoves {
       <p class="count">${plural(played, "game")} of top players came here${ownAll ? `, and you ${times(ownAll)}, in the last year` : " in the last year. You didn't"}.${hidden ? ` ${plural(hidden, "rarer move")} left out.` : ""}
         ${data.before.includes(this.number) ? `Games that never got into your ${escapeHtml(data.name)} aren't counted, so some moves are played more often than it looks here.` : ""}</p>`;
   }
+}
 
-  gamesHtml() {
-    const rows = this.places.slice(0, SHOWN_GAMES).map(([{ id, url, white, black, ratings, date, score }]) => {
-      const result = score === 0.5 ? "draw" : `${colourName((score === 1) === (this.data.colour === "white") ? "white" : "black")} won`;
-      return `<li><a href="${escapeHtml(url)}">${escapeHtml(white)} against ${escapeHtml(black)}</a> <small>${ratings.join(" and ")}, ${result}, ${day(date)}</small> ${this.extra(id)}</li>`;
-    });
-    return `<h3 class="plain">${this.places.length > SHOWN_GAMES ? "The strongest games from here" : "The games from here"}</h3><ul class="from-here">${rows.join("")}</ul>`;
-  }
+// The games of a tree that came to a position, from the strongest on. `extra` is what the page
+// adds to each.
+export function gamesFrom(games, colour, extra) {
+  const rows = games.slice(0, SHOWN_GAMES).map(({ id, url, white, black, ratings, date, score }) => {
+    const result = score === 0.5 ? "draw" : `${colourName((score === 1) === (colour === "white") ? "white" : "black")} won`;
+    return `<li><a href="${escapeHtml(url)}">${escapeHtml(white)} against ${escapeHtml(black)}</a> <small>${ratings.join(" and ")}, ${result}, ${day(date)}</small> ${extra(id)}</li>`;
+  });
+  return `<h3 class="plain">${games.length > SHOWN_GAMES ? "The strongest games from here" : "The games from here"}</h3><ul class="from-here">${rows.join("")}</ul>`;
 }
 
 function ownText(entry, all) {

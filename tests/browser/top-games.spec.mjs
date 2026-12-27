@@ -97,3 +97,16 @@ test("a player can be followed", async ({ page, press }) => {
   await press(page.locator(".watches").getByRole("button", { name: /^Stop following / }).last());
   await expect(page.getByText("You also follow these players:")).toBeHidden();
 });
+
+test("an opening can be played against the moves that top players met", async ({ page, press }) => {
+  await page.goto("top-games.html#moves");
+  await press(page.getByRole("link", { name: "Play against their moves" }).first());
+  await expect(page.getByText(/^Your opponent plays/)).toBeVisible();
+  await expect(page.locator(".board.playable")).toBeVisible();
+  const again = page.getByRole("button", { name: "Play again" });
+  for (let i = 0; i < 10 && !(await again.isVisible()); i += 1) await press(page.getByRole("button", { name: "Show their move" }));
+  await expect(page.getByRole("heading", { name: /^0 of \d+ moves? were good$/ })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await press(again);
+  await expect(page.getByRole("button", { name: "Show their move" })).toBeVisible();
+});

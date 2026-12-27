@@ -1,11 +1,12 @@
 // The page of the top players' games. The address says what is open: "#" is the list of Model
 // Games with the players and the Watches, "#<id>" one of the games, and "#moves/…" the Move Tree
-// of a Watch.
+// of a Watch and "#spar/…" Sparring in it.
 import { BoardInput } from "./board-input.mjs";
-import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
+import { colourName, escapeHtml, firstMoves, markedMoves, plural } from "./html.mjs";
 import { day, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
+import { readSparringAddress, Sparring, sparringAddress } from "./sparring.mjs";
 import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
 import { asChosen, followed, isSame, nameOf, playerText, withPlayer, withWish } from "./watches.mjs";
@@ -41,7 +42,7 @@ function gameHtml(game) {
   const facts = [
     `${model} is ${colourName(colour)} and ${RESULTS[outcome]}`,
     plural(Math.ceil(length / 2), "move"),
-    known ? `you know the first ${plural(Math.ceil(known / 2), "move")}` : "",
+    known ? `you know ${firstMoves(known)}` : "",
   ];
   return `<li><a href="#${id}"><span class="tag">${escapeHtml(opening)}</span>
     <b>${escapeHtml(white)} <small>${ratings[0]}</small><br>${escapeHtml(black)} <small>${ratings[1]}</small></b>
@@ -129,7 +130,8 @@ function movesHtml() {
     return `<article><h3 class="plain">${escapeHtml(name)} <small>as ${colourName(colour)}</small></h3>
       ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : "<p>Nothing that you play often here is rare among top players.</p>"}
       ${ownGamesHtml(mine, colour, tree)}
-      <a class="button quiet" href="${treeAddress(tree)}">Explore their moves</a></article>`;
+      <div class="actions"><a class="button" href="${sparringAddress(tree)}">Play against their moves</a>
+        <a class="button quiet" href="${treeAddress(tree)}">Explore their moves</a></div></article>`;
   });
   return `<h2 id="moves">Your moves and theirs</h2>
     <p>Where top players hardly ever play what you usually do, and every move they tried in your openings in the last year.</p>
@@ -261,7 +263,8 @@ async function openPage() {
   const id = location.hash.slice(1);
   const isGame = /^[A-Za-z0-9]{8}$/.test(id);
   const tree = readTreeAddress(location.hash);
-  const own = { page: isGame || tree ? "game" : "list" };
+  const spar = readSparringAddress(location.hash);
+  const own = { page: isGame || tree || spar ? "game" : "list" };
   view = own;
   render();
   if (own.page === "game") window.scrollTo(0, 0);
@@ -273,6 +276,10 @@ async function openPage() {
       // The address follows the board, so that a position can be opened again.
       const onMove = (moves) => history.replaceState(null, "", treeAddress(tree.file, moves));
       own.exercise = new TopMoves(data, { moves: tree.moves, onMove, extra: wishHtml });
+    } else if (spar) {
+      const data = await ask(spar);
+      if (view !== own) return;
+      own.exercise = new Sparring(data, { file: spar, redraw: () => view === own && render(), extra: wishHtml });
     } else if (isGame) {
       const game = await ask(`model-${id}.json`);
       if (view !== own) return;

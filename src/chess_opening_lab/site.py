@@ -583,6 +583,7 @@ TOP_GAMES_FILES = (
     "top-games.mjs",
     "model-game.mjs",
     "top-moves.mjs",
+    "sparring.mjs",
     "watches.mjs",
 )
 # What every page loads: the navigation, and the Previews with their board.

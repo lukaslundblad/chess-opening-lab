@@ -3,7 +3,7 @@
 // first. The comments come from model_comments.py. Used by the page of the top players' games
 // and by Today.
 import { boardHtml } from "./board.mjs";
-import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
+import { colourName, escapeHtml, firstMoves, markedMoves, plural } from "./html.mjs";
 import { compareMoves } from "./move-judge.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
 import { chartPart, movesPart } from "./walkthrough-view.mjs";
@@ -236,7 +236,7 @@ export class ModelGame {
   introHtml() {
     const { intro, known, colour, guesses, written } = this.data;
     const about = [
-      known ? `You know the first ${plural(Math.ceil(known / 2), "move")} from your own games.` : "",
+      known ? `You know ${firstMoves(known)} from your own games.` : "",
       guesses.length ? `At ${plural(guesses.length, "moment")} the game stops, and you can guess the move.` : "",
     ];
     return `<h3 class="plain">Look at it as ${colourName(colour)}</h3>

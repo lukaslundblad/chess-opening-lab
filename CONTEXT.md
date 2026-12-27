@@ -313,6 +313,10 @@ _Avoid_: Request, order
 Every move that top players tried in a Watch in the last year, by position, next to what the Player did there. A Difference is a position in it where the Player usually plays a move that at most a tenth of the top players chose.
 _Avoid_: Opening explorer (that is Lichess's), Opening Map (that shows the Player's own Games)
 
+**Sparring**:
+An exercise in which the Player plays the opening of a Watch, and the opponent answers with the moves in its Move Tree, each as often as top players met it. After every move, the page says how many top players chose the same.
+_Avoid_: Speed Round (one of the Player's own lines), Play along (one game)
+
 ### The website
 
 **Site Password**:
