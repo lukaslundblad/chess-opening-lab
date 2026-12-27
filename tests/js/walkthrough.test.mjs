@@ -90,6 +90,9 @@ test("a bad move is a Mistake, with the better move, its price and whether it wa
   assert.match(view.summaryPart(walk), /You made 1 mistake, no inaccuracies and no strong moves\. Your opponent made no mistakes/);
   assert.match(view.movesPart(walk, at(5)), /aria-current="true">Nxe5 <b class="sign mistake">\?/);
   assert.match(view.commentPart(walk, at(7)), /The game ends here: Laselu won by resignation/);
+  const top = [null, null, null, null, { text: "None of the <9> top games", address: "top-games.html#moves/0123456789/e4" }];
+  assert.match(view.commentPart(walk, { ...at(5), top }), /None of the &#60;9&#62; top games <a href="top-games\.html#moves\/0123456789\/e4">See their games</);
+  assert.doesNotMatch(view.commentPart(walk, { ...at(4), top }), /top games/);
 });
 
 test("a missed mate and an allowed one are named", async () => {

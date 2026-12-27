@@ -1,0 +1,55 @@
+{
+  "intro": [
+    "A Catalan with White where Black takes on c4 and holds on to the pawn with ...b5. Each player had 45 minutes and 30 seconds a move.",
+    "White gives the pawn for good and presses on the c-file. For a long time it is even, but it is Black who has to find the moves, and with almost no time left Black goes wrong."
+  ],
+  "moves": {
+    "6": "White offers the c-pawn. The bishop will come to g2 and look down the long diagonal.",
+    "7": "Black takes it. This is the Open Catalan.",
+    "8": "White does not hurry to win the pawn back. Development comes first.",
+    "9": "The check makes White decide where the pieces go.",
+    "11": "Black guards the bishop and gets ready to hold c4 with ...b5.",
+    "12": "White asks the bishop at once. The computer slightly prefers 7.Qc2, which attacks c4.",
+    "14": "White takes with the knight and attacks c4.",
+    "15": "Black keeps the pawn. The price is that the long diagonal and the c-file become weak.",
+    "16": "White breaks the chain up straight away and gives the pawn for open lines.",
+    "18": "The queen takes back and attacks b5. White is a pawn down, but every piece has a line to work on.",
+    "19": "Black guards b5. From now on the pawn on c6 is the weak one.",
+    "22": "The rook goes to the half-open c-file and looks at c6. This is White's reward for the pawn.",
+    "24": "The queen leaves b3, where ...a4 or ...c5 could disturb it. The game is even.",
+    "26": "A very Catalan move. The knight steps back to open the bishop's diagonal, and from d3 it will control c5 and b4.",
+    "27": "Black gets the queen away from the c-file. The computer prefers the knight on d5.",
+    "28": "The knight stops ...c5, the push that would free Black's position.",
+    "30": "White makes room to double the rooks. Nothing is attacked yet, but Black has only two minutes left.",
+    "31": "Black loses patience. The pawn on b4 cannot be held, and waiting with 16...h6 was fine.",
+    "32": "White opens the a-file and gets the pawn on b4 as a target.",
+    "34": "Good, but trading rooks on a8 first was a little stronger.",
+    "35": "This takes a guard away from c6. 18...Ra5 kept things together.",
+    "36": "The knight takes the pawn back and attacks both a6 and c6.",
+    "37": "Black takes a pawn and loses a more important one.",
+    "38": "The Catalan bishop finally takes on c6 and attacks the rook on a8.",
+    "40": "White trades the piece that held Black's position together.",
+    "41": "The losing move. 21...Nxd7 was needed, although White is better there too.",
+    "42": "The best move of the game. The knight steps off the b-file, so White's queen attacks Black's queen, and the knight itself threatens to take on f6 with check.",
+    "44": "White trades rooks and pulls the queen to c8.",
+    "46": "The check breaks the pawns in front of Black's king.",
+    "48": "The second knight comes with the same idea: a check on f6 that also attacks the rook on d7.",
+    "50": "The fork. White wins the rook.",
+    "52": "White takes the rook. Black can take one back on b1, but White has seen further.",
+    "54": "The pawn steps aside, and the queen on b2 gives check from the other end of the board.",
+    "56": "The queen comes in, and the king has no way home.",
+    "58": "The knight goes for f7. The material is even, but Black's king stands alone.",
+    "60": "The king steps out of the check. Black has nothing more that matters.",
+    "62": "White ends it. After 32...Kh5 the queen goes to h4 with mate."
+  },
+  "lessons": [
+    "When Black takes on c4 and plays ...b5, answer with b3. You give a pawn and get the c-file and the long diagonal.",
+    "Move the knight from f3 to e1 and d3 when you want to open the Catalan bishop. From d3 it also stops ...c5.",
+    "You don't have to win the pawn back quickly. Keep the pressure on c6 and let your opponent use the clock."
+  ],
+  "guess": [
+    26,
+    42,
+    54
+  ]
+}

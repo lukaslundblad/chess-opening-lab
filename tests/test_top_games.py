@@ -4,7 +4,7 @@ import io
 import json
 import zipfile
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -688,10 +688,25 @@ def test_the_nightly_step_fills_the_website(tmp_path: Path) -> None:
     assert index["watches"][0]["found"] == 2
     tree = file_name(watches.watches[0])
     assert index["watches"][0]["tree"] == tree
+    assert index["watches"][0]["start"] == files[tree]["start"]
     assert len(files[tree]["games"]) == 2
     assert index["starting"] == [{"name": "Catalan Opening", "colour": "white"}]
     assert index["players"][0]["players"][0]["name"] == "Bo Black"
     assert files["model-aaaaaaaa.json"]["moves"] == LONG.split()
+
+
+def test_the_strongest_games_of_the_last_weeks_are_listed(tmp_path: Path) -> None:
+    days = [NOW - timedelta(days=n) for n in (1, 2, 40)]
+    store = store_with(
+        tmp_path,
+        master_game(game_id="aaaaaaaa", date=f"{days[0]:%Y-%m-%d}"),
+        master_game(game_id="bbbbbbbb", date=f"{days[1]:%Y-%m-%d}", white_rating=2700),
+        master_game(game_id="cccccccc", date=f"{days[2]:%Y-%m-%d}", white_rating=2800),
+    )
+    files = site_files(store, WatchList([saved_watch(SAVED)]), [], None, NOW)
+    recent = files["top-games.json"]["watches"][0]["recent"]
+    assert recent["found"] == 2
+    assert [game["id"] for game in recent["strongest"]] == ["bbbbbbbb", "aaaaaaaa"]
 
 
 def test_a_look_that_takes_too_long_waits_for_the_next_night(tmp_path: Path) -> None:

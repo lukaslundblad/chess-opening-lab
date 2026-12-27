@@ -2,7 +2,7 @@
 // chess.com link, or "#latest"; without one the page lists the newest Games. They come straight
 // from chess.com, so a Game can be walked through before the site has fetched it.
 import { gamesOfMonth, newestGames } from "./opponent.mjs";
-import { ownGameMoves, treeAddress } from "./top-moves.mjs";
+import { topPlayersIn, topPlayersText, treeAddress } from "./top-moves.mjs";
 import { Analyst, readGame, Walkthrough } from "./walkthrough.mjs";
 import * as parts from "./walkthrough-view.mjs";
 
@@ -84,17 +84,30 @@ function drawSoon() {
 // ---------------------------------------------------------------------------------------
 // Moving through the Game
 
-// For a Game in one of the Watches: the way to what top players do in it.
-async function linkTopMoves(own, number) {
-  const response = await fetch("top-games.json", { cache: "no-cache" }).catch(() => null);
-  if (!response?.ok) return;
-  const { watches } = await response.json();
-  for (const { name, tree, mine } of watches) {
-    const game = mine?.find(({ url }) => url.endsWith(`/${number}`));
-    if (!game || view !== own) continue;
+async function loadJson(path) {
+  const response = await fetch(path, { cache: "no-cache" }).catch(() => null);
+  return response?.ok ? response.json() : null;
+}
+
+// For a Game that got into one of the Watches: what top players did in its positions, which the
+// comments say, and the way to their games.
+async function compareWithTopPlayers(own, { colour, moves }) {
+  const index = await loadJson("top-games.json");
+  for (const watch of index?.watches ?? []) {
+    // A Game that didn't start like the opening can't be in it, or only by a rare move order.
+    const { name, tree, start } = watch;
+    const early = moves.slice(0, start?.length);
+    if (watch.colour !== colour || !tree || !start?.every((san) => early.includes(san))) continue;
+    const data = await loadJson(tree);
+    if (view !== own) return;
+    const found = data ? topPlayersIn(data, moves) : [];
+    if (!found.some(Boolean)) continue;
+    const address = (ply) => `top-games.html${treeAddress(tree, moves.slice(0, ply))}`;
+    own.top = found.map((here, ply) => here && { text: topPlayersText(here, moves[ply], ply), address: address(ply) });
+    draw();
     const link = document.createElement("p");
     const a = document.createElement("a");
-    a.href = `top-games.html${treeAddress(tree, ownGameMoves(game))}`;
+    a.href = address(found.length);
     a.textContent = `Compare it with top players' games in your ${name}`;
     link.append(a);
     app.append(link);
@@ -199,7 +212,7 @@ async function openPage() {
     Object.assign(own, { walk, at: 0, side: null, theirs, drawn: {} });
     app.innerHTML = parts.gameHtml(walk);
     draw();
-    linkTopMoves(own, number);
+    compareWithTopPlayers(own, game);
     if (!walk.done) walk.run();
   } catch (error) {
     if (view !== own) return;

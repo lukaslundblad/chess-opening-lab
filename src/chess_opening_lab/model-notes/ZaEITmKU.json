@@ -1,0 +1,53 @@
+{
+  "intro": [
+    "An Exchange French with Black, played with 45 minutes and 30 seconds a move. The Exchange has a name for being a draw, and this game shows how Black can still play for a win.",
+    "Black does not copy White's moves. The knight goes to b4, the pawns on the kingside go forward, and White's pawn on e5 ends up alone."
+  ],
+  "moves": {
+    "4": "White trades the pawns and opens the e-file. Neither side has a weak pawn now, so the plans decide.",
+    "5": "The pawn takes back, and the bishop on c8 is free. That is what Black gains from the Exchange: the usual bad bishop of the French is no longer bad.",
+    "7": "The bishop takes its best diagonal and looks at h2.",
+    "9": "The knight goes to c6 and not d7. From there it presses d4 and can go to b4.",
+    "10": "This lets the black knight in. 6.c3 or castling was calmer, because c3 takes b4 away.",
+    "11": "Black goes for the bishop on d3. A bishop for a knight is a good trade in a position this open.",
+    "12": "White keeps the bishop with a check first.",
+    "13": "The pawn blocks the check, attacks the bishop and guards d5.",
+    "15": "Black takes space on the queenside. The computer would develop with 8...Ne7 first, but the idea is good: the bishop on a4 can run out of squares after ...b5.",
+    "17": "The knight steps back and is not badly placed. It can come to c7 or c5 later.",
+    "19": "The knight goes to e7 and not f6, so that the f-pawn stays free to move.",
+    "20": "The knight looks strong on e5, but no white piece or pawn can hold it there for long.",
+    "22": "A natural move that gives Black a target. 12.Ne2 was better.",
+    "23": "A bold push, and a good one. The bishop has to move, and Black gets ready for ...Nf5 and ...f6.",
+    "25": "The knight attacks the bishop on g3. Black wants the bishop pair.",
+    "26": "The first real mistake. After ...f5 the knight has to move again. The computer wants 14.Ne2.",
+    "27": "Black trades a knight for the bishop and keeps both bishops.",
+    "29": "The point: the pawn chases the knight and takes over the middle of the kingside. Black's king is open too, but White has no pieces near it.",
+    "31": "Black gives up the good bishop on purpose. White must take with the pawn, and the pawn on e5 will need help for the rest of the game.",
+    "33": "The bad knight on the edge gets a fine square, and it attacks the bishop on a4.",
+    "35": "Black offers the queens. The computer prefers 18...Qe7, but without queens the open king no longer matters.",
+    "38": "White trades. Now it is an endgame where Black has the better pawns.",
+    "40": "White tries to break the pawn chain and only opens lines for Black. 21.h4 was the better way to do it.",
+    "41": "The king comes up. In an endgame it is a piece to use.",
+    "42": "This helps the bishop on c8 into the game.",
+    "43": "The last black piece is out, with an attack on c2.",
+    "45": "The knight goes back to attack e5. Black has found the weak pawn and brings everything against it.",
+    "47": "The rook joins, and now it and the knight both attack e5.",
+    "50": "Too slow, with almost no time left. 26.e6 was the only way to make the pawn useful.",
+    "51": "Both rooks stand on the e-file, and the pawn cannot be held.",
+    "54": "The pawn goes forward because it was lost anyway.",
+    "55": "Black does not hurry. The knight attacks both the pawn on e6 and the bishop on b3.",
+    "57": "The pawn falls. Black took it only when every piece was ready.",
+    "60": "White keeps the rooks on. The rook leaves the open file to Black.",
+    "61": "The knight attacks h3, the bishop looks at c2, and White gave up here. Black is a pawn up, and more will fall."
+  },
+  "lessons": [
+    "In the Exchange French you don't have to copy White. Put the knight on c6 and look for ...Nb4 when White has not played c3.",
+    "A knight on e7 leaves the f-pawn free. With ...g5 and ...f5 Black can play for a win, as long as White has few pieces near the king.",
+    "When a pawn is far forward and alone, bring all your pieces against it before you take it."
+  ],
+  "guess": [
+    11,
+    29,
+    57
+  ]
+}

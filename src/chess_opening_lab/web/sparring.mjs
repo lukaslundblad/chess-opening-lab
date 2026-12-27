@@ -6,7 +6,7 @@ import { boardHtml } from "./board.mjs";
 import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
 import { compareMoves, howMuchWorse } from "./move-judge.mjs";
 import { moveLabel } from "./openings-model.mjs";
-import { gamesFrom, percent, TopMoves, treeAddress } from "./top-moves.mjs";
+import { gamesFrom, percent, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 
 // A round is over after this many moves of the Player, or when only one game is left.
 export const ROUND_MOVES = 10;
@@ -14,22 +14,21 @@ const MIN_GAMES = 2;
 const button = (action, label, kind = "") =>
   `<button type="button" class="${kind}" data-action="${action}">${label}</button>`;
 
-export const sparringAddress = (tree) => treeAddress(tree).replace("#moves/", "#spar/");
-export function readSparringAddress(hash) {
-  const found = /^#spar\/([0-9a-f]{10})$/.exec(hash);
-  return found && `top-moves-${found[1]}.json`;
-}
+// "#spar/<file>/<moves>": without moves, a round starts where the tree does.
+export const sparringAddress = (tree, moves) => treeAddress(tree, moves).replace("#moves/", "#spar/");
+export const readSparringAddress = (hash) =>
+  hash.startsWith("#spar/") ? readTreeAddress(hash.replace("#spar/", "#moves/")) : null;
 
 export class Sparring {
-  // `file` is the tree's file. `random` gives a number from 0 to 1, and `compare` lets
+  // `file` is the tree's file, and `moves` where a round starts. `random` gives a number from 0 to 1, and `compare` lets
   // Stockfish judge a move that no top player chose.
-  constructor(tree, { file, redraw, extra = () => "", random = Math.random, compare = compareMoves }) {
-    Object.assign(this, { data: tree, file, redraw, extra, random, compare });
+  constructor(tree, { file, moves = null, redraw, extra = () => "", random = Math.random, compare = compareMoves }) {
+    Object.assign(this, { data: tree, file, from: moves, redraw, extra, random, compare });
     this.start();
   }
 
   start() {
-    this.tree = new TopMoves(this.data, {});
+    this.tree = new TopMoves(this.data, { moves: this.from });
     // What the Player did: { label, san, verdict: "top", "good", "worse", "other" or "shown", text }.
     this.moves = [];
     Object.assign(this, { over: false, checking: null, selected: null, promotion: null, answer: "" });

@@ -85,6 +85,15 @@ test("their move can be shown, and a round can start again", () => {
   assert.deepEqual([spar.moves.length, spar.over], [0, false]);
 });
 
+test("a round can start later in the opening, and again from there", () => {
+  const { spar } = open({ moves: ["e4", "e6", "d4", "d5", "e5"] });
+  assert.equal(spar.tree.path.at(-1), "e5");
+  spar.actions.show();
+  assert.deepEqual(spar.moves.map(({ san }) => san), ["c5"]);
+  spar.actions.again();
+  assert.equal(spar.tree.path.length, 5);
+});
+
 test("a round has an end", () => {
   const long = "Nf3 Nf6 Ng1 Ng8".split(" ");
   const moves = Array.from({ length: 28 }, (_, i) => long[i % 4]).join(" ");
@@ -97,6 +106,8 @@ test("a round has an end", () => {
 test("Sparring has its own address", () => {
   const address = sparringAddress("top-moves-0123456789.json");
   assert.equal(address, "#spar/0123456789");
-  assert.equal(readSparringAddress(address), "top-moves-0123456789.json");
+  assert.deepEqual(readSparringAddress(address), { file: "top-moves-0123456789.json", moves: null });
+  const from = sparringAddress("top-moves-0123456789.json", ["e4", "e6"]);
+  assert.deepEqual(readSparringAddress(from), { file: "top-moves-0123456789.json", moves: ["e4", "e6"] });
   assert.equal(readSparringAddress("#moves/0123456789"), null);
 });

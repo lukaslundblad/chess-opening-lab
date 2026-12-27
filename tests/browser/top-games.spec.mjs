@@ -133,3 +133,24 @@ test("plans that differ from those of top players are in a table", async ({ page
   await expect(page.getByText(/^castle kingside, around move \d+/).first()).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
+
+test("a round against top players' moves can start where the Player differs", async ({ page, press }) => {
+  await page.goto("top-games.html#moves");
+  await press(page.getByRole("link", { name: "play from there" }).first());
+  await expect(page.getByText(/^You are (White|Black)\./)).toBeVisible();
+  await press(page.getByRole("button", { name: "Show their move" }));
+  await expect(page.getByText(/is what most top players chose/).first()).toBeVisible();
+});
+
+test("the newest strong games are listed", async ({ page }) => {
+  // The Demo's games are older than two weeks, so one is added.
+  await page.route("**/top-games.json", async (route) => {
+    const index = await (await route.fetch()).json();
+    const [{ id, white, black, ratings, date, url }] = index.games;
+    index.watches[0].recent = { days: 14, found: 7, strongest: [{ id, white, black, ratings, date, url, score: 1 }] };
+    await route.fulfill({ json: index });
+  });
+  await page.goto("top-games.html#recent");
+  await expect(page.getByRole("heading", { name: "Played in the last 2 weeks" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: /7 games$/ })).toBeVisible();
+});

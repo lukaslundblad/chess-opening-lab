@@ -141,7 +141,10 @@ export function summaryPart(walk) {
   return `<p>You made ${tallied(own, ["mistake", "inaccuracy", "strong"])}. Your opponent made ${tallied(their, ["mistake", "inaccuracy"])}.</p>`;
 }
 
-export function commentPart(walk, { at, side }) {
+// What top players did in the same position, when it is one of a Watch.
+const topText = (here) => (here ? `<p>${escapeHtml(here.text)} <a href="${escapeHtml(here.address)}">See their games</a></p>` : "");
+
+export function commentPart(walk, { at, side, top }) {
   const { game } = walk;
   if (side) {
     return `<h3 class="plain">${side.title}</h3>
@@ -156,7 +159,7 @@ export function commentPart(walk, { at, side }) {
   const name = own ? label : `Your opponent's ${label}`;
   const over = at === walk.length ? `<p>The game ends here${game.ending ? `: ${escapeHtml(game.ending)}` : ""}.</p>` : "";
   const time = timeText(walk, ply);
-  const after = `${time ? `<p class="count">${time}</p>` : ""}${over}`;
+  const after = `${topText(top?.[ply])}${time ? `<p class="count">${time}</p>` : ""}${over}`;
   if (!kind) {
     const waiting = walk.trouble ? "" : '<p class="count">Stockfish hasn\'t judged this move yet.</p>';
     return `<h3 class="plain">${escapeHtml(name)}</h3>${waiting}${after}`;

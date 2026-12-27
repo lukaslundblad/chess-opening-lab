@@ -1,7 +1,7 @@
 // Tests for exploring every move that top players tried in a Watch.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, treeAddress } from "../../src/chess_opening_lab/web/top-moves.mjs";
+import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, topPlayersIn, topPlayersText, treeAddress } from "../../src/chess_opening_lab/web/top-moves.mjs";
 
 const about = { ratings: [2700, 2650], date: "2026-12-01", url: "https://lichess.org/x" };
 // 1.d4 e6 2.e4 gets to the position after 1.e4 e6 2.d4, which has number 4.
@@ -51,6 +51,20 @@ test("a move that nobody played leaves the board as it was", () => {
   tree.play("h5");
   assert.deepEqual(tree.path, ["e4", "e6", "d4"]);
   assert.match(tree.html(input), /No top player went for 2\.\.\.h5 here/);
+});
+
+test("each move of a Game is put next to the moves of top players, for as long as they are together", () => {
+  const games = ["Nc3", "Nc3", "Nc3", "e5"].map((san, i) => ({ ...TREE.games[0], id: `${i}`, moves: `e4 e6 d4 d5 ${san}` }));
+  const tree = { ...TREE, games: [...games, TREE.games[2]] };
+  const most = { san: "d5", games: 4, points: 4 };
+  // Nothing about the first three positions, which games reach without getting into the
+  // opening, nor about the one that only four games came to.
+  assert.deepEqual(topPlayersIn(tree, ["e4", "e6", "d4", "d5", "Bd3", "c5"]), [null, null, null, { games: 5, same: 4, most }, null]);
+  assert.deepEqual(topPlayersIn(tree, ["e4", "e6", "d4", "a6"]).at(-1), { games: 5, same: 0, most });
+  assert.deepEqual(topPlayersIn(tree, ["b3", "e5"]), [null]);
+  assert.equal(topPlayersText({ games: 5, same: 4, most }, "d5", 3), "This is also the most played move in top games: 80% of the 5 that came here.");
+  assert.equal(topPlayersText({ games: 5, same: 1, most }, "c5", 3), "20% of the 5 top games here had this move. 80% had 2...d5.");
+  assert.equal(topPlayersText({ games: 4, same: 0, most }, "a6", 3), "None of the 4 top games here had this move. They all had 2...d5.");
 });
 
 test("the address of a position opens it again", () => {

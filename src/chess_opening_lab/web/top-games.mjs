@@ -7,7 +7,7 @@ import { day, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
 import { readSparringAddress, Sparring, sparringAddress } from "./sparring.mjs";
-import { differenceText, ownGameMoves, ownGameText, percent, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
+import { differenceText, gamesFrom, ownGameMoves, ownGameText, percent, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
 import { asChosen, followed, isSame, nameOf, playerText, withPlayer, withWish } from "./watches.mjs";
 
@@ -130,7 +130,7 @@ function planHtml({ moves, top, you, more, less }, colour, tree) {
   return `<li><p>${markedMoves(moves, colour)}</p>
     <table class="plans"><thead><tr><th scope="col">Later in the game, up to move 20</th><th scope="col">They</th><th scope="col">You</th></tr></thead>
       <tbody>${rows(more)}${rows(less)}</tbody></table>
-    <p>From ${plural(top[0], "game")} of top players, who scored ${percent(top[1])}, and ${you[0]} of yours, where you scored ${percent(you[1])}. <a href="${treeAddress(tree, moves)}">See the position</a></p></li>`;
+    <p>From ${plural(top[0], "game")} of top players, who scored ${percent(top[1])}, and ${you[0]} of yours, where you scored ${percent(you[1])}. <a href="${treeAddress(tree, moves)}">See the position</a> or <a href="${sparringAddress(tree, moves)}">play from there</a></p></li>`;
 }
 
 function usualHtml(usual, isOpen) {
@@ -144,7 +144,7 @@ function movesHtml() {
   if (!watches.length) return "";
   const cards = watches.map(({ name, colour, tree, differences, mine, plans }) => {
     const rows = differences.map((row) => `<li><p>${markedMoves(row.moves, colour)}</p>
-      <p>${escapeHtml(differenceText(row))} <a href="${treeAddress(tree, row.moves)}">See the position</a></p></li>`);
+      <p>${escapeHtml(differenceText(row))} <a href="${treeAddress(tree, row.moves)}">See the position</a> or <a href="${sparringAddress(tree, row.moves)}">play from there</a></p></li>`);
     return `<article><h3 class="plain">${escapeHtml(name)} <small>as ${colourName(colour)}</small></h3>
       ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : mine.length ? "<p>Nothing that you play often here is rare among top players.</p>" : ""}
       ${plans.differences.length ? `<h4>Other plans than theirs</h4><ul class="differences">${plans.differences.map((plan) => planHtml(plan, colour, tree)).join("")}</ul>` : ""}
@@ -172,6 +172,18 @@ function playersHtml() {
   return `<h2 id="players">Who plays your lines</h2>
     <p>The strong players who were in your openings most often in the last year. A game counts for more when it follows moves of yours that few others play. Open a name to see the games that come closest to your lines, and to follow a player. One game of each player you follow is always among the ones that wait for you, when there is a good one.</p>
     ${wishProblemHtml()}<div class="groups">${cards.join("")}</div>`;
+}
+
+// The strongest games of the last weeks, so that the Player sees what is being played now.
+function recentHtml() {
+  const watches = index.watches.filter(({ recent }) => recent.found);
+  if (!watches.length) return "";
+  const cards = watches.map(({ name, colour, recent }) =>
+    `<article><h3 class="plain">${escapeHtml(name)} <small>${plural(recent.found, "game")}</small></h3>
+      ${gamesFrom(recent.strongest, colour, wishHtml, "")}</article>`);
+  return `<h2 id="recent">Played in the last ${Math.round(watches[0].recent.days / 7)} weeks</h2>
+    <p>The strongest new games in your openings. The best ones for you come by themselves, but you can ask for the comments on any of them.</p>
+    <div class="groups">${cards.join("")}</div>`;
 }
 
 function watchesHtml() {
@@ -202,7 +214,7 @@ function watchesHtml() {
     <p class="status ${view.problem ? "bad" : ""}" role="status">${escapeHtml(view.said ?? "")}</p>`;
 }
 
-const listHtml = () => `${gamesHtml()}${movesHtml()}${playersHtml()}${watchesHtml()}
+const listHtml = () => `${gamesHtml()}${movesHtml()}${playersHtml()}${recentHtml()}${watchesHtml()}
   <p class="count">The games come from the <a href="https://lichess.org/broadcast">broadcasts on Lichess</a>, which shares them under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>`;
 
 async function choose(next, said) {
@@ -297,9 +309,9 @@ async function openPage() {
       const onMove = (moves) => history.replaceState(null, "", treeAddress(tree.file, moves));
       own.exercise = new TopMoves(data, { moves: tree.moves, onMove, extra: wishHtml });
     } else if (spar) {
-      const data = await ask(spar);
+      const data = await ask(spar.file);
       if (view !== own) return;
-      own.exercise = new Sparring(data, { file: spar, redraw: () => view === own && render(), extra: wishHtml });
+      own.exercise = new Sparring(data, { ...spar, redraw: () => view === own && render(), extra: wishHtml });
     } else if (isGame) {
       const game = await ask(`model-${id}.json`);
       if (view !== own) return;
@@ -316,7 +328,7 @@ async function openPage() {
   }
   if (view !== own) return;
   render();
-  if (own.page === "list" && ["waiting", "moves", "players", "following"].includes(id)) document.getElementById(id)?.scrollIntoView();
+  if (own.page === "list" && ["waiting", "moves", "players", "recent", "following"].includes(id)) document.getElementById(id)?.scrollIntoView();
 }
 
 app.addEventListener("click", (event) => {

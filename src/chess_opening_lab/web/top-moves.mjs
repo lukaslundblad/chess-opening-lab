@@ -51,6 +51,33 @@ export function ownGameText({ same, next }, colour) {
   return `${together}. Then ${mine ? "you" : "your opponent"} played ${moveLabel(next, same)}.`;
 }
 
+// With fewer games of top players than this in a position, a move of the Player's isn't compared.
+const COMPARED_GAMES = 5;
+
+// What top players did in the positions of a Game, for as long as it is in the tree: for each
+// move, how many games were there, how many had the same move, and the most played one.
+// Positions that games also reach without getting into the Watch are left out (null).
+export function topPlayersIn(tree, moves) {
+  const walk = new TopMoves(tree, { moves: [] });
+  const found = [];
+  for (const san of moves) {
+    const { next, number } = walk;
+    if (!next.length) break;
+    const games = next.reduce((sum, move) => sum + move.games, 0);
+    const compared = games >= COMPARED_GAMES && !tree.before.includes(number);
+    found.push(compared ? { games, same: next.find((move) => move.san === san)?.games ?? 0, most: next[0] } : null);
+    if (!walk.enter(san)) break;
+  }
+  return found;
+}
+
+// "None of the 120 top games here had this move. 55% had 5.Nf3." for one move of a Game.
+export function topPlayersText({ games, same, most }, san, ply) {
+  if (san === most.san) return `This is also the most played move in top games: ${percent(same / games)} of the ${games} that came here.`;
+  const had = same ? `${percent(same / games)} of the ${games} top games here had this move` : `None of the ${games} top games here had this move`;
+  return `${had}. ${most.games === games ? "They all" : percent(most.games / games)} had ${moveLabel(most.san, ply)}.`;
+}
+
 export class TopMoves {
   // `onMove` hears about every new position, to keep it in the address.
   // `extra` is what the page adds to a game in the list.
@@ -212,12 +239,12 @@ export class TopMoves {
 
 // The games of a tree that came to a position, from the strongest on. `extra` is what the page
 // adds to each.
-export function gamesFrom(games, colour, extra) {
+export function gamesFrom(games, colour, extra, title = games.length > SHOWN_GAMES ? "The strongest games from here" : "The games from here") {
   const rows = games.slice(0, SHOWN_GAMES).map(({ id, url, white, black, ratings, date, score }) => {
     const result = score === 0.5 ? "draw" : `${colourName((score === 1) === (colour === "white") ? "white" : "black")} won`;
     return `<li><a href="${escapeHtml(url)}">${escapeHtml(white)} against ${escapeHtml(black)}</a> <small>${ratings.join(" and ")}, ${result}, ${day(date)}</small> ${extra(id)}</li>`;
   });
-  return `<h3 class="plain">${games.length > SHOWN_GAMES ? "The strongest games from here" : "The games from here"}</h3><ul class="from-here">${rows.join("")}</ul>`;
+  return `${title && `<h3 class="plain">${title}</h3>`}<ul class="from-here">${rows.join("")}</ul>`;
 }
 
 function ownText(entry, all) {

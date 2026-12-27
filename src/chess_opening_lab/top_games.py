@@ -4,26 +4,35 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from chess_opening_lab.broadcasts import Broadcasts
+from chess_opening_lab.broadcasts import Broadcasts, played_at
 from chess_opening_lab.engine import Evaluator
 from chess_opening_lab.games import Colour, Game
 from chess_opening_lab.model_comments import Commentator, short_name
 from chess_opening_lab.model_compare import OwnGames
-from chess_opening_lab.model_games import Known, Rarity, TopGameStore, pick, refresh
+from chess_opening_lab.model_games import (
+    NEW_DAYS,
+    Found,
+    Known,
+    Rarity,
+    TopGameStore,
+    pick,
+    refresh,
+)
 from chess_opening_lab.model_look import Look, look_at
 from chess_opening_lab.plan_differences import plans
 from chess_opening_lab.role_models import role_models
 from chess_opening_lab.site_storage import read_site
 from chess_opening_lab.theory import TheorySource
 from chess_opening_lab.top_moves import file_name, move_tree, own_newest
-from chess_opening_lab.watches import WatchList, resolve
+from chess_opening_lab.watches import Watch, WatchList, resolve
 
 LOG_PREFIX = "model:"
 # How many Model Games stay on the website after the Player has been through them.
 SEEN_KEPT = 60
+SHOWN_RECENT = 5
 
 
 def gone_through(log: Mapping[str, Any]) -> set[str]:
@@ -101,6 +110,29 @@ def _order(entry: Mapping[str, Any]) -> tuple[bool, bool, bool, int, str]:
     return not asked, not followed, not written, entry["picked"], entry["id"]
 
 
+def _recent(pool: Iterable[Found], watch: Watch, now: datetime) -> dict[str, Any]:
+    """How many games of the last weeks are in a Watch, and the strongest of them."""
+    since = now - timedelta(days=NEW_DAYS)
+    games = [f for f in pool if f.watch == watch.id and played_at(f.game) >= since]
+    games.sort(key=lambda f: (-f.rating - f.opponent_rating, f.game.id))
+    return {
+        "days": NEW_DAYS,
+        "found": len(games),
+        "strongest": [
+            {
+                "id": found.game.id,
+                "white": found.game.white,
+                "black": found.game.black,
+                "ratings": [found.game.white_rating, found.game.black_rating],
+                "score": found.score,
+                "date": found.game.date,
+                "url": found.game.url,
+            }
+            for found in games[:SHOWN_RECENT]
+        ],
+    }
+
+
 def site_files(
     store: TopGameStore,
     watch_list: WatchList,
@@ -171,10 +203,12 @@ def site_files(
                 "colour": watch.colour,
                 "found": sum(1 for f in store.pool.values() if f.watch == watch.id),
                 "tree": file_name(watch) if watch.id in trees else None,
+                "start": trees.get(watch.id, {}).get("start", []),
                 "differences": trees.get(watch.id, {}).get("differences", []),
                 "mine": own_newest(games, store.pool.values(), watch, now)
                 if watch.id in trees
                 else [],
+                "recent": _recent(store.pool.values(), watch, now),
                 "plans": plans(store.pool.values(), games, watch, now),
             }
             for watch in watch_list.watches

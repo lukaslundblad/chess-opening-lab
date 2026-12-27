@@ -51,6 +51,20 @@ test("the Walkthrough judges the newest Game", async ({ page, press }) => {
   await expect(comment.getByRole("heading")).toContainText(/is a (mistake|strong move)$/);
 });
 
+test("the Walkthrough says what top players did in the same position", async ({ page, press, request }) => {
+  const { watches } = await (await request.get("top-games.json")).json();
+  const [{ url, time }] = watches[0].mine;
+  await page.goto(`walkthrough.html#${url}/${time}`);
+  const compare = page.getByRole("link", { name: /^Compare it with top players' games in your / });
+  await expect(compare).toHaveAttribute("href", /^top-games\.html#moves\/[0-9a-f]{10}\//);
+  const theirs = page.locator('[data-part="comment"]').getByRole("link", { name: "See their games" });
+  const on = page.getByRole("button", { name: "One move on" });
+  for (let i = 0; i < 16 && !(await theirs.isVisible()); i += 1) await press(on);
+  await expect(page.locator('[data-part="comment"]')).toContainText(/top games/);
+  await press(theirs);
+  await expect(page.locator(".top-moves .board")).toBeVisible();
+});
+
 test("a Game named on a study page opens in the Walkthrough", async ({ page, press, request }) => {
   const { studies } = await (await request.get("games.json")).json();
   let address = null;
