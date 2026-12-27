@@ -271,6 +271,8 @@ def demo_start(report: Report) -> dict[str, Any]:
     for game in report.model_games.get("top-games.json", {}).get("games", []):
         if game["seen"]:
             practice[f"model:{game['id']}"] = _entry(now, 2, 2, 1, 0)
+            for guess in report.model_games[f"model-{game['id']}.json"]["guesses"][:1]:
+                practice[f"guess:{game['id']}-{guess['ply']}"] = _entry(now, 0, 2, 0, 1)
     return {"openings": SAVED, "practice": practice, "mains": {}}
 
 

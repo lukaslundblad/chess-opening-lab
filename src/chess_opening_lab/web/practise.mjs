@@ -21,7 +21,7 @@ import { Opponent } from "./lost-win.mjs";
 import { keyOf, PuzzleExercise } from "./puzzle-exercise.mjs";
 import { quickKey, QuickRound } from "./quick-round.mjs";
 import { SpeedRound } from "./speed-round.mjs";
-import { ModelGame } from "./model-game.mjs";
+import { ModelGame, readRecallKey, recallPuzzle } from "./model-game.mjs";
 import { nextUp, ownItem, planLines, progress, scoresAround, timesMet } from "./today.mjs";
 import { todaysGame } from "./watches.mjs";
 
@@ -87,9 +87,10 @@ async function keepMove(item, ply, san) {
 
 const TODAYS_PUZZLES = 2;
 const TODAYS_QUICK_MOVES = 3;
+const TODAYS_RECALLS = 2;
 
 // What Today is made of: the lines to practise, a line of a Rule, two Puzzles, three Quick
-// Decisions, a Lost Win and a game of top players in one of the Player's openings.
+// Decisions, a Lost Win, two Recalls and a game of top players in one of the Player's openings.
 async function planToday() {
   const [openings, games, sets, lostWins, puzzles] = await Promise.all([
     allOpenings(),
@@ -121,6 +122,13 @@ async function planToday() {
   const [win] = nextUp(lostWins.games.map((g) => `win:${g.id}`), log.entries, now);
   if (win) tasks.push({ kind: "win", key: win, lostWins });
   const topGames = await file("top-games.json").catch(() => ({ games: [] }));
+  const listed = new Set(topGames.games.map(({ id }) => id));
+  const recalls = Object.keys(log.entries).filter((key) => listed.has(readRecallKey(key)?.id));
+  for (const key of nextUp(recalls, log.entries, now, TODAYS_RECALLS)) {
+    const { id, ply } = readRecallKey(key);
+    const puzzle = recallPuzzle(await file(`model-${id}.json`), ply);
+    if (puzzle) tasks.push({ kind: "recall", key, puzzle });
+  }
   const model = todaysGame(topGames.games, log.entries, now);
   if (model) tasks.push({ kind: "model", key: `model:${model.id}`, about: model, game: await file(`model-${model.id}.json`) });
   const habits = Object.keys(main.usual).filter((position) => !main.chosen[position]).length;
@@ -131,9 +139,11 @@ async function planToday() {
 // The exercises
 
 // Whether the results could be stored; the page says so when they couldn't.
-async function remember(key, ok) {
+const remember = (key, ok) => rememberAll([[key, ok]]);
+
+async function rememberAll(results) {
   const own = view;
-  if (await log.record(key, ok)) return;
+  if (await log.recordAll(results)) return;
   own.unsaved = true;
   if (view === own) render();
 }
@@ -178,9 +188,9 @@ function startTask() {
     const index = task.lostWins.games.findIndex((g) => `win:${g.id}` === task.key);
     view.exercise = clockExercise(task.lostWins, { index, single: true });
   } else if (task.kind === "model") {
-    view.exercise = new ModelGame(task.game, { redraw: render, onDone: () => remember(task.key, true) });
+    view.exercise = new ModelGame(task.game, { redraw: render, onDone: () => rememberAll(view.exercise.results) });
   } else if (task.kind === "quick") view.exercise = quickRound(task.decisions, { single: true });
-  else if (task.kind === "puzzle") view.exercise = puzzleExercise([task.puzzle], { single: true });
+  else if (task.kind === "puzzle" || task.kind === "recall") view.exercise = puzzleExercise([task.puzzle], { single: true });
   else {
     view.exercise = new LinePractice([task], {
       redraw: render,
@@ -222,11 +232,12 @@ const TASK_NAMES = {
   puzzle: ({ puzzle }) => [puzzle.chance ? "A chance you missed" : "A mistake of your own", `against ${puzzle.opponent}`],
   quick: ({ decisions }) => ["Quick moves", `${plural(decisions.length, "position")} where you thought long, five seconds each`],
   win: () => ["Win a won position", "against the clock"],
+  recall: ({ puzzle: { recall } }) => ["A move from a game you saw", `${recall.white} against ${recall.black}`],
   model: ({ about }) => ["A game of top players", `in your ${about.opening}: ${about.white} against ${about.black}`],
 };
 // Learning the moves and then playing them from memory takes twice as long.
 const LEARNING_SECONDS = 30;
-const TASK_SECONDS = { line: 30, rule: 20, puzzle: 30, quick: 40, win: 60, model: 300 };
+const TASK_SECONDS = { line: 30, rule: 20, puzzle: 30, quick: 40, win: 60, recall: 30, model: 300 };
 
 function todayHtml() {
   const { plan, problem } = view;

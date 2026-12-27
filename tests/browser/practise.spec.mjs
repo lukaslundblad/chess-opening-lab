@@ -87,15 +87,33 @@ test("quick moves count down, and say what was good", async ({ page, press }) =>
   await expect(page.getByText(/In the game you played \S+ after \d+ seconds\./)).toBeVisible();
 });
 
-test("Today has quick moves, which can be skipped", async ({ page, press }) => {
-  // Without lines, Rules and Puzzles, the quick moves come first.
+// Leaves out what comes before the quick moves in Today.
+async function withoutLines(page, more = []) {
   await page.route("**/demo-start.json", async (route) => {
     const start = await (await route.fetch()).json();
     await route.fulfill({ json: { ...start, openings: [] } });
   });
-  for (const name of ["frequent-openings", "practice", "puzzles"]) {
+  for (const name of ["frequent-openings", "practice", "puzzles", ...more]) {
     await page.route(`**/${name}.json`, (route) => route.fulfill({ json: [] }));
   }
+}
+
+test("Today asks again for a move from a game of top players", async ({ page, press }) => {
+  await withoutLines(page, ["quick-decisions"]);
+  await page.route("**/lost-wins.json", (route) => route.fulfill({ json: { games: [] } }));
+  await page.goto("practise.html#today");
+  await expect(page.getByRole("heading", { name: "A move from a game you saw" })).toBeVisible();
+  await expect(page.getByText("You have been through this game.")).toBeVisible();
+  await press(page.getByRole("button", { name: "Hint" }));
+  await press(page.getByRole("button", { name: "Show the move" }));
+  await expect(page.getByRole("heading", { name: /^The answer is / })).toBeVisible();
+  await expect(page.locator('.count a[href^="top-games.html#"]')).toBeVisible();
+  await press(page.getByRole("button", { name: "Next" }));
+  await expect(page.getByText(/^Task 2 of \d+$/)).toBeVisible();
+});
+
+test("Today has quick moves, which can be skipped", async ({ page, press }) => {
+  await withoutLines(page);
   await page.goto("practise.html#today");
   await expect(page.getByRole("heading", { name: "Quick moves" })).toBeVisible();
   await press(page.getByRole("button", { name: "Start", exact: true }));

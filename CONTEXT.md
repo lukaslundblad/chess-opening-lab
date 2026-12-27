@@ -284,7 +284,7 @@ What the page remembers of Practice: for each line or exercise, how often the Pl
 _Avoid_: History, statistics, score
 
 **Today**:
-The few minutes of Practice that the page puts together from what is due in the Practice Log, new Lessons where the Player's usual moves cost them most, a Rule, Puzzles, a few Quick Decisions, a Lost Win and, once a day, a Model Game.
+The few minutes of Practice that the page puts together from what is due in the Practice Log, new Lessons where the Player's usual moves cost them most, a Rule, Puzzles, a few Quick Decisions, a Lost Win, up to two Recalls and, once a day, a Model Game.
 _Avoid_: Session, daily challenge
 
 ### Following top players
@@ -296,6 +296,10 @@ _Avoid_: Subscription, alert, favourite
 **Model Game**:
 A Master Game from one of the Watches, picked for the Player to go through: with comments on its moves, up to a few moves to guess, and what the Player usually does in the same positions. Only a few wait at a time, and a new one comes when the Player has been through one.
 _Avoid_: Example game, Game (that is the Player's own), Walkthrough (that judges the Player's Games in the browser)
+
+**Recall**:
+A move that the Player had to guess in a Model Game, asked again on a later day. It comes back like a Lesson does: sooner when they missed it, later when they found it.
+_Avoid_: Puzzle (that is from the Player's own Games), Guess (the first time), repetition
 
 **Role Model**:
 A strong player who was in one of the Watches at least twice in the last year, with the Player's colour. Moves that few others play, and a second opening they share with the Player, put them higher.

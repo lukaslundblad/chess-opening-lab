@@ -1,7 +1,7 @@
 // Tests for going through a Model Game.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keyOf, ModelGame } from "../../src/chess_opening_lab/web/model-game.mjs";
+import { keyOf, ModelGame, readRecallKey, recallPuzzle } from "../../src/chess_opening_lab/web/model-game.mjs";
 
 const MOVES = ["e4", "e6", "d4", "d5", "exd5", "exd5", "Nf3", "Nc6"];
 const GAME = {
@@ -153,4 +153,26 @@ test("the Player can play along and guess every good move of the one with their 
 test("a short game has nothing to play along with", () => {
   const { page } = open();
   assert.doesNotMatch(page(), /Play along/);
+});
+
+test("the moves that were guessed are kept, and can be asked again on another day", async () => {
+  const guessed = open().game;
+  guessed.go(5);
+  await guessed.play("Qxd5");
+  guessed.go(8);
+  assert.deepEqual(guessed.results, [["model:AbCd1234", true], ["guess:AbCd1234-5", true]]);
+  const shown = open().game;
+  shown.go(5);
+  shown.actions.tell();
+  assert.deepEqual(shown.results.at(-1), ["guess:AbCd1234-5", false]);
+  // A move that the Player went past from the list says nothing.
+  assert.equal(open().game.results.length, 1);
+  assert.deepEqual(readRecallKey("guess:AbCd1234-5"), { id: "AbCd1234", ply: 5 });
+  assert.equal(readRecallKey("model:AbCd1234"), null);
+  const puzzle = recallPuzzle(GAME, 5);
+  assert.equal(puzzle.key, "guess:AbCd1234-5");
+  assert.equal(puzzle.colour, "black");
+  assert.match(puzzle.fen, / b KQkq /);
+  assert.deepEqual([puzzle.answers, puzzle.line], [["exd5", "Qxd5"], ["exd5", "Nf3", "Nc6"]]);
+  assert.equal(recallPuzzle(GAME, 6), null);
 });

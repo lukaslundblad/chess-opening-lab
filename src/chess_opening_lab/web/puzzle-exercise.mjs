@@ -1,5 +1,6 @@
 // Puzzles on the Practise tab: a position of the Player's own Game where they made a Slip, to
 // be played better. After the right move the board can be stepped through how play goes on.
+// A Recall, a move from a Model Game, is played in the same way (see model-game.mjs).
 import { boardHtml } from "./board.mjs";
 import { Chess } from "./chess.mjs";
 import { compareMoves } from "./move-judge.mjs";
@@ -16,7 +17,7 @@ export function numbered(fen, san) {
   return `${number}${turn === "w" ? "." : "..."}${san}`;
 }
 
-export const keyOf = (puzzle) => `mistake:${puzzle.id}`;
+export const keyOf = (puzzle) => puzzle.key ?? `mistake:${puzzle.id}`;
 
 export class PuzzleExercise {
   // `puzzles` in the order to play them. `onResult(puzzle, ok)` hears once for each whether it
@@ -92,7 +93,7 @@ export class PuzzleExercise {
 
   html(input, ending) {
     const { puzzle, solved, shown, hint, tried, checking, misses } = this;
-    const { fen, colour, played, answers, before, after, chance, time } = puzzle;
+    const { fen, colour, played, answers, before, after, chance, time, recall } = puzzle;
     const chess = this.position();
     const board = boardHtml(chess, { flipped: colour === "black", hint, ...(!solved && !checking && input.marks(chess)) });
     const place = this.single ? "" : `<p class="count">Position ${this.index + 1} of ${this.puzzles.length}</p>`;
@@ -101,13 +102,15 @@ export class PuzzleExercise {
       const others = answers.filter((san) => san !== solved);
       const move = numbered(fen, solved);
       side = `<h3 class="plain ${misses ? "" : "ok"}">${misses ? `The answer is ${move}.` : `${move} is right.`}</h3>
-        <p>You played ${escapeHtml(played)} in the game. That took your expected score from ${percent(before)} to ${percent(after)}.</p>
+        <p>${recall ? escapeHtml([misses || solved === answers[0] ? "" : `${recall.mover} played ${answers[0]}.`, recall.why].filter(Boolean).join(" ")) : `You played ${escapeHtml(played)} in the game. That took your expected score from ${percent(before)} to ${percent(after)}.`}</p>
         ${others.length ? `<p>${others.join(" and ")} ${others.length > 1 ? "are" : "is"} just as good.</p>` : ""}
         ${this.moves.length > 1 ? `<div class="actions">${button("step-back", "◀", "quiet")}${button("step-on", "▶", "quiet")}
           <span>${this.moves.slice(0, shown).join(" ")}</span></div>` : ""}
         ${this.single ? ending() : `<div class="actions">${button("next-puzzle", "Next position")}</div>`}`;
     } else {
-      const why = chance
+      const why = recall
+        ? `You have been through this game. What did ${escapeHtml(recall.mover)} play?`
+        : chance
         ? `Your opponent just played ${escapeHtml(chance)}, which is a mistake. Use it.`
         : `Find something better than ${escapeHtml(played)}.`;
       side = `<h3 class="plain">${colourName(colour)} to move</h3><p>${why}</p>
@@ -115,7 +118,7 @@ export class PuzzleExercise {
         <div class="actions">${button("help", hint ? "Show the move" : "Hint", "quiet")}</div>`;
     }
     return `<div class="workspace"><div>${board}${input.promotionHtml()}</div><div>${place}${side}
-      <p class="count">${gameLink(puzzle)}, ${day(time)}</p></div></div>`;
+      <p class="count">${recall ? `<a href="top-games.html#${recall.id}">${escapeHtml(recall.white)} against ${escapeHtml(recall.black)}</a>, ${recall.date}` : `${gameLink(puzzle)}, ${day(time)}`}</p></div></div>`;
   }
 
   actions = {

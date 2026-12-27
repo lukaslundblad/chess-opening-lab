@@ -208,6 +208,11 @@ function isLogKey(key) {
   }
   // A Model Game has the id that Lichess gave it, with capitals.
   if (kind === "model") return key === `model:${name}` && MODEL_ID.test(name);
+  // A Recall is the game and the ply of the move.
+  if (kind === "guess") {
+    const [game, ply] = (name ?? "").split("-");
+    return key === `guess:${game}-${ply}` && MODEL_ID.test(game) && /^\d{1,3}$/.test(ply);
+  }
   return key === `${kind}:${name}` && /^(win|mistake|quick)$/.test(kind) && ID.test(name);
 }
 

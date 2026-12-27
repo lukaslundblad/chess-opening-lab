@@ -63,14 +63,19 @@ export class PracticeLog {
     return this.entries[key];
   }
 
-  // Whether the result was stored. Without the earlier entries nothing is written over them.
-  async record(key, ok, now = Date.now()) {
+  record(key, ok, now = Date.now()) {
+    return this.recordAll([[key, ok]], now);
+  }
+
+  // Takes [key, whether it went well] for each, and says whether the results were stored.
+  // Without the earlier entries nothing is written over them.
+  async recordAll(results, now = Date.now()) {
     if (!(await this.load())) return false;
-    this.entries[key] = afterResult(this.entries[key], ok, now);
+    for (const [key, ok] of results) this.entries[key] = afterResult(this.entries[key], ok, now);
     const response = await fetch(API, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ [key]: this.entries[key] }),
+      body: JSON.stringify(Object.fromEntries(results.map(([key]) => [key, this.entries[key]]))),
     }).catch(() => null);
     return Boolean(response?.ok);
   }

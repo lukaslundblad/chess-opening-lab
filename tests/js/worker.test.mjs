@@ -279,7 +279,8 @@ test("a Model Game can be in the Practice Log", async () => {
     worker.fetch(new Request("https://site.example/api/practice", { method: "POST", body: JSON.stringify({ [key]: entry }) }), env);
   assert.equal((await send("model:baRcYKhe")).status, 200);
   assert.equal((await send("quick:54e1e3fd-24")).status, 200);
-  for (const key of ["model:", "model:a b", "model:a:b", "win:baRcYKhe", "quick:A_b"]) assert.equal((await send(key)).status, 400, key);
+  assert.equal((await send("guess:baRcYKhe-21")).status, 200);
+  for (const key of ["guess", "guess:baRcYKhe", "guess:baRcYKhe-x", "guess:a-1-2", "guess:a-1:2", "model:", "model:a b", "model:a:b", "win:baRcYKhe", "quick:A_b"]) assert.equal((await send(key)).status, 400, key);
 });
 
 test("the Practice Log keeps the newest entry of each line and exercise", async () => {

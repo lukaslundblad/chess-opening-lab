@@ -15,6 +15,33 @@ const OPENING_MOVES = 10;
 
 export const keyOf = ({ id }) => `model:${id}`;
 
+// A Recall: a move that the Player had to guess in a Model Game, asked again on a later day.
+// Its key in the Practice Log has the game and the ply.
+const recallKey = ({ id }, ply) => `guess:${id}-${ply}`;
+
+export function readRecallKey(key) {
+  const [, id, ply] = /^guess:([^-]+)-(\d+)$/.exec(key) ?? [];
+  return id ? { id, ply: Number(ply) } : null;
+}
+
+// How much of the game is shown after the move that was recalled.
+const RECALL_LINE = 5;
+
+// A Recall as a position to play (see puzzle-exercise.mjs), or null when the game has no such
+// move any more.
+export function recallPuzzle(game, ply) {
+  const guess = game.guesses.find((one) => one.ply === ply);
+  if (!guess) return null;
+  return {
+    key: recallKey(game, ply),
+    fen: positionAfter(game.moves.slice(0, ply)).fen(),
+    colour: ply % 2 ? "black" : "white",
+    answers: [guess.answer, ...guess.also],
+    line: game.moves.slice(ply, ply + RECALL_LINE),
+    recall: { id: game.id, mover: game.names[ply % 2], white: game.white, black: game.black, date: day(game.date), why: game.notes[ply]?.text ?? "" },
+  };
+}
+
 const SIGNS = { strong: "!", inaccuracy: "?!", mistake: "?" };
 const WORDS = { strong: "strong move", inaccuracy: "not the best", mistake: "mistake" };
 export const RESULTS = { win: "won", draw: "drew", loss: "lost" };
@@ -41,6 +68,16 @@ export class ModelGame {
     this.told = new Map(); // what the Player played instead of guessing on, by ply
     this.found = new Map(); // how good each guess was: "same", "good", "other" or "shown"
     this.along = false;
+  }
+
+  // What the Practice Log hears at the end: the game itself, and how each move to guess went that
+  // the Player came to. The extra ones of playing along don't come back.
+  get results() {
+    const guesses = this.data.guesses.filter(({ ply }) => this.found.has(ply));
+    return [
+      [keyOf(this.data), true],
+      ...guesses.map(({ ply }) => [recallKey(this.data, ply), ["same", "good"].includes(this.found.get(ply))]),
+    ];
   }
 
   // What the parts of the Walkthrough ask for (see walkthrough-view.mjs).

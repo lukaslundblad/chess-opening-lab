@@ -57,7 +57,7 @@ function gamesHtml() {
     ? `<ul class="model-games">${waiting.map(gameHtml).join("")}</ul>`
     : "<p>You have been through all of them. The next update fetches new ones.</p>";
   return `<h2 id="waiting">Waiting for you</h2>${list}
-    ${seen.length ? `<details><summary>${plural(seen.length, "game")} you have been through</summary><ul class="model-games">${seen.map(gameHtml).join("")}</ul></details>` : ""}`;
+    ${seen.length ? `${folded("seen")}<summary>${plural(seen.length, "game")} you have been through</summary><ul class="model-games">${seen.map(gameHtml).join("")}</ul></details>` : ""}`;
 }
 
 // For a game of the year that isn't a Model Game yet: the Player can ask for its comments.
@@ -113,12 +113,17 @@ const followHtml = (name) => {
 
 const wishProblemHtml = () => (view.wishProblem ? `<p class="bad" role="alert">${escapeHtml(view.wishProblem)}</p>` : "");
 
+// The start of a part of the list that opens and closes. It stays as the Player left it when the
+// list is drawn again, so that nothing jumps under their finger.
+const folded = (key, isOpen = false) =>
+  `<details data-keep="${escapeHtml(key)}" ${view.kept?.get(key) ?? isOpen ? "open" : ""}>`;
+
 function ownGamesHtml(mine, colour, tree) {
   if (!mine.length) return "<p>You haven't played it in the last year.</p>";
   const rows = mine.map((game) => `<li>${RESULTS[game.outcome][0].toUpperCase()}${RESULTS[game.outcome].slice(1)} against ${escapeHtml(game.opponent)}
       <small>${day(new Date(game.time * 1000).toISOString().slice(0, 10))}</small><br>${escapeHtml(ownGameText(game, colour))}
       <a href="${treeAddress(tree, ownGameMoves(game))}">What they play there</a></li>`);
-  return `<details><summary>${mine.length === 1 ? "Your newest game" : `Your ${mine.length} newest games`} next to theirs</summary><ul class="from-here">${rows.join("")}</ul></details>`;
+  return `${folded(`mine ${tree}`)}<summary>${mine.length === 1 ? "Your newest game" : `Your ${mine.length} newest games`} next to theirs</summary><ul class="from-here">${rows.join("")}</ul></details>`;
 }
 
 const inWords = (idea) => idea[0].toLowerCase() + idea.slice(1); // "Knight to c6" in a sentence
@@ -133,10 +138,10 @@ function planHtml({ moves, top, you, more, less }, colour, tree) {
     <p>From ${plural(top[0], "game")} of top players, who scored ${percent(top[1])}, and ${you[0]} of yours, where you scored ${percent(you[1])}. <a href="${treeAddress(tree, moves)}">See the position</a> or <a href="${sparringAddress(tree, moves)}">play from there</a></p></li>`;
 }
 
-function usualHtml(usual, isOpen) {
+function usualHtml(usual, tree, isOpen) {
   if (!usual.length) return "";
   const rows = usual.map(([idea, share, move]) => `<li>${escapeHtml(inWords(idea))}, around move ${move} <small>${percent(share)}</small></li>`);
-  return `<details ${isOpen ? "open" : ""}><summary>What they usually do</summary><ul class="from-here">${rows.join("")}</ul></details>`;
+  return `${folded(`usual ${tree}`, isOpen)}<summary>What they usually do</summary><ul class="from-here">${rows.join("")}</ul></details>`;
 }
 
 function movesHtml() {
@@ -148,7 +153,7 @@ function movesHtml() {
     return `<article><h3 class="plain">${escapeHtml(name)} <small>as ${colourName(colour)}</small></h3>
       ${rows.length ? `<ul class="differences">${rows.join("")}</ul>` : mine.length ? "<p>Nothing that you play often here is rare among top players.</p>" : ""}
       ${plans.differences.length ? `<h4>Other plans than theirs</h4><ul class="differences">${plans.differences.map((plan) => planHtml(plan, colour, tree)).join("")}</ul>` : ""}
-      ${usualHtml(plans.usual, !mine.length)}
+      ${usualHtml(plans.usual, tree, !mine.length)}
       ${ownGamesHtml(mine, colour, tree)}
       <div class="actions"><a class="button" href="${sparringAddress(tree)}">Play against their moves</a>
         <a class="button quiet" href="${treeAddress(tree)}">Explore their moves</a></div></article>`;
@@ -163,7 +168,7 @@ function playersHtml() {
   if (!groups.length) return "";
   const cards = groups.map(({ watch, players }) => {
     const about = index.watches.find(({ id }) => id === watch);
-    const rows = players.map((player) => `<li><details data-player="${escapeHtml(`${watch} ${player.name}`)}" ${view.open?.has(`${watch} ${player.name}`) ? "open" : ""}><summary><b>${escapeHtml(player.name)}</b> <small>${player.rating}${followedNames.includes(player.name) ? ", you follow them" : ""}</small>
+    const rows = players.map((player) => `<li>${folded(`${watch} ${player.name}`)}<summary><b>${escapeHtml(player.name)}</b> <small>${player.rating}${followedNames.includes(player.name) ? ", you follow them" : ""}</small>
         <span>${escapeHtml(playerText(player))}</span></summary>${followHtml(player.name)}
       <ul>${player.closest.map(({ id, url, opponent, date, result, moves }) => `<li><a href="${escapeHtml(url)}">${escapeHtml(opponent)}</a>
         <small>${RESULTS[result]}, ${day(date)}</small><br>${markedMoves(moves.split(" "), about.colour)}<br>${wishHtml(id)}</li>`).join("")}</ul></details></li>`);
@@ -183,7 +188,7 @@ function recentHtml() {
       ${gamesFrom(recent.strongest, colour, wishHtml, "")}</article>`);
   return `<h2 id="recent">Played in the last ${Math.round(watches[0].recent.days / 7)} weeks</h2>
     <p>The strongest new games in your openings. The best ones for you come by themselves, but you can ask for the comments on any of them.</p>
-    <div class="groups">${cards.join("")}</div>`;
+    ${wishProblemHtml()}<div class="groups">${cards.join("")}</div>`;
 }
 
 function watchesHtml() {
@@ -318,7 +323,7 @@ async function openPage() {
       own.exercise = new ModelGame(game, {
         redraw: () => view === own && render(),
         onDone: async () => {
-          own.unsaved = !(await log.record(keyOf(game), true));
+          own.unsaved = !(await log.recordAll(own.exercise.results));
           if (view === own) render();
         },
       });
@@ -348,12 +353,11 @@ app.addEventListener("click", (event) => {
   return render();
 });
 
-// The names that are open stay so when the list is drawn again.
 app.addEventListener("toggle", ({ target }) => {
-  const { player } = target.dataset;
-  if (!player) return;
-  view.open ??= new Set();
-  view.open[target.open ? "add" : "delete"](player);
+  const { keep } = target.dataset;
+  if (!keep) return;
+  view.kept ??= new Map();
+  view.kept.set(keep, target.open);
 }, true);
 
 // The position under a point of the chart.
