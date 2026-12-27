@@ -267,6 +267,10 @@ _Avoid_: Gap, hole
 Up to four Ideas for the Player to aim for when the line of a Frequent Opening is over, in the order they usually happen: the ones that come back most in Stockfish's Best Lines against the opponents' usual replies, one for each piece.
 _Avoid_: Main Ideas (those come from Master Games), strategy
 
+**Clock Use**:
+How the Player spends their time in the time control they play most, over the last year: the time left after each move next to their opponents', the moves that take most of it, what long thinks give, and the positions they know but still think about.
+_Avoid_: Time management, time trouble (that is only the end of a Game)
+
 **Lost Win**:
 A Game the Player lost on time after reaching, with at most 30 seconds left, a position where they were at least three pawns ahead by Evaluation. In the exercise Beat the clock they win it again against Stockfish, with the time they had.
 _Avoid_: Blunder, thrown game, failed Conversion (that is about Endgames, however they were lost)

@@ -16,6 +16,8 @@ import chess
 import httpx
 
 from chess_opening_lab.boards import board_svg, parse_moves
+from chess_opening_lab.clock_page import render_clock_use
+from chess_opening_lab.clock_use import find_clock_use
 from chess_opening_lab.endgame_report import render_endgames
 from chess_opening_lab.engine import Evaluator
 from chess_opening_lab.exit_choice import SAME_CENTIPAWNS, ExitChoice, choice_cost, exit_choices
@@ -93,8 +95,8 @@ class Report:
     `strengths` the Strengths page, `lost_wins` the Lost Wins to play again, `plans` the Plans,
     `puzzles` the Puzzles, `model_games` the files with the Model Games (see top_games.py),
     `lessons` the Lessons, `usual_moves` the habits that come before the lines, `week` the Week in
-    Short, `reasons` the Reasons in the Player's lines, and `recommendations` the Recommendations
-    page (only with the masters database).
+    Short, `clock` the page about Clock Use, `reasons` the Reasons in the Player's lines, and
+    `recommendations` the Recommendations page (only with the masters database).
     """
 
     markdown: str
@@ -112,6 +114,7 @@ class Report:
     lessons: list[dict[str, Any]] = field(default_factory=list)
     usual_moves: dict[str, str] = field(default_factory=dict)
     week: str = ""
+    clock: str = ""
     reasons: dict[str, str] = field(default_factory=dict)
     recommendations: Recommendations | None = None
     model_games: dict[str, Any] = field(default_factory=dict)
@@ -279,6 +282,7 @@ def build_report(
     report.boards.update(report.strengths.boards)
     report.reasons = line_reasons([*saved, *report.frequent, *report.strengths.practice])
     report.week = render_week(find_week(games, evaluator, now))
+    report.clock = render_clock_use(find_clock_use(games, analyses, now))
     on_time, losses = losses_on_time(games, now)
     lost_wins = find_lost_wins(on_time, evaluator) if evaluator else []
     report.lost_wins = {

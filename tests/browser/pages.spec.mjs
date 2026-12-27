@@ -5,6 +5,7 @@ import { expect, expectNoSidewaysScroll, test } from "./demo.mjs";
 const PAGES = [
   ["index.html", "Report", (page) => page.locator("#games-out tbody tr").first()],
   ["week.html", "Report", (page) => page.getByRole("link", { name: /^Practise next/ })],
+  ["clock.html", "Report", (page) => page.getByRole("img", { name: /^Average time left after each move/ })],
   ["walkthrough.html", "Report", (page) => page.getByRole("link", { name: "Walk through your latest game" })],
   ["strengths.html", "Strengths", (page) => page.getByRole("region", { name: "Strengths" })],
   ["map.html", "Strengths", (page) => page.getByRole("link", { name: /^1\.d4: \d+ Games/ })],

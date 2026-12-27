@@ -261,6 +261,12 @@ def render_week_page(body: str) -> str:
     )
 
 
+def render_clock_page(body: str) -> str:
+    """Clock Use, around the HTML from clock_page.py. It is opened from the report."""
+    subtitle = "Where your time goes, and how to have more of it at the end."
+    return _page("Your clock", subtitle, [], body, tab="index.html", back=("index.html", "Report"))
+
+
 def render_map_page() -> str:
     """The Opening Map, which opening-map.mjs draws. It is opened from the Strengths page."""
     subtitle = "Your games of the last year, move by move, against what the ratings promise."
@@ -409,11 +415,13 @@ def write_site(report: Report, out_dir: Path) -> None:
         render_strengths_page(report.strengths.body), encoding="utf-8"
     )
     (out_dir / "week.html").write_text(render_week_page(report.week), encoding="utf-8")
+    (out_dir / "clock.html").write_text(render_clock_page(report.clock), encoding="utf-8")
     (out_dir / "map.html").write_text(render_map_page(), encoding="utf-8")
     (out_dir / "walkthrough.html").write_text(
         render_walkthrough_page(report.data.get("player", "")), encoding="utf-8"
     )
     (out_dir / "strengths.css").write_text(web_file("strengths.css"), encoding="utf-8")
+    (out_dir / "clock.css").write_text(web_file("clock.css"), encoding="utf-8")
     (out_dir / "week.css").write_text(web_file("week.css"), encoding="utf-8")
     (out_dir / "practice.json").write_text(
         json.dumps(report.strengths.practice, separators=(",", ":")), encoding="utf-8"
@@ -465,8 +473,9 @@ OVERVIEW_BODY = """<form class="filters" onsubmit="return false">
 <datalist id="openings"></datalist>
 </form>
 <p><a href="walkthrough.html#latest">Walk through your latest game</a>,
-<a href="practise.html#today">practise for a few minutes today</a>, or read
-<a href="week.html">your week in short</a>.</p>
+<a href="practise.html#today">practise for a few minutes today</a>, read
+<a href="week.html">your week in short</a>, or see
+<a href="clock.html">where your time goes</a>.</p>
 <div id="fetch" class="fetch" hidden><span class="fetch-text"></span>
 <button type="button">Fetch new games</button>
 <progress max="1" value="0" hidden aria-label="Fetch progress"></progress></div>

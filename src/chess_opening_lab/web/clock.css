@@ -1,0 +1,30 @@
+/* Clock Use. The Player's line is green and the opponents' grey and broken, with their names at
+   the end, so that the colours aren't needed to tell them apart. */
+.clocks { margin: 1rem 0; max-width: 760px; }
+.clocks svg { display: block; width: 100%; }
+.clocks figcaption, .tick { color: var(--muted); fill: var(--muted); }
+.clocks figcaption { font-size: .9rem; }
+.tick { font-size: 13px; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.clocks polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+polyline.own { stroke: var(--accent); }
+polyline.theirs { stroke: var(--muted); stroke-dasharray: 6 5; }
+circle.own { fill: var(--accent); }
+circle.theirs { fill: var(--muted); }
+text.own, text.theirs { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.hover { fill: transparent; }
+.hover:hover { fill: rgb(255 255 255 / 8%); }
+.goal { background: var(--card); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0;
+        padding: .9rem 1.1rem; margin: 1.2rem 0; max-width: 760px; }
+.goal h3 { border: 0; margin: 0; padding: 0; font-size: 1.1rem; }
+.goal p { margin: .4rem 0 0; }
+.bars, .thinks { display: table; width: 100%; max-width: 560px; }
+.bars td:nth-child(2) { width: 55%; }
+.bar { display: block; height: .9rem; width: var(--share); min-width: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.bars th, .thinks th { white-space: nowrap; }
+.slow { padding-left: 1.1rem; }
+.slow li { margin-bottom: .8rem; }
+@media (max-width: 600px) {
+  /* The chart is drawn at half its size there. */
+  .tick, text.own, text.theirs { font-size: 21px; }
+}

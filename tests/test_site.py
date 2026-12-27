@@ -101,6 +101,8 @@ def test_write_site_writes_the_overview_its_data_and_a_page_per_line(tmp_path: P
     assert json.loads((out / "puzzles.json").read_text()) == []
     assert 'href="index.html">← Report</a>' in (out / "week.html").read_text()
     assert (out / "week.css").exists()
+    assert 'href="index.html">← Report</a>' in (out / "clock.html").read_text()
+    assert (out / "clock.css").exists()
     assert json.loads((out / "lost-wins.json").read_text())["losses"] == 1
     assert (out / "boards" / "line-abc.svg").read_text() == "<svg/>"
     assert (out / "drills" / "endgame-1.pgn").read_text() == "*"
