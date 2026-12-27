@@ -208,7 +208,7 @@ function isLogKey(key) {
   }
   // A Model Game has the id that Lichess gave it, with capitals.
   if (kind === "model") return key === `model:${name}` && MODEL_ID.test(name);
-  return key === `${kind}:${name}` && /^(win|mistake)$/.test(kind) && ID.test(name);
+  return key === `${kind}:${name}` && /^(win|mistake|quick)$/.test(kind) && ID.test(name);
 }
 
 // An entry with only the known fields, or null if something in it is wrong.

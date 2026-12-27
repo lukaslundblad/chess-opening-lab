@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 import chess
 
-from chess_opening_lab.clocks import lost_on_time, seconds_left, time_control
+from chess_opening_lab.clocks import lost_on_time, seconds_left, seconds_spent, time_control
 from chess_opening_lab.games import Game
 from chess_opening_lab.positions import position_key
 from chess_opening_lab.theory import game_moves
@@ -103,7 +103,7 @@ def find_clock_use(
     if not groups:
         return None
     (base, increment), found = max(groups.items(), key=lambda item: len(item[1]))
-    clocked = [read for game in found if (read := _read(game, base, increment))]
+    clocked = [read for game in found if (read := _read(game))]
     if len(clocked) < MIN_GAMES:
         return None
     own, theirs = _averages(clocked)
@@ -123,15 +123,12 @@ def find_clock_use(
     )
 
 
-def _read(game: Game, base: int, increment: int) -> _Clocked | None:
+def _read(game: Game) -> _Clocked | None:
     moves, left = game_moves(game), seconds_left(game)
     if not moves or len(left) < len(moves):
         return None
-    spent = []
-    for ply in range(len(moves)):
-        before = left[ply - 2] if ply > 1 else base
-        spent.append(max(0.0, before + increment - left[ply]))
-    return _Clocked(game, moves, left[: len(moves)], spent, 0 if game.colour == "white" else 1)
+    own = 0 if game.colour == "white" else 1
+    return _Clocked(game, moves, left[: len(moves)], seconds_spent(game), own)
 
 
 def _averages(games: Sequence[_Clocked]) -> tuple[tuple[float, ...], tuple[float, ...]]:

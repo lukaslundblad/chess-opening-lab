@@ -392,6 +392,9 @@ def write_site(report: Report, out_dir: Path) -> None:
     (out_dir / "puzzles.json").write_text(
         json.dumps(report.puzzles, separators=(",", ":")), encoding="utf-8"
     )
+    (out_dir / "quick-decisions.json").write_text(
+        json.dumps(report.quick, separators=(",", ":")), encoding="utf-8"
+    )
     (out_dir / "usual-moves.json").write_text(
         json.dumps(report.usual_moves, separators=(",", ":")), encoding="utf-8"
     )
@@ -544,6 +547,7 @@ PRACTISE_FILES = (
     "clock-exercise.mjs",
     "today.mjs",
     "puzzle-exercise.mjs",
+    "quick-round.mjs",
     "speed-round.mjs",
     "listening.mjs",
     "line-check.mjs",

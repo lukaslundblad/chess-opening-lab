@@ -24,5 +24,17 @@ def seconds_left(game: Game) -> list[float]:
     return [int(h) * 3600 + int(m) * 60 + float(s) for h, m, s in _CLOCK.findall(game.pgn)]
 
 
+def seconds_spent(game: Game) -> list[float]:
+    """The time that every move of both sides took. Empty without a clock."""
+    control, left = time_control(game), seconds_left(game)
+    if control is None:
+        return []
+    base, increment = control
+    return [
+        max(0.0, (left[ply - 2] if ply > 1 else base) + increment - now)
+        for ply, now in enumerate(left)
+    ]
+
+
 def lost_on_time(game: Game) -> bool:
     return game.outcome == "loss" and 'won on time"]' in game.pgn

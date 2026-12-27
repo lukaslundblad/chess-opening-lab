@@ -58,3 +58,7 @@ summary { cursor: pointer; }
 .time .wrong { background: var(--bad); }
 .times li > small { grid-column: 1 / -1; color: var(--muted, inherit); }
 .times li > span:nth-child(3) { text-align: right; white-space: nowrap; }
+/* Quick moves: the board is covered until the time starts, and the bar shows what is left. */
+.covered { filter: blur(14px); overflow: hidden; border-radius: 8px; }
+.countdown { height: .8rem; border-radius: 4px; background: var(--card); overflow: hidden; }
+.countdown i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }

@@ -14,6 +14,7 @@ const PAGES = [
   ["openings.html#find", "My openings", (page) => page.locator(".results [data-action=pick]").first()],
   ["practise.html", "Practise", (page) => page.getByRole("heading", { name: /^Today: \d+ minutes?$/ })],
   ["practise.html#clock", "Practise", (page) => page.getByRole("button", { name: "Start the clock" })],
+  ["practise.html#quick", "Practise", (page) => page.getByRole("heading", { name: "A good move in 5 seconds" })],
   ["practise.html#puzzles", "Practise", (page) => page.locator(".board.playable")],
   ["practise.html#speed", "Practise", (page) => page.getByRole("button", { name: "Start", exact: true })],
   ["practise.html#listen", "Practise", (page) => page.getByRole("button", { name: "Listen", exact: true })],

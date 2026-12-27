@@ -99,6 +99,7 @@ def test_write_site_writes_the_overview_its_data_and_a_page_per_line(tmp_path: P
     assert json.loads((out / "usual-moves.json").read_text()) == {"position": "c5"}
     assert json.loads((out / "lessons.json").read_text()) == [{"key": "lesson-1"}]
     assert json.loads((out / "puzzles.json").read_text()) == []
+    assert json.loads((out / "quick-decisions.json").read_text()) == []
     assert 'href="index.html">← Report</a>' in (out / "week.html").read_text()
     assert (out / "week.css").exists()
     assert 'href="index.html">← Report</a>' in (out / "clock.html").read_text()

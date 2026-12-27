@@ -209,7 +209,8 @@ def _thinking(use: ClockUse) -> str:
 <p>{text}</p>
 <table class="thinks"><thead><tr><th>You thought for</th><th>Moves</th><th>Clear mistakes</th></tr>
 </thead><tbody>{rows}</tbody></table>
-<p class="count">From the moves right after the opening, which Stockfish has judged.</p>"""
+<p class="count">From the moves right after the opening, which Stockfish has judged.</p>
+<p><a class="button" href="practise.html#quick">Practise quick moves</a></p>"""
 
 
 def _between(think: Think) -> str:

@@ -64,3 +64,11 @@ test("a Game named on a study page opens in the Walkthrough", async ({ page, pre
   await press(page.getByRole("link", { name: "one Game" }).first());
   await expect(page.getByRole("heading", { name: /^(Won|Lost|Draw) against / })).toBeVisible();
 });
+
+test("quick moves count down, and say what was good", async ({ page, press }) => {
+  await page.goto("practise.html#quick");
+  await press(page.getByRole("button", { name: "Start", exact: true }));
+  await expect(page.locator(".countdown")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Time is up." })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/In the game you played \S+ after \d+ seconds\./)).toBeVisible();
+});

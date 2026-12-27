@@ -38,6 +38,7 @@ from chess_opening_lab.problem_lines import (
     rank_problem_lines,
 )
 from chess_opening_lab.puzzles import find_puzzles
+from chess_opening_lab.quick_decisions import find_quick_decisions
 from chess_opening_lab.reasons import reasons_for
 from chess_opening_lab.recommendations_page import Recommendations, build_recommendations
 from chess_opening_lab.site_data import line_key, opening_record, site_data, study_slug
@@ -93,10 +94,11 @@ class Report:
     Endgames section on its own, `data` the per-Game records the website filters, `openings` the
     Games' first moves for the search on My openings, `frequent` the Frequent Openings it adds,
     `strengths` the Strengths page, `lost_wins` the Lost Wins to play again, `plans` the Plans,
-    `puzzles` the Puzzles, `model_games` the files with the Model Games (see top_games.py),
-    `lessons` the Lessons, `usual_moves` the habits that come before the lines, `week` the Week in
-    Short, `clock` the page about Clock Use, `reasons` the Reasons in the Player's lines, and
-    `recommendations` the Recommendations page (only with the masters database).
+    `puzzles` the Puzzles, `quick` the Quick Decisions, `model_games` the files with the Model
+    Games (see top_games.py), `lessons` the Lessons, `usual_moves` the habits that come before
+    the lines, `week` the Week in Short, `clock` the page about Clock Use, `reasons` the Reasons
+    in the Player's lines, and `recommendations` the Recommendations page (only with the masters
+    database).
     """
 
     markdown: str
@@ -111,6 +113,7 @@ class Report:
     lost_wins: dict[str, Any] = field(default_factory=dict)
     plans: list[dict[str, Any]] = field(default_factory=list)
     puzzles: list[dict[str, Any]] = field(default_factory=list)
+    quick: list[dict[str, Any]] = field(default_factory=list)
     lessons: list[dict[str, Any]] = field(default_factory=list)
     usual_moves: dict[str, str] = field(default_factory=dict)
     week: str = ""
@@ -273,6 +276,7 @@ def build_report(
         report.plans = [plan.to_dict() for plan in find_plans(frequent, games, evaluator, now)]
         puzzles = find_puzzles(games, analyses, evaluator, now)
         report.puzzles = [puzzle.to_dict() for puzzle in puzzles]
+        report.quick = [quick.to_dict() for quick in find_quick_decisions(games, evaluator, now)]
         report.usual_moves = usual_moves(saved, report.frequent, games, evaluator, masters, now)
         # What the Player chose comes before what they usually play.
         mains = {**report.usual_moves, **(mains or {})}

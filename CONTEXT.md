@@ -271,6 +271,10 @@ _Avoid_: Main Ideas (those come from Master Games), strategy
 How the Player spends their time in the time control they play most, over the last year: the time left after each move next to their opponents', the moves that take most of it, what long thinks give, and the positions they know but still think about.
 _Avoid_: Time management, time trouble (that is only the end of a Game)
 
+**Quick Decision**:
+A position from the last 90 days, after the opening, where the Player thought for at least 8 seconds in a Game of one minute, or as large a share of a longer one, although at least three moves were about equally good. In the exercise Quick moves they have five seconds to play a good one.
+_Avoid_: Speed Round (that is a line from memory), blitz puzzle
+
 **Lost Win**:
 A Game the Player lost on time after reaching, with at most 30 seconds left, a position where they were at least three pawns ahead by Evaluation. In the exercise Beat the clock they win it again against Stockfish, with the time they had.
 _Avoid_: Blunder, thrown game, failed Conversion (that is about Endgames, however they were lost)

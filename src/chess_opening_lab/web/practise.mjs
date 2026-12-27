@@ -2,7 +2,7 @@
 // Player knows their openings. The address says what is open: "#" is the list, "#today" Today,
 // "#clock" Beat the clock, "#plans" the Plans, or one of them with "#plans/<id>",
 // "#puzzles" the Puzzles, or only the Missed Chances with "#puzzles/chances", "#speed" the Speed Round, "#listen" Listen to a line, "#main" the Main Moves, "#games" what the newest Games did with the lines, or one of them
-// with "#games/<number>", and "#missing" the replies without an answer.
+// with "#games/<number>", "#missing" the replies without an answer, and "#quick" the Quick Decisions.
 import { boardHtml } from "./board.mjs";
 import { BoardInput } from "./board-input.mjs";
 import { ClockExercise } from "./clock-exercise.mjs";
@@ -19,6 +19,7 @@ import { fullLabel, moveLabel, positionAfter } from "./openings-model.mjs";
 import { lineKeyOf, PracticeLog } from "./practice-log.mjs";
 import { Opponent } from "./lost-win.mjs";
 import { keyOf, PuzzleExercise } from "./puzzle-exercise.mjs";
+import { quickKey, QuickRound } from "./quick-round.mjs";
 import { SpeedRound } from "./speed-round.mjs";
 import { ModelGame } from "./model-game.mjs";
 import { nextUp, ownItem, planLines, progress, scoresAround, timesMet } from "./today.mjs";
@@ -180,6 +181,7 @@ function startTask() {
 
 const EXERCISES = [
   ["#clock", "Beat the clock", "Win your own games that you were winning, but lost on time."],
+  ["#quick", "Quick moves", "A good move in five seconds, where you thought long in your games."],
   ["#puzzles", "Your own mistakes", "Positions from your newest games where you can find something better."],
   ["top-games.html", "Top players' games", "Games in the openings you play, with comments, and the players who play them most."],
   ["walkthrough.html", "Walk through a game", "Every move of one of your newest games, the good and the bad ones."],
@@ -435,6 +437,7 @@ function pageHtml() {
   else if (page === "missing" && view.missing) body = missingHtml(view, app.dataset.player);
   else if (!exercise && !view.over) body = "<p>Loading…</p>";
   else if (page === "today") body = sessionHtml();
+  else if (page === "quick") body = `<h2 class="page-title">Quick moves</h2>${exercise.html(input)}`;
   else body = exercise.html(input, () => '<div class="actions"><a class="button" href="#games">Back to your games</a></div>');
   return `<p class="crumbs"><a href="#">← Practise</a></p>${unsaved}${body}`;
 }
@@ -503,7 +506,7 @@ const PROBLEM = "This couldn't be loaded. Check your connection and try again.";
 async function openPage() {
   view.exercise?.stop();
   const [name, id] = location.hash.slice(1).split("/");
-  const page = ["clock", "today", "puzzles", "speed", "listen", "plans", "main", "games", "missing"].includes(name) ? name : "list";
+  const page = ["clock", "today", "puzzles", "speed", "listen", "plans", "main", "games", "missing", "quick"].includes(name) ? name : "list";
   const own = { page, exercise: null };
   view = own;
   render();
@@ -534,6 +537,13 @@ async function openPage() {
       chosen.sort((a, b) => first.has(keyOf(b)) - first.has(keyOf(a)));
       own.count = chosen.length;
       if (view === own && own.count) own.exercise = puzzleExercise(chosen);
+    } else if (page === "quick") {
+      const [decisions] = await Promise.all([file("quick-decisions.json"), log.load()]);
+      const first = new Set(nextUp(decisions.map(quickKey), log.entries, Date.now(), decisions.length));
+      const order = [...decisions].sort((a, b) => first.has(quickKey(b)) - first.has(quickKey(a)));
+      if (view !== own) return;
+      if (order.length) own.exercise = new QuickRound(order, { redraw: render, onResult: (decision, ok) => remember(quickKey(decision), ok) });
+      else own.problem = "There is nothing here yet. The nightly report looks for long thinks in your newest games.";
     } else if (page === "games" || page === "missing") {
       const [openings, games] = await Promise.all([allOpenings(), file("game-moves.json"), log.load()]);
       if (page === "missing") {
