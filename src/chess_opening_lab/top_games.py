@@ -26,7 +26,7 @@ from chess_opening_lab.plan_differences import plans
 from chess_opening_lab.role_models import role_models
 from chess_opening_lab.site_storage import read_site
 from chess_opening_lab.theory import TheorySource
-from chess_opening_lab.top_moves import file_name, move_tree, own_newest
+from chess_opening_lab.top_moves import file_name, move_tree, own_newest, rare_choices
 from chess_opening_lab.watches import Watch, WatchList, resolve
 
 LOG_PREFIX = "model:"
@@ -149,6 +149,13 @@ def site_files(
     own = OwnGames(games, now)
     watches = {watch.id: watch for watch in watch_list.watches}
     files: dict[str, Any] = {}
+    trees = {}
+    rare = {}
+    for one in watch_list.watches:
+        tree = move_tree(store.pool.values(), one, own, now)
+        if tree:
+            files[file_name(one)] = trees[one.id] = tree
+            rare[one.id] = rare_choices(tree)
     listed = []
     picks = store.picks()
     followed = store.choice.get("players", [])
@@ -164,6 +171,8 @@ def site_files(
             continue
         game = found.game
         comments = Commentator(found, Look.from_dict(game.moves, look), watch, own).comments()
+        for ply, said in rare.get(found.watch, {}).get(game_id, {}).items():
+            comments["notes"][str(ply)]["rare"] = said
         about = {
             "id": game_id,
             "watch": watch.id,
@@ -189,11 +198,6 @@ def site_files(
         files[f"model-{game_id}.json"] = {**about, **comments}
         listed.append(about)
     listed.sort(key=_order)
-    trees = {}
-    for watch in watch_list.watches:
-        tree = move_tree(store.pool.values(), watch, own, now)
-        if tree:
-            files[file_name(watch)] = trees[watch.id] = tree
     files["top-games.json"] = {
         "games": listed,
         "watches": [

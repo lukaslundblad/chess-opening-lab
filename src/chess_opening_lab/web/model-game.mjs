@@ -265,6 +265,7 @@ export class ModelGame {
     return `<h3 class="plain">${sign}${escapeHtml(name)}</h3>
       ${told ? `<p class="ok">${escapeHtml(told)}</p>` : ""}
       ${note?.text ? `<p>${this.marked(note.text, ply)}</p>` : ""}
+      ${note?.rare ? `<p class="count">${escapeHtml(note.rare)}</p>` : ""}
       ${note?.you ? `<p class="versus"><b>And you?</b> ${escapeHtml(note.you)}</p>` : ""}
       ${note?.line ? `<div class="actions">${button("better", "Show the better line", "quiet")}</div>` : ""}
       ${at === this.length ? this.lessonsHtml() : ""}`;

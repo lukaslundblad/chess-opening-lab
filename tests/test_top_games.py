@@ -45,7 +45,7 @@ from chess_opening_lab.top_games import (
     update_top_games,
     watches_of,
 )
-from chess_opening_lab.top_moves import file_name, move_tree, own_newest
+from chess_opening_lab.top_moves import file_name, move_tree, own_newest, rare_choices
 from chess_opening_lab.watches import (
     MAX_WAITING,
     WAITING,
@@ -565,6 +565,23 @@ def test_a_usual_move_that_no_top_player_chooses_is_a_difference() -> None:
         assert tree["differences"] == []
 
 
+def test_a_move_that_few_top_players_chose_is_called_rare() -> None:
+    pool = [found(master_game(f"{FRENCH} Bb5 Bd6", f"common{i:02}")) for i in range(12)]
+    pool.append(found(master_game(f"{FRENCH} h3 Bd6", "oddgame1")))
+    tree = move_tree(pool, saved_watch(SAVED), OwnGames([], NOW), NOW)
+    assert tree is not None
+    said = rare_choices(tree)
+    assert dict(said) == {
+        "oddgame1": {
+            8: "A rare choice: none of the 12 other top games here had it."
+            " The usual move is 5.Bb5 (100%)."
+        }
+    }
+    few = move_tree([*pool[:5], pool[-1]], saved_watch(SAVED), OwnGames([], NOW), NOW)
+    assert few is not None
+    assert rare_choices(few) == {}
+
+
 def test_the_players_newest_games_say_where_they_left_the_top_players() -> None:
     watch = saved_watch(SAVED)
     pool = [found(master_game(FRENCH + " Bb5 Bd6"))]
@@ -605,6 +622,23 @@ def test_every_move_has_a_comment_or_an_empty_one() -> None:
     assert len(said["scores"]) == len(said["moves"]) + 1
     assert said["written"] is False
     assert "Black" in said["intro"][0]
+
+
+def test_a_comment_leaves_out_what_the_game_contradicts_or_says_twice() -> None:
+    notes = comments("e4 c6 d4 d5 e5 Bf5 Nf3 e6")["notes"]
+    # 1.e4 doesn't stop ...d5, which is played two moves later.
+    assert "d5" not in notes["0"]["text"].split("controls")[0]
+    assert "prepares d5" in notes["1"]["text"]
+    assert "controls" not in notes["1"]["text"]
+
+
+def test_a_comment_says_when_a_piece_was_in_danger() -> None:
+    notes = comments("e4 Nf6 e5 Nd5 c4 Nb6 d4 d6 Bf4 dxe5 Bxe5 f6 Bg3")["notes"]
+    assert notes["3"]["text"].startswith("It takes the knight out of danger")
+    assert notes["12"]["text"].startswith("It takes the bishop out of danger")
+    # The pawn on d5 had nothing behind it, and is guarded only once in the words.
+    guarded = comments("e4 d5 Nc3 Nf6 d3 e6")["notes"]["4"]["text"]
+    assert guarded.count("e4") == 1
 
 
 def test_a_mistake_is_explained_with_the_better_line() -> None:

@@ -10,7 +10,7 @@ const GAME = {
   scores: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.6],
   kinds: ["good", "good", "good", "best", "mistake", "best", "best", "strong"],
   notes: {
-    1: { text: "It prepares ...d5.", you: "You usually play 1...c5 here." },
+    1: { text: "It prepares ...d5.", rare: "A rare choice: 1 of the <20>.", you: "You usually play 1...c5 here." },
     4: { text: "Better was 3.Nc3 Nf6 4.Bg5, and not 3.Nd2!", line: { title: "What was better", from: 4, moves: ["Nc3", "Nf6"] } },
     7: { text: "The end." },
   },
@@ -52,7 +52,7 @@ test("the key moments come one after the other, with a stop before a move to gue
 test("a move of the game shows its comment and what the Player does", () => {
   const { game, page } = open();
   game.go(2);
-  assert.match(page(), /Black played 1\.\.\.e6.*It prepares \.\.\.d5\..*And you\?.*1\.\.\.c5/s);
+  assert.match(page(), /Black played 1\.\.\.e6.*It prepares \.\.\.d5\..*A rare choice: 1 of the &#60;20&#62;\..*And you\?.*1\.\.\.c5/s);
 });
 
 test("the answer to a guess isn't given away", () => {

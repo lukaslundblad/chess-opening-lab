@@ -29,6 +29,11 @@ MIN_TOP_GAMES = 10
 RARE = 0.1
 USUAL = 0.4
 SHOWN_DIFFERENCES = 5
+# A move of a Model Game is a rare one when, of at least this many other games in the position,
+# at most this share had it, and at least this share had the same other move.
+MIN_OTHERS = 10
+RARE_CHOICE = 0.12
+MAIN_CHOICE = 0.35
 # How many of the Player's newest Games in a Watch are compared with the top players'.
 OWN_GAMES = 10
 
@@ -116,6 +121,33 @@ def move_tree(
         "own": _own_moves(games, numbers, own, watch),
         "differences": differences(games, watch, own),
     }
+
+
+def rare_choices(tree: Mapping[str, Any]) -> dict[str, dict[int, str]]:
+    """What to say about the moves in the games of a Move Tree that few other top players chose:
+    by the id of the game and the ply."""
+    played: dict[int, Counter[str]] = defaultdict(Counter)
+    for game in tree["games"]:
+        for number, san in zip(game["at"], game["moves"].split(), strict=False):
+            played[number][san] += 1
+    before = {0, *tree["before"]}
+    said: dict[str, dict[int, str]] = defaultdict(dict)
+    for game in tree["games"]:
+        for ply, (number, san) in enumerate(zip(game["at"], game["moves"].split(), strict=False)):
+            others = played[number].total() - 1
+            if number in before or others < MIN_OTHERS:
+                continue
+            same = played[number][san] - 1
+            usual, times = played[number].most_common(1)[0]
+            if usual == san or same > RARE_CHOICE * others or times < MAIN_CHOICE * others:
+                continue
+            had = f"{same} of the" if same else "none of the"
+            label = f"{ply // 2 + 1}{'...' if ply % 2 else '.'}{usual}"
+            said[game["id"]][ply] = (
+                f"A rare choice: {had} {others} other top games here had it. The usual move is"
+                f" {label} ({round(100 * times / others)}%)."
+            )
+    return said
 
 
 def _replay(found: Found) -> _Played:

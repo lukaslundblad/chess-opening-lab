@@ -8,6 +8,7 @@ They take the place of the rules' words where there are any, and are marked as w
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -41,6 +42,9 @@ SHOWN_LINE = 7
 # An Idea is new to the Player when they had it in less than this share of their Games.
 SELDOM = 0.25
 MIN_FAMILY = 5
+# A move is only stopped when it isn't played within this many plies.
+STOPPED_PLIES = 8
+_SQUARE = re.compile(r"[a-h][1-8]")
 NUMBERS = ("no", "a", "two", "three", "four", "five", "six", "seven", "eight")
 
 
@@ -113,6 +117,16 @@ def material(board: chess.Board, line: Sequence[str]) -> tuple[int, str]:
 def _pieces(counts: Mapping[int, int]) -> str:
     parts = [f"{NUMBERS[n]} {PIECE_NAMES[p]}{'s' if n > 1 else ''}" for p, n in counts.items()]
     return " and ".join(filter(None, [", ".join(parts[:-1]), parts[-1]])) if parts else ""
+
+
+def _hangs(board: chess.Board, square: chess.Square, side: chess.Color) -> bool:
+    """Whether a piece can be taken by something smaller, or without anything taking back."""
+    piece = board.piece_type_at(square)
+    attackers = board.attackers(not side, square)
+    if piece is None or not attackers:
+        return False
+    smallest = min(VALUES.get(board.piece_type_at(s) or 0, 100) for s in attackers)
+    return smallest < VALUES[piece] or not board.attackers(side, square)
 
 
 def joined(parts: Sequence[str]) -> str:
@@ -200,10 +214,53 @@ class Commentator:
             for reason in reasons_for(self.boards[ply], self.played[ply], self.played[ply + 1 :])
             if not reason.startswith(("improves the ", "advances the pawn", "moves the king"))
             and (self._is_first(ply) or not reason.startswith("develops the "))
+            and not self._happens_anyway(ply, reason)
         ]
-        # Every move controls something, so that is only said when there is little else.
+        safety = self._safety(ply)
+        if safety:
+            supports = safety.replace("guards ", "supports ")
+            reasons = [safety, *(reason for reason in reasons if reason != supports)]
+        # Every move controls something, so that is only said when there is little else, and not
+        # about a square that is named already.
         reasons.sort(key=lambda reason: reason.startswith("controls "))
+        if len(reasons) > 1 and reasons[-1].startswith("controls "):
+            others = " ".join(reasons[:-1])
+            if all(square in others for square in _SQUARE.findall(reasons[-1])):
+                reasons.pop()
         return f"It {joined(reasons[:3])}." if reasons else ""
+
+    def _safety(self, ply: int) -> str:
+        """That the move saves its piece from being taken, or guards another one."""
+        before, after, move = self.boards[ply], self.boards[ply + 1], self.played[ply]
+        side = before.turn
+        piece = before.piece_type_at(move.from_square)
+        if before.is_capture(move) or before.is_castling(move) or piece in (None, chess.KING):
+            return ""
+        if piece != chess.PAWN and _hangs(before, move.from_square, side):
+            return (
+                ""
+                if _hangs(after, move.to_square, side)
+                else f"takes the {PIECE_NAMES[piece]} out of danger"
+            )
+        for square in after.attacks(move.to_square):
+            other = after.piece_at(square)
+            if (
+                other is not None
+                and other.color == side
+                and other.piece_type != chess.KING
+                and _hangs(before, square, side)
+                and not _hangs(after, square, side)
+            ):
+                name = PIECE_NAMES[other.piece_type]
+                return f"guards the {name} on {chess.square_name(square)}"
+        return ""
+
+    def _happens_anyway(self, ply: int, reason: str) -> bool:
+        """Whether a move that this one "stops" is played soon after it."""
+        if not reason.startswith("stops "):
+            return False
+        soon = {san.rstrip("+#") for san in self.moves[ply + 1 : ply + 1 + STOPPED_PLIES : 2]}
+        return not soon.isdisjoint(re.findall(r"[\w=-]+", reason))
 
     def _line(self, ply: int, uci: Sequence[str]) -> list[str]:
         board = self.boards[ply].copy(stack=False)
