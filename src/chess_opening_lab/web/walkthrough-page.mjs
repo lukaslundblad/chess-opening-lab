@@ -94,10 +94,12 @@ async function loadJson(path) {
 async function compareWithTopPlayers(own, { colour, moves }) {
   const index = await loadJson("top-games.json");
   for (const watch of index?.watches ?? []) {
-    // A Game that didn't start like the opening can't be in it, or only by a rare move order.
+    // The tree is only loaded when the Player's own first moves are the opening's, in any order.
     const { name, tree, start } = watch;
-    const early = moves.slice(0, start?.length);
-    if (watch.colour !== colour || !tree || !start?.every((san) => early.includes(san))) continue;
+    if (watch.colour !== colour || !tree || !start) continue;
+    const mine = (_, ply) => ply % 2 === (colour === "white" ? 0 : 1);
+    const early = moves.slice(0, start.length + 4).filter(mine);
+    if (!start.filter(mine).every((san) => early.includes(san))) continue;
     const data = await loadJson(tree);
     if (view !== own) return;
     const found = data ? topPlayersIn(data, moves) : [];

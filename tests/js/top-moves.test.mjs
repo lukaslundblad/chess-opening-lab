@@ -64,7 +64,26 @@ test("each move of a Game is put next to the moves of top players, for as long a
   assert.deepEqual(topPlayersIn(tree, ["b3", "e5"]), [null]);
   assert.equal(topPlayersText({ games: 5, same: 4, most }, "d5", 3), "This is also the most played move in top games: 80% of the 5 that came here.");
   assert.equal(topPlayersText({ games: 5, same: 1, most }, "c5", 3), "20% of the 5 top games here had this move. 80% had 2...d5.");
+  assert.equal(topPlayersText({ games: 10, same: 4, most }, "c5", 3), "40% of the 10 top games here had this move, and as many had 2...d5.");
   assert.equal(topPlayersText({ games: 4, same: 0, most }, "a6", 3), "None of the 4 top games here had this move. They all had 2...d5.");
+});
+
+test("a move order that no top player used is followed again where it comes together with theirs", () => {
+  const at = [1, 2, 3, 4, 5, 6];
+  const games = [0, 1, 2, 3, 4].map((i) => ({ ...about, id: `${i}`, score: 1, moves: "e4 e6 d4 d5 Nc3 Nf6", at }));
+  const tree = { ...TREE, games };
+  const most = { san: "Nf6", games: 5, points: 5 };
+  // 1.Nc3 e6 2.e4 d5 3.d4 is nobody's way to the position after 3.Nc3.
+  assert.deepEqual(topPlayersIn(tree, ["Nc3", "e6", "e4", "d5", "d4", "Bb4", "a3"]), [null, null, null, null, null, { games: 5, same: 0, most }]);
+  const page = new TopMoves(tree, { moves: ["Nc3", "e6", "e4", "d5", "d4"] });
+  assert.deepEqual(page.path, ["e4", "e6", "d4", "d5", "Nc3"]);
+  assert.equal(page.said, "");
+  page.key("ArrowLeft");
+  assert.deepEqual(page.path, ["e4", "e6", "d4", "d5"]);
+  // It is still lost at the end here.
+  assert.match(new TopMoves(tree, { moves: ["Nc3", "e6"] }).said, /went on with 1\.Nc3\./);
+  // The same moves in an order that can't be played.
+  assert.equal(page.join(["d5", "e4", "Nc3", "e6", "d4"]), false);
 });
 
 test("the address of a position opens it again", () => {

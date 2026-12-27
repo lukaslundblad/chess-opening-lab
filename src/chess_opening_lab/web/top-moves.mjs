@@ -54,28 +54,42 @@ export function ownGameText({ same, next }, colour) {
 // With fewer games of top players than this in a position, a move of the Player's isn't compared.
 const COMPARED_GAMES = 5;
 
-// What top players did in the positions of a Game, for as long as it is in the tree: for each
-// move, how many games were there, how many had the same move, and the most played one.
-// Positions that games also reach without getting into the Watch are left out (null).
+// What top players did in the positions of a Game, until it leaves the tree for good: for each
+// move, how many games were there, how many had the same move, and the most played one. Null
+// where there is too little to say, also in between, when another move order comes back later.
 export function topPlayersIn(tree, moves) {
   const walk = new TopMoves(tree, { moves: [] });
-  const found = [];
-  for (const san of moves) {
+  let together = 0;
+  let on = true;
+  const found = moves.map((san, ply) => {
     const { next, number } = walk;
-    if (!next.length) break;
-    const games = next.reduce((sum, move) => sum + move.games, 0);
-    const compared = games >= COMPARED_GAMES && !tree.before.includes(number);
-    found.push(compared ? { games, same: next.find((move) => move.san === san)?.games ?? 0, most: next[0] } : null);
-    if (!walk.enter(san)) break;
-  }
-  return found;
+    const games = on ? next.reduce((sum, move) => sum + move.games, 0) : 0;
+    if (games) together = ply + 1;
+    on = (on && walk.enter(san)) || walk.join(moves.slice(0, ply + 1));
+    if (games < COMPARED_GAMES || tree.before.includes(number)) return null;
+    return { games, same: next.find((move) => move.san === san)?.games ?? 0, most: next[0] };
+  });
+  return found.slice(0, together);
 }
 
 // "None of the 120 top games here had this move. 55% had 5.Nf3." for one move of a Game.
 export function topPlayersText({ games, same, most }, san, ply) {
   if (san === most.san) return `This is also the most played move in top games: ${percent(same / games)} of the ${games} that came here.`;
+  if (same === most.games) return `${percent(same / games)} of the ${games} top games here had this move, and as many had ${moveLabel(most.san, ply)}.`;
   const had = same ? `${percent(same / games)} of the ${games} top games here had this move` : `None of the ${games} top games here had this move`;
   return `${had}. ${most.games === games ? "They all" : percent(most.games / games)} had ${moveLabel(most.san, ply)}.`;
+}
+
+// The same for every order of the same moves, which nearly always lead to the same position.
+const orderless = (moves) =>
+  [0, 1].map((side) => moves.filter((_, ply) => ply % 2 === side).map((san) => san.replace(/[+#]$/, "")).sort().join(" ")).join("/");
+
+function boardAfter(moves) {
+  try {
+    return positionAfter(moves).fen().split(" ")[0];
+  } catch {
+    return null; // an address can hold moves that can't be played
+  }
 }
 
 export class TopMoves {
@@ -88,10 +102,14 @@ export class TopMoves {
     // The places where the games are now: [game, how many moves it has played].
     this.places = this.games.map((game) => [game, 0]);
     this.trail = [this.places];
-    for (const san of moves ?? tree.start) {
-      if (this.enter(san)) continue;
-      this.said = `The game went on with ${moveLabel(san, this.path.length)}. No top player was in that position in the last year.`;
-      break;
+    const all = moves ?? tree.start;
+    let left = null; // the move that no top player followed
+    all.forEach((san, ply) => {
+      const on = (left === null && this.enter(san)) || this.join(all.slice(0, ply + 1));
+      left = on ? null : left ?? ply;
+    });
+    if (left !== null) {
+      this.said = `The game went on with ${moveLabel(all[left], left)}. No top player was in that position in the last year.`;
     }
     this.later = []; // the moves that were taken back
   }
@@ -126,7 +144,7 @@ export class TopMoves {
 
   enter(san) {
     const on = this.places.filter(([game, at]) => game.moves[at] === san);
-    if (!on.length) return false;
+    if (!on.length) return this.join([...this.path, san]);
     const [game, at] = on[0];
     const number = game.at[at + 1];
     // Games that came to this position with another move order are here too.
@@ -140,6 +158,18 @@ export class TopMoves {
     this.places = places;
     this.trail.push(places);
     return true;
+  }
+
+  // Goes to the position after these moves when games came to it with another move order. The
+  // path is then the one of such a game, so that taking a move back stays with the games.
+  join(moves) {
+    this.orders ??= new Map(
+      this.games.flatMap((game) => game.at.flatMap((number, at) => (number ? [[orderless(game.moves.slice(0, at)), game.moves.slice(0, at)]] : []))),
+    );
+    const other = this.orders.get(orderless(moves));
+    if (!other || boardAfter(other) !== boardAfter(moves)) return false;
+    Object.assign(this, { path: [], places: this.trail[0], trail: [this.trail[0]] });
+    return other.every((san) => this.enter(san));
   }
 
   go(san) {
