@@ -219,7 +219,7 @@ The website's own files in `src/chess_opening_lab/web/`:
 | Top players' games | `top-games.mjs` (the page), `model-game.mjs` (going through one, also in Today), `showing.mjs` (letting one play by itself), `model-pgn.mjs` (saving one as a file), `top-moves.mjs` (exploring a Move Tree), `sparring.mjs` (Sparring), `watches.mjs` (the rules of the Watches, and the game for Today); the chart and the list of moves come from `walkthrough-view.mjs` |
 | Practise | `practise.mjs` (the page), `today.mjs` (what Today picks), `clock-exercise.mjs` (Beat the clock) with `lost-win.mjs` (its rules, and Stockfish as the opponent), `puzzle-exercise.mjs` (Puzzles), `quick-round.mjs` (Quick moves), `speed-round.mjs` (the Speed Round), `listening.mjs` (Listen to a line), `line-check.mjs` (comparing Games with the lines) and `line-pages.mjs` (its two lists), `html.mjs` (small pieces of HTML), and the files it shares with My openings: `line-practice.mjs`, `move-judge.mjs` (whether another move is good too), `lessons.mjs`, `practice-log.mjs`, `main-moves.mjs`, `board-input.mjs`, `openings-frequent.mjs`, `openings-model.mjs`, `engine.mjs`, `board.mjs` and `chess.mjs` |
 | The Demo | `demo.js` (first on every page: sets the date and catches the requests to the Worker), `demo-api.mjs` (answers them in the browser, with the storage from `worker.mjs`) |
-| Behind the pages | `worker.mjs`: asks for the Site Password, serves the site, runs the Fetch button and stores the Saved Openings, the Practice Log, the Main Moves and the Watches |
+| Behind the pages | `worker.mjs`: asks for the Site Password, serves the site, tells the browser what may run on it, runs the Fetch button and stores the Saved Openings, the Practice Log, the Main Moves and the Watches |
 
 Before changing something, know what else it reaches:
 
@@ -230,6 +230,7 @@ Before changing something, know what else it reaches:
 - **How Practice reads its lines** (`openings.mjs`): the Strengths page writes `practice.json` in the shape of Saved Openings, and each study page a `line-<id>.json`, so change them together. `lessons.json` is read by `lessons.mjs`, which finds a line's Lesson by its colour and moves.
 - **What a Watch is** (`watches.py`): the page has the same rules for which ones there are and what they are called in `watches.mjs`, so change both.
 - **How Games are fetched** (`sync_games` in `sync.py`): only `cli.py` calls it, so a change stays between chess.com and `games/`.
+- **What a page may load** (`CONTENT_POLICY` in `worker.mjs`): the browser refuses inline scripts, inline event handlers and files from hosts that aren't in it. The Demo doesn't have this, so try a change like that on a [local copy](load-test.md#running-it-again) too (see [ADR 0020](adr/0020-browser-runs-only-the-sites-own-files.md)).
 
 To dig further, ask Claude with the [Graphify](https://app.graphify.com) connector turned on, for example "what would break if I change `rank_problem_lines`?". Graphify keeps a graph of which code uses which, built from `main`, and this map was drawn with it. It is optional, and its free plan is enough. The graph can be a little behind `main`, and it can't see links that aren't in the code itself, such as the ranking rules that `app.js` repeats.
 
@@ -244,6 +245,8 @@ node --test "tests/js/*.test.*"   # the website's script and Worker
 ```
 
 CI runs all five and the [Browser Tests](#browser-tests) on every pull request. The Python tests also need Node, because they check that the website's script ranks Games exactly like the report.
+
+Every Monday, and when a library changes, the `Known problems` workflow asks [OSV](https://osv.dev/) whether a library has a Known Problem. It covers the Python libraries in `uv.lock`, what the Browser Tests install, and the copies of Stockfish.js and chess.js in `web/`, whose versions are in `.github/scripts/known_problems.py`: change them there together with the files. When it fails, GitHub emails the person who last changed its schedule. The fix is to update the library, with `uv lock --upgrade-package <name>` for a Python one. The [security review](security-review.md) says what else protects the website.
 
 The [load test](load-test.md) in `tests/load/` is run by hand, against a copy of the website on your own computer. CI only checks that it works. After a change to the Worker or to what the pages load, it shows whether the website still holds up. If you run it again, update its results.
 

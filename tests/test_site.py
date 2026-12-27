@@ -131,6 +131,18 @@ def test_write_site_writes_the_overview_its_data_and_a_page_per_line(tmp_path: P
     assert (engine / "stockfish-19-lite-single.js").exists()
     assert "GNU GENERAL PUBLIC LICENSE" in (engine / "Copying.txt").read_text()
     assert "Redistribution and use" in (out / "chess.mjs").read_text()
+    # The Worker tells the browser to run nothing but the website's own files (see docs/adr/0020).
+    for page in out.glob("*.html"):
+        text = page.read_text()
+        assert not re.search(r"<script(?![^>]*\ssrc=\"[\w.-]+\")", text), page.name
+        assert not re.search(r"<[^>]+\son\w+=", text), page.name
+        assert "javascript:" not in text, page.name
+
+
+def test_the_pages_own_scripts_write_no_event_handlers_into_the_page() -> None:
+    web = Path(__file__).parent.parent / "src" / "chess_opening_lab" / "web"
+    for script in (*web.glob("*.mjs"), *web.glob("*.js")):
+        assert not re.search(r"<[a-z][^>]*\son[a-z]+=", script.read_text()), script.name
 
 
 def test_the_my_openings_page_is_linked_and_loads_its_script() -> None:

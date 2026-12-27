@@ -226,6 +226,23 @@ def test_only_finished_games_of_strong_people_are_read() -> None:
     assert list(read_games(PGN.format(rating=2700).splitlines(keepends=True), 2620)) == []
 
 
+@pytest.mark.parametrize(
+    "address",
+    [
+        "javascript:alert(1)//lichess.org/AbCd1234",
+        "https://lichess.org.example.com/AbCd1234",
+        "https://lichess.org/broadcast/a/b/AbCd1234?x=<b>",
+        "https://lichess.org/broadcast/a/b/..",
+        "",
+    ],
+)
+def test_a_game_with_an_address_outside_lichess_is_left_out(address: str) -> None:
+    text = PGN.format(rating=2700).replace(
+        "https://lichess.org/broadcast/some-open/round-1/abcd1234/AbCd1234", address
+    )
+    assert list(read_games(text.splitlines(keepends=True), 2300)) == []
+
+
 def test_names_are_turned_around() -> None:
     assert full_name("Carlsen, Magnus") == "Magnus Carlsen"
     assert full_name("Praggnanandhaa R") == "Praggnanandhaa R"

@@ -763,6 +763,8 @@ async function start() {
   period.addEventListener("change", update);
   day.addEventListener("change", update);
   opening.addEventListener("input", update);
+  // The list already follows what is typed, so Enter has nothing to send.
+  opening.form.addEventListener("submit", (event) => event.preventDefault());
   const box = document.getElementById("fetch");
   box.querySelector("button").addEventListener("click", () => fetchNewGames(data, state, box));
   renderPage(data, state);

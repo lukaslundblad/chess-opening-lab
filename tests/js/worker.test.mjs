@@ -453,3 +453,62 @@ test("the nightly job gets in with the hash", async () => {
   assert.equal((await withHeader("/games.json", { authorization: `Bearer ${HASH}` })).status, 200);
   assert.equal((await withHeader("/games.json", { authorization: `Bearer ${"0".repeat(64)}` })).status, 401);
 });
+
+test("a login form that is too long is refused without reading all of it", async () => {
+  let sent = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      sent += 1;
+      if (sent > 1000) controller.close();
+      else controller.enqueue(new Uint8Array(1024).fill(97));
+    },
+  });
+  const request = new Request("https://site.example/", { method: "POST", body, duplex: "half" });
+  assert.equal((await worker.fetch(request, LOCKED)).status, 401);
+  assert.ok(sent < 20, `${sent} KB were read`);
+});
+
+// ---------------------------------------------------------------------------------------
+// Protection in the browser
+
+test("every answer carries the safety headers, whoever asks and whatever for", async () => {
+  const login = await typed("abcde-fghij");
+  const cookie = cookieOf(login);
+  const answers = {
+    "login page": await worker.fetch(get("/"), LOCKED),
+    "login": login,
+    "refusal": await worker.fetch(get("/api/openings"), LOCKED),
+    "file": await withHeader("/games.json", { cookie }),
+    "open website": await worker.fetch(get("/api/fetch-status"), { ...ENV, GITHUB_TOKEN: "" }),
+  };
+  for (const [name, { headers }] of Object.entries(answers)) {
+    const policy = headers.get("content-security-policy");
+    assert.match(policy, /default-src 'self'/, name);
+    assert.match(policy, /frame-ancestors 'none'/, name);
+    assert.doesNotMatch(/script-src[^;]*/.exec(policy)[0], /unsafe-inline|'unsafe-eval'|https?:|\*/, name);
+    assert.equal(headers.get("x-content-type-options"), "nosniff", name);
+  }
+});
+
+test("a file keeps its own status and headers", async () => {
+  const file = new Response(null, { status: 304, headers: { etag: '"a"' } });
+  const response = await worker.fetch(get("/games.json"), { ...ENV, ASSETS: { fetch: async () => file } });
+  assert.equal(response.status, 304);
+  assert.equal(response.headers.get("etag"), '"a"');
+});
+
+test("another website can't change anything through a browser that is logged in", async () => {
+  const env = { ...openingsEnv(), PASSWORD_HASH: HASH };
+  const cookie = cookieOf(await typed("abcde-fghij"));
+  const save = (origin) =>
+    worker.fetch(
+      new Request("https://site.example/api/openings/caro", {
+        method: "PUT", body: JSON.stringify(OPENING), headers: { cookie, ...(origin && { origin }) },
+      }),
+      env,
+    );
+  for (const origin of ["https://other.example", "https://site.example.other.example", "http://site.example", "null"]) {
+    assert.equal((await save(origin)).status, 403, origin);
+  }
+  assert.equal((await save("https://site.example")).status, 200);
+});

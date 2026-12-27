@@ -468,7 +468,7 @@ def web_file(name: str) -> str:
     return (resources.files("chess_opening_lab") / "web" / name).read_text(encoding="utf-8")
 
 
-OVERVIEW_BODY = """<form class="filters" onsubmit="return false">
+OVERVIEW_BODY = """<form class="filters">
 <label>Period <select id="period" aria-label="Period"></select></label>
 <label hidden>Date <input type="date" id="day"></label>
 <label>Opening <input type="search" id="opening" list="openings"

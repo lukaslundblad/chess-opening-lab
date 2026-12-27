@@ -34,6 +34,9 @@ _TAG = re.compile(r'\[(\w+) "(.*)"\]\s*$')
 _COMMENT = re.compile(r"\{[^}]*\}")
 _CLOCK = re.compile(r"\[%clk (\d+):(\d+):(\d+)\]")
 _RESULTS = ("1-0", "0-1", "1/2-1/2")
+# The website links to the address and names a file after the id at its end, and the file comes
+# from outside, so nothing else is let in.
+_GAME_URL = re.compile(r"https://lichess\.org/[\w./-]*/([A-Za-z0-9]{8})/?")
 
 
 @dataclass(frozen=True)
@@ -100,6 +103,9 @@ def _game(tags: dict[str, str], text: str, min_rating: int) -> MasterGame | None
     if "FEN" in tags or not (tags.get("WhiteFideId") and tags.get("BlackFideId")):
         return None
     url = tags.get("GameURL") or tags.get("Site", "")
+    address = _GAME_URL.fullmatch(url)
+    if address is None:
+        return None
     words = _COMMENT.sub(" ", text).split()
     moves = tuple(
         word.rstrip("?!")
@@ -108,7 +114,7 @@ def _game(tags: dict[str, str], text: str, min_rating: int) -> MasterGame | None
     )
     clocks = tuple(int(h) * 3600 + int(m) * 60 + int(s) for h, m, s in _CLOCK.findall(text))
     return MasterGame(
-        id=url.rstrip("/").rpartition("/")[2],
+        id=address[1],
         url=url,
         event=tags.get("BroadcastName") or tags.get("Event", ""),
         date=(tags.get("UTCDate") or tags.get("Date", "")).replace(".", "-"),

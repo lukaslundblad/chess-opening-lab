@@ -449,9 +449,26 @@ const loginPage = (message = "") =>
     { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 
+// The login form is the only thing read from someone who isn't logged in, so it has to be short.
+const MAX_LOGIN_BYTES = 4096;
+
+// The text of a request, or null when it is longer than `max` bytes. It stops reading there.
+async function shortText(request, max) {
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > max) return null;
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 // The form is sent to the address that was asked for, which then opens.
 async function logIn(request, env, url) {
-  const password = (await request.formData().catch(() => null))?.get("password");
+  const form = await shortText(request, MAX_LOGIN_BYTES).catch(() => null);
+  const password = new URLSearchParams(form ?? "").get("password");
   if (!isText(password, 200) || !(await same(env, await hashOf(password), env.PASSWORD_HASH))) {
     return loginPage("That isn't the password. Try again.");
   }
@@ -461,15 +478,61 @@ async function logIn(request, env, url) {
   return new Response(null, { status: 303, headers: { location: `${url.origin}${url.pathname}${url.search}`, "set-cookie": cookie } });
 }
 
+// ---------------------------------------------------------------------------------------
+// What every answer tells the browser (see docs/adr/0020)
+
+// Only the website's own files may run, so text that ended up in a page as code would do
+// nothing. The pages have styles of their own, and Stockfish is WebAssembly.
+const CONTENT_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const SAFETY_HEADERS = {
+  "content-security-policy": CONTENT_POLICY,
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+  "permissions-policy": "camera=(), geolocation=(), microphone=()",
+  "referrer-policy": "same-origin",
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+};
+
+function withSafetyHeaders(response) {
+  const safe = new Response(response.body, response); // the answer for a file can't be changed
+  for (const [name, value] of Object.entries(SAFETY_HEADERS)) safe.headers.set(name, value);
+  return safe;
+}
+
+// Whether a page of another website sent this. Browsers always say where a change comes from,
+// and the nightly job sends nothing.
+function isFromElsewhere(request, url) {
+  const origin = request.headers.get("origin");
+  return !["GET", "HEAD"].includes(request.method) && origin !== null && origin !== url.origin;
+}
+
+async function respond(request, env) {
+  const url = new URL(request.url);
+  const isApi = url.pathname.startsWith("/api/");
+  if (!env.PASSWORD_HASH || (await isLoggedIn(request, env))) {
+    if (isApi && isFromElsewhere(request, url)) return json({ message: "Not allowed from another website." }, 403);
+    return answer(request, env);
+  }
+  if (isApi) {
+    return json({ state: "logged-out", message: "You are logged out. Reload the page to log in." }, 401);
+  }
+  return request.method === "POST" ? logIn(request, env, url) : loginPage();
+}
+
 export default {
-  async fetch(request, env) {
-    if (!env.PASSWORD_HASH || (await isLoggedIn(request, env))) return answer(request, env);
-    const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/")) {
-      return json({ state: "logged-out", message: "You are logged out. Reload the page to log in." }, 401);
-    }
-    return request.method === "POST" ? logIn(request, env, url) : loginPage();
-  },
+  fetch: async (request, env) => withSafetyHeaders(await respond(request, env)),
 };
 
 async function answer(request, env) {
