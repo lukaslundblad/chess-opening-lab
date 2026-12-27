@@ -12,6 +12,7 @@ import { chartPart, movesPart } from "./walkthrough-view.mjs";
 
 // How many moves the Player guesses when they play along.
 const PLAY_ALONG = 15;
+const SHOWN_GUESSES = 5;
 // How much of the game can become a line in My openings.
 const OPENING_MOVES = 10;
 
@@ -24,6 +25,15 @@ const recallKey = ({ id }, ply) => `guess:${id}-${ply}`;
 export function readRecallKey(key) {
   const [, id, ply] = /^guess:([^-]+)-(\d+)$/.exec(key) ?? [];
   return id ? { id, ply: Number(ply) } : null;
+}
+
+// How many of the moves they had to guess the Player has found in all games, with the times
+// that a Recall asked for one again. Nothing before there were a few.
+export function guessedText(entries) {
+  const guessed = Object.entries(entries).filter(([key]) => readRecallKey(key)).map(([, entry]) => entry);
+  const right = guessed.reduce((sum, entry) => sum + entry.right, 0);
+  const all = guessed.reduce((sum, entry) => sum + entry.right + entry.wrong, 0);
+  return all < SHOWN_GUESSES ? "" : `You have found ${right} of the ${all} moves you had to guess in all these games (${Math.round((100 * right) / all)}%).`;
 }
 
 // How much of the game is shown after the move that was recalled.

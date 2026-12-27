@@ -3,7 +3,7 @@
 // of a Watch and "#spar/…" Sparring in it.
 import { BoardInput } from "./board-input.mjs";
 import { colourName, escapeHtml, firstMoves, markedMoves, plural } from "./html.mjs";
-import { day, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
+import { day, guessedText, keyOf, ModelGame, RESULTS } from "./model-game.mjs";
 import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
 import { readSparringAddress, Sparring, sparringAddress } from "./sparring.mjs";
@@ -56,7 +56,8 @@ function gamesHtml() {
   const list = waiting.length
     ? `<ul class="model-games">${waiting.map(gameHtml).join("")}</ul>`
     : "<p>You have been through all of them. The next update fetches new ones.</p>";
-  return `<h2 id="waiting">Waiting for you</h2>${list}
+  const guessed = guessedText(log.entries);
+  return `<h2 id="waiting">Waiting for you</h2>${list}${guessed ? `<p class="count">${guessed}</p>` : ""}
     ${seen.length ? `${folded("seen")}<summary>${plural(seen.length, "game")} you have been through</summary><ul class="model-games">${seen.map(gameHtml).join("")}</ul></details>` : ""}`;
 }
 

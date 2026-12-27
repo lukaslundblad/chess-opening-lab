@@ -1,7 +1,7 @@
 // Tests for going through a Model Game.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { keyOf, ModelGame, readRecallKey, recallPuzzle } from "../../src/chess_opening_lab/web/model-game.mjs";
+import { guessedText, keyOf, ModelGame, readRecallKey, recallPuzzle } from "../../src/chess_opening_lab/web/model-game.mjs";
 
 const MOVES = ["e4", "e6", "d4", "d5", "exd5", "exd5", "Nf3", "Nc6"];
 const GAME = {
@@ -175,4 +175,15 @@ test("the moves that were guessed are kept, and can be asked again on another da
   assert.match(puzzle.fen, / b KQkq /);
   assert.deepEqual([puzzle.answers, puzzle.line], [["exd5", "Qxd5"], ["exd5", "Nf3", "Nc6"]]);
   assert.equal(recallPuzzle(GAME, 6), null);
+});
+
+test("the page says how many moves were found in all games, once there were a few", () => {
+  const entries = {
+    "guess:abcdefgh-20": { right: 1, wrong: 0 },
+    "guess:abcdefgh-31": { right: 2, wrong: 1 },
+    "model:abcdefgh": { right: 9, wrong: 0 },
+  };
+  assert.equal(guessedText(entries), "");
+  entries["guess:ijklmnop-12"] = { right: 0, wrong: 2 };
+  assert.equal(guessedText(entries), "You have found 3 of the 6 moves you had to guess in all these games (50%).");
 });
