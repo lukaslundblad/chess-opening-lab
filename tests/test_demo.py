@@ -8,7 +8,15 @@ import chess
 import pytest
 
 from chess_opening_lab.analysis_store import AnalysisStore
-from chess_opening_lab.demo import DEMO_FILES, SAVED, StoredMasters, as_demo, build_demo, demo_start
+from chess_opening_lab.demo import (
+    DEMO_FILES,
+    SAVED,
+    StoredMasters,
+    as_demo,
+    build_demo,
+    demo_start,
+    link_games,
+)
 from chess_opening_lab.demo_games import DEMO_NOW, DEMO_PLAYER, OPPONENTS, make_games
 from chess_opening_lab.report import Report
 from chess_opening_lab.site import render_overview
@@ -58,6 +66,14 @@ def test_a_demo_page_loads_demo_js_first_and_says_what_it_is() -> None:
 def test_a_changed_page_template_is_noticed() -> None:
     with pytest.raises(ValueError, match="head"):
         as_demo('<meta name="robots" content="noindex">\n<body>', "")
+
+
+def test_a_link_to_a_made_up_game_opens_its_walkthrough() -> None:
+    page = '<a href="demo-8">one Game</a> <a href="week.html">Week</a>'
+    linked = link_games(page, {"demo-8": "walkthrough.html#demo-8/17"})
+    assert (
+        linked == '<a href="walkthrough.html#demo-8/17">one Game</a> <a href="week.html">Week</a>'
+    )
 
 
 def test_build_demo_writes_the_whole_site(tmp_path: Path) -> None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
@@ -145,8 +146,10 @@ def build_demo(
     files = {"demo-start.json": start} | {f"demo-games-{m}.json": g for m, g in months.items()}
     for name, content in files.items():
         (out / name).write_text(json.dumps(content, separators=(",", ":")), encoding="utf-8")
+    walkthroughs = {game.url: walkthrough_address(game) for game in games.all_games()}
     for page in out.glob("*.html"):
-        page.write_text(as_demo(page.read_text(encoding="utf-8"), repository), encoding="utf-8")
+        text = link_games(page.read_text(encoding="utf-8"), walkthroughs)
+        page.write_text(as_demo(text, repository), encoding="utf-8")
     return report
 
 
@@ -166,6 +169,17 @@ def as_chesscom(game: Game) -> dict[str, Any]:
         "white": white,
         "black": black,
     }
+
+
+def walkthrough_address(game: Game) -> str:
+    """Where walkthrough-page.mjs goes through a made-up Game."""
+    return f"walkthrough.html#{game.url}/{game.end_time}"
+
+
+def link_games(page: str, walkthroughs: dict[str, str]) -> str:
+    """The page with its links to made-up Games, which chess.com doesn't have, going to their
+    Walkthrough instead."""
+    return re.sub(r'href="([^"]+)"', lambda m: f'href="{walkthroughs.get(m[1], m[1])}"', page)
 
 
 def as_demo(page: str, repository: str) -> str:

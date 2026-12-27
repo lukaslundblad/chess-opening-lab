@@ -224,6 +224,20 @@ uv run mypy              # type check (strict)
 node --test "tests/js/*.test.*"   # the website's script and Worker
 ```
 
-CI runs all five on every pull request. The Python tests also need Node, because they check that the website's script ranks Games exactly like the report.
+CI runs all five and the [Browser Tests](#browser-tests) on every pull request. The Python tests also need Node, because they check that the website's script ranks Games exactly like the report.
 
 The [load test](load-test.md) in `tests/load/` is run by hand, against a copy of the website on your own computer. CI only checks that it works. After a change to the Worker or to what the pages load, it shows whether the website still holds up. If you run it again, update its results.
+
+### Browser tests
+
+The Browser Tests in `tests/browser/` open the [Demo](#the-demo) in Chromium with [Playwright](https://playwright.dev/), once at computer size and once as a phone, and use it like a visitor: they open every page, filter the report, write down an opening, practise it, choose a Main Move and walk through a Game with Stockfish. A test also fails when a script stops with an error, a file is missing, a page is wider than the screen, or the Demo asks another website for anything but its font.
+
+```sh
+uv run chess-opening-lab demo              # build the Demo into demo-site/, about a minute
+cd tests/browser
+npm ci                                     # once
+npx playwright install chromium            # once
+npx playwright test                        # all of them, or add --project phone
+```
+
+Build the Demo again after changing anything in `src/`, because the tests use what is in `demo-site/`. When one fails in CI, the run's page on GitHub has a `browser-tests` file at the bottom, with a picture of the page at that moment. They cover the Demo, so not the Worker's own parts: the Site Password and the Fetch button. Chromium also isn't Safari, so a fault that only an iPhone has can still get through.

@@ -33,7 +33,7 @@ uv run chess-opening-lab --player yourname report                 # write the re
 
 The report is then in `data/REPORT.md`. To open the website, run `npx wrangler@latest dev` in the `data` folder (needs [Node.js](https://nodejs.org/)). To see the demo on your own computer instead, run `uv run chess-opening-lab demo` and then `python3 -m http.server -d demo-site`.
 
-Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run mypy` and `node --test "tests/js/*.test.*"`. CI runs them on every pull request.
+Checks: `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run mypy`, `node --test "tests/js/*.test.*"` and the [browser tests](docs/how-it-works.md#browser-tests), which click through the demo at computer and phone size. CI runs them on every pull request.
 
 ## More
 

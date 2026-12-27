@@ -22,3 +22,30 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest
       - run: node --test "tests/js/*.test.*"
+
+  # Clicks through the Demo in a real browser, at computer and phone size. In the private
+  # repository it only runs before a merge, because the free Actions minutes are limited there.
+  browser:
+    if: ${{ github.event_name == 'pull_request' || !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get install -y stockfish && echo /usr/games >> "$GITHUB_PATH"
+      - run: uv sync --locked --no-dev
+      - run: uv run --no-dev chess-opening-lab demo
+      - run: npm ci
+        working-directory: tests/browser
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: tests/browser
+      - run: npx playwright test
+        working-directory: tests/browser
+      # What the browser showed when a test failed.
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests
+          path: tests/browser/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore

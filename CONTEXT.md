@@ -289,6 +289,10 @@ _Avoid_: Login, account, token (that is what reaches GitHub or Lichess)
 Many simulated visitors using a copy of the website at once, on one computer, to see whether anything fails or gets lost. The live website only gets a small check of 100 requests.
 _Avoid_: Stress test, benchmark
 
+**Browser Test**:
+An automatic visit to the Demo in a real browser, at computer or phone size, that clicks through a page and checks what it shows. They run before every merge.
+_Avoid_: End-to-end test, robot
+
 ### Endgames
 
 **Endgame**:

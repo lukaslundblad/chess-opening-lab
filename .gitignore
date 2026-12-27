@@ -6,3 +6,6 @@ __pycache__/
 /data/
 /data-branch/
 /demo-site/
+/tests/browser/node_modules/
+/tests/browser/playwright-report/
+/tests/browser/test-results/
