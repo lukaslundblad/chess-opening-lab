@@ -70,6 +70,23 @@ def test_the_clock_is_compared_with_the_opponents_in_the_most_played_time_contro
     assert "After move 24 you have 12 seconds and your opponents 36." in page
 
 
+def test_the_goal_is_counted_in_the_newest_games() -> None:
+    slow = [clocked(i, own=2, outcome="loss") for i in range(MIN_GAMES)]
+    later = NOW.timestamp() - DAY
+    fast = [clocked(100 + i, own=0.5, end_time=int(later + i)) for i in range(4)]
+    use = use_of([*slow, *fast])
+    assert use.reached == (10, 4)
+    assert use.scores is None  # four Games with enough time say too little
+    page = render_clock_use(use)
+    assert "You reached it in 4 of your 10 newest Games that got so far." in page
+    assert "you scored" not in page
+    assert "You don't lose on time" in page
+    more = [clocked(200 + i, own=0.5, outcome="win") for i in range(20)]
+    use = use_of([*slow, *more])
+    assert use.scores == (1, 0)
+    assert "you had that much, you scored 100%, and 0% in the others." in render_clock_use(use)
+
+
 def test_someone_who_keeps_up_gets_no_goal_and_sees_a_trend() -> None:
     before = [clocked(i, own=2, theirs=2) for i in range(MIN_GAMES)]
     now = NOW.timestamp() - DAY

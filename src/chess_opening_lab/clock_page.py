@@ -54,6 +54,10 @@ def _headline(use: ClockUse) -> str:
     if not use.losses:
         title = "You haven't lost a game"
         text = f"From your {use.games} Games of {name} in the last year."
+    elif not use.on_time:
+        title = "You don't lose on time"
+        text = f"You lost {use.losses} of your {use.games} Games of {name} in the last year."
+        return f"<h2>{title}</h2>\n<p>{text}</p>"
     else:
         share = use.on_time / use.losses
         title = f"{share:.0%} of your losses are on time"
@@ -106,7 +110,7 @@ def _chart(use: ClockUse) -> str:
     lines = ""
     ends = {"own": y(use.own[-1]), "theirs": y(use.theirs[-1])}
     # Two names that would lie on each other are moved apart.
-    middle, gap = sum(ends.values()) / 2, 9
+    middle, gap = sum(ends.values()) / 2, 11
     if abs(ends["own"] - ends["theirs"]) < 2 * gap:
         above = ends["own"] <= ends["theirs"]
         ends = {
@@ -153,6 +157,13 @@ def _goal(use: ClockUse) -> str:
     behind = theirs - own > BEHIND * use.base
     if behind:
         text += f" A goal for your next Games: at least {_s(theirs)} left after move {CHECKPOINT}."
+        if use.scores and use.scores[0] > use.scores[1]:
+            text += (
+                f" In the Games where you had that much, you scored {use.scores[0]:.0%}, and "
+                f"{use.scores[1]:.0%} in the others."
+            )
+        newest, reached = use.reached
+        text += f" You reached it in {reached} of your {newest} newest Games that got so far."
     else:
         text += " You keep up with them, so there is no need to play faster in the opening."
     if use.trend:

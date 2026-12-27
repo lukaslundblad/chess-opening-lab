@@ -150,7 +150,7 @@ def _style_changes(now: Style | None, before: Style | None) -> list[Change]:
                 before=usual,
                 text=f"After 20 moves you had used {used:.0%} of your time, and your opponents "
                 f"{now.clock_used.opponents:.0%}. In the year before you used {usual:.0%}.",
-                practise=("practise.html#speed", "Speed round"),
+                practise=("practise.html#quick", "Quick moves"),
                 better=usual - used >= CLOCK_CHANGE,
                 worse=used - usual >= CLOCK_CHANGE,
             )

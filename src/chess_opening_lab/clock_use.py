@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 import chess
 
@@ -39,6 +40,9 @@ KNOWN_TIMES = 5
 KNOWN_PLIES = 24
 SLOW = 1.5 / 60
 SHOWN_POSITIONS = 5
+# In how many of the newest Games the goal is counted.
+NEWEST = 10
+_POINTS = {"win": 1.0, "draw": 0.5, "loss": 0.0}
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,11 @@ class ClockUse:
     slow: tuple[SlowPosition, ...]
     # The Player's time left at the checkpoint in the last 30 days and before, when both are known.
     trend: tuple[float, float] | None
+    # Of the newest Games that got to the checkpoint, how many there are and in how many the Player
+    # had at least the opponents' average time left. Then the Player's score in all Games with that
+    # much time and in the ones with less, when there are enough of both.
+    reached: tuple[int, int] = (0, 0)
+    scores: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +129,7 @@ def find_clock_use(
         thinks=_thinks(clocked, analyses, base),
         slow=_slow(clocked, base),
         trend=_trend(clocked, now),
+        **_goal(clocked, theirs),
     )
 
 
@@ -205,6 +215,24 @@ def _slow(games: Sequence[_Clocked], base: int) -> tuple[SlowPosition, ...]:
         found.append(SlowPosition(way, key[0], len(times), average, move_san, count))
     found.sort(key=lambda position: (-position.seconds * position.times, position.line))
     return tuple(found[:SHOWN_POSITIONS])
+
+
+def _goal(games: Sequence[_Clocked], theirs: Sequence[float]) -> dict[str, Any]:
+    if len(theirs) < CHECKPOINT:
+        return {}
+    there = []
+    for read in sorted(games, key=lambda read: -read.game.end_time):
+        ply = 2 * (CHECKPOINT - 1) + read.own
+        if len(read.left) > ply:
+            there.append((read.left[ply] >= theirs[CHECKPOINT - 1], _POINTS[read.game.outcome]))
+    newest = [reached for reached, _ in there[:NEWEST]]
+    with_time, without = (
+        [points for reached, points in there if reached is wanted] for wanted in (True, False)
+    )
+    scores = None
+    if min(len(with_time), len(without)) >= MIN_LEFT:
+        scores = sum(with_time) / len(with_time), sum(without) / len(without)
+    return {"reached": (len(newest), sum(newest)), "scores": scores}
 
 
 def _trend(games: Sequence[_Clocked], now: datetime) -> tuple[float, float] | None:
