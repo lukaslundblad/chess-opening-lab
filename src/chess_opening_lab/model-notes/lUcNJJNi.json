@@ -1,0 +1,55 @@
+{
+  "intro": [
+    "An Exchange French with Black, with 15 minutes for each player. Black takes the simplest setup: ...Nf6, ...Bd6, castling and ...Bg4.",
+    "Nothing seems to happen for 25 moves. The game shows how to win a quiet position: good squares first, then one check at the right moment."
+  ],
+  "moves": {
+    "7": "The natural square. Black does the same as White for now, and that is fine.",
+    "9": "The bishop looks at h2.",
+    "11": "The king is safe before anything opens. The e-file is empty, so a king in the middle would be in danger.",
+    "12": "White pins the knight.",
+    "13": "And Black does the same. The position is still a mirror.",
+    "15": "The first difference. Black attacks d4, and gets active pieces for a pawn on d5 that stands alone.",
+    "17": "The bishop looks at f2 now.",
+    "19": "The knight comes out and heads for e5.",
+    "20": "The queen comes to the fourth rank, where it can go to h4 or f4.",
+    "21": "Black gives the bishop and gets rid of the knight that guards the kingside. 11...d4 was a good choice too.",
+    "23": "Black asks the bishop where it is going.",
+    "25": "The rook takes the open e-file.",
+    "27": "The queen guards f6 and connects the rooks.",
+    "29": "The bishop goes back before b4 comes, and stays on the diagonal to f2.",
+    "31": "The knight goes to the middle and wants to trade White's good pieces.",
+    "33": "The queen takes back and stands in the middle of the board.",
+    "35": "No trade of queens, no hurry. Black has eleven minutes, White has seven.",
+    "39": "The rooks go off, and the position is even. Black's queen and knight work well together, though.",
+    "45": "The knight takes the best square on the board and attacks the bishop on g3.",
+    "48": "White loses the way here. 25.Qe2 kept everything guarded.",
+    "49": "The queen looks at f2, where the bishop on b6 looks too.",
+    "51": "The queen can go to c1 or d2 from here.",
+    "52": "White takes the knight. Now see what Black does before taking back.",
+    "53": "A check first. The king has to go to e2, because 28.Qd1 loses the queen.",
+    "55": "Now Black takes back and attacks the queen. White's king is worse than it was a move ago.",
+    "56": "White had to trade queens with 29.Qd2. With two minutes left, that is easy to miss.",
+    "57": "The queen goes in again. The king can't go to f1, because of mate on d1.",
+    "59": "The pawn opens the way to the king.",
+    "61": "The check does nothing, because the king has a square.",
+    "65": "The first pawn falls, with a check.",
+    "67": "And the second one.",
+    "69": "Black trades the queens. With a pawn more and a safe king that is a simple choice.",
+    "71": "The pawns on a7 and c6 are not pretty, but White's are weak too.",
+    "73": "The king comes out first.",
+    "79": "Black opens the way for the king.",
+    "87": "The pawn guards g4 and holds White's pawn on h4, which is hard to guard.",
+    "89": "The bishop attacks h4. White gave up, because the pawn falls and Black has two pawns more."
+  },
+  "lessons": [
+    "With 4...Nf6 against the Exchange, play ...c5 when your king is safe. It makes the position different and gives you active pieces.",
+    "The bishop on b6 looks quiet, but it points at f2 all game. Bring the queen and the knight to the same square.",
+    "Look for a check before you take back. Here ...Qc1+ first made White's king much worse."
+  ],
+  "guess": [
+    31,
+    45,
+    57
+  ]
+}
