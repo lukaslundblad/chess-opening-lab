@@ -412,6 +412,7 @@ def pick(
         asked = next((f for (w, key), f in store.pool.items() if key == wish and w in ids), None)
         if asked is not None and wish not in store.picked and wish not in seen:
             add(asked)
+    _make_room(store, queue, ids, waiting, wishes, best, lambda f: value(f, known, rarity, now))
     open_watches = list(ids)
     while len(queue) < waiting and open_watches:
         counts = Counter(found.watch for found in queue)
@@ -426,6 +427,35 @@ def pick(
             store, [found for found in queue if found.game.id not in wishes], best, add, now
         )
     return added
+
+
+def _make_room(
+    store: TopGameStore,
+    queue: list[Found],
+    ids: Sequence[str],
+    waiting: int,
+    wishes: Collection[str],
+    best: Callable[[str], Found | None],
+    worth: Callable[[Found], float],
+) -> None:
+    """A Watch that is new doesn't have to wait until the Player has been through the games of
+    the others: the ones with the most of them give their least good ones back."""
+    counts = Counter({watch: 0 for watch in ids})
+    counts.update(found.watch for found in queue)
+    hungry = [watch for watch in ids if best(watch) is not None]
+    kept_free = 0
+    while hungry and len(queue) + kept_free >= waiting:
+        least = min(hungry, key=lambda watch: counts[watch])
+        most = max(ids, key=lambda watch: counts[watch])
+        spare = [f for f in queue if f.watch == most and f.game.id not in wishes]
+        if counts[most] - counts[least] < 2 or not spare:
+            return
+        gone = min(spare, key=worth)
+        queue.remove(gone)
+        del store.picked[gone.game.id]
+        counts[most] -= 1
+        counts[least] += 1
+        kept_free += 1
 
 
 def _refresh_oldest(

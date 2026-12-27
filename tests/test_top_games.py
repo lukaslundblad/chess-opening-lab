@@ -351,6 +351,31 @@ def test_as_many_games_wait_as_the_player_wants(tmp_path: Path) -> None:
     assert len(store.picked) == 4
 
 
+def test_a_new_watch_gets_its_games_at_once(tmp_path: Path) -> None:
+    store = TopGameStore(tmp_path)
+    for letter in "abcdef":
+        store.add(found(master_game(game_id=letter * 8)))
+    french = saved_watch(SAVED)
+    dutch = saved_watch(SAVED | {"id": "dutch", "name": "Dutch"})
+
+    def update(watches: list[Any], wishes: tuple[str, ...] = ()) -> dict[str, int]:
+        pick(store, watches, 5, (), Known([], NOW), Rarity(None), NOW, wishes)
+        waiting = [entry.watch for entry in store.picks().values()]
+        return {watch: waiting.count(watch) for watch in sorted(set(waiting))}
+
+    assert update([french]) == {"saved-french": 5}
+    wish = next(iter(store.picked))
+    # Without a game of its own yet, it takes nobody's place.
+    assert update([french, dutch], (wish,)) == {"saved-french": 5}
+    for letter in "uvwxyz":
+        store.add(found(master_game(game_id=letter * 8), "dutch"))
+    assert update([french, dutch], (wish,)) == {"dutch": 2, "saved-french": 3}
+    assert wish in store.picked
+    before = set(store.picked)
+    assert update([french, dutch], (wish,)) == {"dutch": 2, "saved-french": 3}
+    assert set(store.picked) == before
+
+
 def test_a_wish_comes_even_when_enough_games_wait(tmp_path: Path) -> None:
     names = [letter * 8 for letter in "abcdef"]
     old = [master_game(game_id=name, date="2026-10-01") for name in names]
