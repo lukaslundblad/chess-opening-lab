@@ -330,13 +330,15 @@ def note_of(game_id: str) -> dict[str, Any] | None:
 
 
 def models(pool: Iterable[Found]) -> list[Found]:
-    """The games that can become a Model Game."""
-    pool = [found for found in pool if len(found.game.moves) >= MIN_PLIES]
+    """The games that can become a Model Game. One with written comments always can."""
+    pool = list(pool)
     strong = Counter(found.watch for found in pool if is_model(found))
     return [
         found
         for found in pool
-        if is_model(found) or strong[found.watch] < FEW_MODELS or note_of(found.game.id)
+        if is_model(found)
+        or (strong[found.watch] < FEW_MODELS and len(found.game.moves) >= MIN_PLIES)
+        or note_of(found.game.id)
     ]
 
 

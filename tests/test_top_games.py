@@ -472,6 +472,11 @@ def test_a_rare_opening_also_gets_games_of_weaker_masters(tmp_path: Path) -> Non
     assert picked(store, 5) == ["weakmine"]
 
 
+def test_a_short_game_with_written_comments_can_be_picked(tmp_path: Path) -> None:
+    store = store_with(tmp_path, master_game(FRENCH, "shortone"), master_game(FRENCH, "gDMWxQzm"))
+    assert picked(store, 5) == ["gDMWxQzm"]
+
+
 def test_a_win_and_a_game_with_written_comments_come_first(tmp_path: Path) -> None:
     lost = master_game(game_id="lostgame", result="1-0")
     won = master_game(game_id="wongames")
