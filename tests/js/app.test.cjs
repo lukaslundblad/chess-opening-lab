@@ -159,6 +159,15 @@ test("a Game can be walked through, and so can the newest one after a fetch", ()
   assert.match(app.fetchedNote(games, 10), /2 new games fetched.*choose another one/);
 });
 
+test("a Game in the report, and the newest one after a fetch, can be made a Favourite", async () => {
+  const { favouritePlace } = await import("../../src/chess_opening_lab/web/html.mjs");
+  const { opponent, ...rest } = { number: "1", time: 50, colour: "white", opponent: '<"O">', outcome: "win", opening: "Old Benoni Defense", kind: "blitz" };
+  const place = favouritePlace({ opponent, ...rest, more: 1 });
+  const record = game({ t: 50, v: opponent, r: "win", k: "blitz" });
+  assert.ok(app.renderGames([record]).includes(place), app.renderGames([record]));
+  assert.ok(app.fetchedNote([record, game({ t: 40 })], 30).endsWith(place));
+});
+
 test("Problem Lines link their study page and fall back to every Line when none reach 3", () => {
   const three = [game(), game(), game()];
   const html = app.renderLines(three, { "white:d4 c5": "abc" });

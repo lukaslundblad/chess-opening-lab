@@ -1,7 +1,7 @@
 // The HTML of the Walkthrough: what is said about each move, the chart, the list of moves and
 // the list of Games (the rules are in walkthrough.mjs).
 import { boardHtml } from "./board.mjs";
-import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
+import { colourName, escapeHtml, favouritePlace, markedMoves, plural } from "./html.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
 import { moverOf, timeOf, Walkthrough } from "./walkthrough.mjs";
 
@@ -18,7 +18,8 @@ const VERDICTS = {
 // A good move that gives up less than this is as good as the first choice, which isn't named.
 const WORTH_SAYING = 0.02;
 const percent = (score) => `${Math.round(score * 100)}%`;
-const day = (time) => new Date(time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const day = (time, year) =>
+  new Date(time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(year && { year: "numeric" }) });
 const button = (action, label, kind = "") =>
   `<button type="button" class="${kind}" data-action="${action}">${label}</button>`;
 
@@ -226,7 +227,7 @@ export function gameHtml({ game }) {
   // The Demo's made-up Games have no page on chess.com.
   const link = game.url.startsWith("https://") ? ` <a href="${escapeHtml(game.url)}">Open on chess.com</a>` : "";
   return `<p class="crumbs"><a href="#">← Your newest games</a></p>
-    <h2 class="page-title">${RESULTS[game.outcome][0]} against ${escapeHtml(game.opponent)}</h2>
+    <div class="game-title"><h2 class="page-title">${RESULTS[game.outcome][0]} against ${escapeHtml(game.opponent)}</h2>${favouritePlace(game)}</div>
     <p class="count">${escapeHtml(about)}.${link}</p>
     <div class="workspace walk"><div><div data-part="board"></div><div class="controls" data-part="controls"></div><div data-part="toggle"></div></div>
     <div><div class="comment" data-part="comment" aria-live="polite"></div><div class="summary" data-part="summary"></div>
@@ -235,15 +236,21 @@ export function gameHtml({ game }) {
       <div class="move-list" data-part="moves"></div></div></div>`;
 }
 
+// A Game in a list. `about` is what is said about it before the day, `page` the address of the
+// Walkthrough from the page with the list, and `extra` comes last.
+export function gameRow(game, about, { page = "", year = false, extra = "" } = {}) {
+  const [result, look] = RESULTS[game.outcome];
+  return `<li><span class="result ${look}">${result}</span><div>
+      <p><a href="${escapeHtml(page + gameAddress(game))}">${escapeHtml(game.opponent)}</a></p>
+      <p><small>${escapeHtml([...about, day(game.time, year)].filter(Boolean).join(", "))}</small></p></div>${extra}</li>`;
+}
+
 export function listHtml(games) {
   if (!games.length) return "<p>There are no games to walk through yet.</p>";
   const rows = games.map((game) => {
-    const [result, look] = RESULTS[game.outcome];
-    const about = [game.opening, `as ${colourName(game.colour)}`, game.kind, plural(Math.ceil(game.moves.length / 2), "move"), day(game.time)];
-    return `<li><span class="result ${look}">${result}</span><div>
-      <p><a href="${gameAddress(game)}">${escapeHtml(game.opponent)}</a></p>
-      <p><small>${escapeHtml(about.filter(Boolean).join(", "))}</small></p></div></li>`;
+    const about = [game.opening, `as ${colourName(game.colour)}`, game.kind, plural(Math.ceil(game.moves.length / 2), "move")];
+    return gameRow(game, about, { extra: favouritePlace(game) });
   });
   return `<div class="actions"><a class="button" href="${gameAddress(games[0])}">Walk through your latest game</a></div>
-    <ul class="checked">${rows.join("")}</ul>`;
+    <ul class="checked favourites">${rows.join("")}</ul>`;
 }

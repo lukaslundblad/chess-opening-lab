@@ -72,6 +72,35 @@ test("Strengths and Weaknesses are shown one at a time", async ({ page, press })
   await expect(strengths).toBeHidden();
 });
 
+test("a Game can be saved as a Favourite, opened again and taken away", async ({ page, press }) => {
+  const star = (scope) => scope.getByRole("button", { name: /^Favourite: the game against / });
+  await page.goto("index.html");
+  const row = page.locator("#games-out tbody tr").first();
+  const opponent = await row.locator("td").nth(2).innerText();
+  await expect(star(row)).toHaveAttribute("aria-pressed", "false");
+  await press(star(row));
+  await expect(star(row)).toHaveAttribute("aria-pressed", "true");
+  // The table is drawn again, and still knows it.
+  await page.locator("#opening").fill("no such opening");
+  await page.locator("#opening").fill("");
+  await expect(star(row)).toHaveAttribute("aria-pressed", "true");
+
+  await press(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Favourites" }));
+  const saved = page.locator(".favourites li");
+  await expect(saved).toHaveCount(1);
+  await expectNoSidewaysScroll(page);
+  await press(saved.getByRole("link", { name: opponent }));
+  await expect(page.getByRole("heading", { name: new RegExp(`against ${opponent}$`) })).toBeVisible();
+  await expect(star(page)).toHaveAttribute("aria-pressed", "true");
+  await expectNoSidewaysScroll(page);
+
+  await page.goto("favourites.html");
+  await press(star(saved));
+  await expect(star(saved)).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(page.getByText("You have no favourite games yet.")).toBeVisible();
+});
+
 test("a block on the Opening Map opens what comes after it", async ({ page, press }) => {
   await page.goto("map.html");
   await press(page.getByRole("link", { name: /^1\.d4 Nf6 2\.c4: / }));

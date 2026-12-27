@@ -468,6 +468,15 @@ function renderStrengths(games, studies, openings = lineOpenings(games)) {
 // Where walkthrough-page.mjs goes through a Game. It finds it by its number and end time.
 const walkAddress = (game) => `walkthrough.html#${game.u.replace(/\/+$/, "").split("/").at(-1)}/${game.t}`;
 
+// The place for a Game's star button, which favourites.mjs puts there.
+function favouritePlace(game) {
+  const [number, time] = walkAddress(game).split("#")[1].split("/");
+  const saved = {
+    number, time: Number(time), colour: game.c, opponent: game.v, outcome: game.r, opening: game.o ?? "", kind: game.k,
+  };
+  return `<span data-favourite="${escapeHtml(JSON.stringify(saved))}"></span>`;
+}
+
 // What is offered once a fetch is done, or "" when it brought no Games.
 function fetchedNote(games, since) {
   const fresh = games.filter((g) => g.t > since).sort((a, b) => b.t - a.t);
@@ -475,7 +484,7 @@ function fetchedNote(games, since) {
   const [newest] = fresh;
   const link = `<a href="${escapeHtml(walkAddress(newest))}">Walk through the newest, against ${escapeHtml(newest.v)}</a>`;
   const rest = fresh.length > 1 ? ', or <a href="walkthrough.html">choose another one</a>' : "";
-  return `<span>${fresh.length} new game${fresh.length === 1 ? "" : "s"} fetched. ${link}${rest}.</span>`;
+  return `<span>${fresh.length} new game${fresh.length === 1 ? "" : "s"} fetched. ${link}${rest}.</span>${favouritePlace(newest)}`;
 }
 
 // The most recent Games of the selection, newest first, at most MAX_GAMES_LISTED.
@@ -499,7 +508,7 @@ function renderGames(games) {
         drop = g.x.d === null ? "" : pct(g.x.d);
       }
       return [
-        `${escapeHtml(formatTime(g.t))}<br><a href="${escapeHtml(walkAddress(g))}">Walk through</a>`,
+        `${escapeHtml(formatTime(g.t))}<br><a href="${escapeHtml(walkAddress(g))}">Walk through</a><br>${favouritePlace(g)}`,
         g.c,
         escapeHtml(g.v),
         markedOpening(g),

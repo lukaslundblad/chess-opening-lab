@@ -104,7 +104,7 @@ function openStore() {
 // The answer to a request for the Worker. `path` starts with /api/.
 export async function answer(path, init = {}) {
   const url = new URL(path, "https://demo.invalid");
-  if (/^\/api\/(openings(\/.*)?|removed-openings|practice|main-moves|watches|wishes|players)$/.test(url.pathname)) {
+  if (/^\/api\/((openings|favourites)(\/.*)?|removed-openings|practice|main-moves|watches|wishes|players)$/.test(url.pathname)) {
     const { method, body, headers } = init;
     try {
       return await (await openStore()).fetch(new Request(url, { method, body, headers }));

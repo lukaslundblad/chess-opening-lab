@@ -24,4 +24,5 @@ export const PAGES = [
   ["top-games.html", "Practise", (page) => page.locator(".model-games a").first()],
   ["endgames.html", "Practise", (page) => page.getByRole("table").first()],
   ["recommendations.html", "Explore", (page) => page.getByRole("heading", { name: "New openings to explore" })],
+  ["favourites.html", "Favourites", (page) => page.getByText("You have no favourite games yet.")],
 ];

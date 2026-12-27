@@ -2,6 +2,11 @@
    practise.css for the list of Games. */
 .walk .controls button { min-height: 2.75rem; }
 .walk .controls button:last-child { flex: 2 1 0; padding: .45rem .5rem; }
+/* The star next to a Game's name, and at the end of its row in a list. */
+.game-title { display: flex; justify-content: space-between; align-items: start; gap: .8rem; }
+.game-title h2 { min-width: 0; overflow-wrap: anywhere; }
+.game-title [data-favourite], .favourites [data-favourite] { flex: none; max-width: 9rem; }
+.favourites li { grid-template-columns: 3.2rem minmax(0, 1fr) auto; align-items: center; }
 .theirs { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; margin-top: .4rem; color: var(--muted);
           cursor: pointer; }
 .theirs input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); }
@@ -52,5 +57,5 @@
   .walk .comment { margin-top: 1.2rem; }
   .walk :is([data-part="toggle"], [data-part="summary"], figure, .move-list) { order: 1; }
   .walk .theirs { margin-top: .8rem; }
-  .page-title + .count { margin: 0; font-size: .9rem; }
+  .game-title + .count { margin: 0; font-size: .9rem; }
 }

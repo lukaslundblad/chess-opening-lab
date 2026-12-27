@@ -1,6 +1,6 @@
 """The website: an overview that filters the Games by Period and Opening, a study page per
 Problem Line, a Strengths page, a Practise page, an Endgames page, the top players' games, the
-My openings page for the Player's Saved Openings, and their boards and drill files.
+My openings page for the Player's Saved Openings, the Favourites, and their boards and drill files.
 
 Cloudflare publishes the `site/` folder of the `data` branch through a small Worker
 (see docs/adr/0003, 0005 and 0006).
@@ -146,6 +146,11 @@ TEMPLATE = """<!DOCTYPE html>
   button {{ font: inherit; font-weight: 600; background: var(--accent); color: #10261a;
            border: 0; border-radius: 6px; padding: .45rem .9rem; cursor: pointer; }}
   button:disabled {{ opacity: .5; cursor: default; }}
+  [data-favourite] button {{ background: var(--card); color: var(--ink); white-space: nowrap;
+                            border: 1px solid var(--line); }}
+  [data-favourite] button[aria-pressed="true"] {{ color: var(--accent);
+                                                border-color: var(--accent); }}
+  [data-favourite] .bad {{ display: block; white-space: normal; }}
   progress {{ flex: 1 1 100%; height: .6rem; accent-color: var(--accent); }}
   @media (max-width: 760px) {{
     header {{ padding: 1.1rem var(--side); }}
@@ -167,8 +172,9 @@ TEMPLATE = """<!DOCTYPE html>
     .sections > div {{ justify-content: space-between; gap: .8rem; }}
     .sections a {{ font-size: .9rem; padding: .8rem 0 .65rem; }}
   }}
-  /* Five labels next to each other on the smallest phones. */
-  @media (max-width: 359px) {{ .tabs a {{ font-size: .6rem; }} }}
+  /* Six labels next to each other on small phones. */
+  @media (max-width: 399px) {{ .tabs a {{ font-size: .66rem; padding-inline: 0; }} }}
+  @media (max-width: 359px) {{ .tabs a {{ font-size: .58rem; }} }}
 </style>
 {preloads}</head>
 <body>
@@ -186,7 +192,7 @@ TEMPLATE = """<!DOCTYPE html>
 
 
 # The site's pages, in the order of the tab bar: address, label and icon (24x24 SVG content).
-# On a phone the bar sits at the bottom of the screen and has room for four or five.
+# On a phone the bar sits at the bottom of the screen, and six is as many as it has room for.
 TABS = (
     ("index.html", "Report", '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>'),
     ("strengths.html", "Strengths", '<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>'),
@@ -204,6 +210,11 @@ TABS = (
         "recommendations.html",
         "Explore",
         '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    ),
+    (
+        "favourites.html",
+        "Favourites",
+        '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
     ),
 )
 
@@ -318,6 +329,12 @@ def render_walkthrough_page(player: str) -> str:
     return _page("Walk through a game", subtitle, [], body, tab="index.html", back=back)
 
 
+def render_favourites_page() -> str:
+    """The Favourites page. favourites-page.mjs fills it with the Games the Player saved."""
+    subtitle = "The games you liked best, saved so that you can go back to them."
+    return _page("Favourite games", subtitle, [], FAVOURITES_BODY, tab="favourites.html")
+
+
 def pieces_svg() -> str:
     """The chess pieces of the board diagrams in one file, for the boards drawn in the browser."""
     return (
@@ -407,8 +424,8 @@ def _nav_label(heading: str) -> str:
 
 def write_site(report: Report, out_dir: Path) -> None:
     """Write the overview, its data and script, a page per Problem Line, the Strengths page,
-    the Practise and Endgames pages, the My openings page, the Recommendations with a page per
-    New Opening, boards/ and drills/ into `out_dir`, replacing what was there."""
+    the Practise and Endgames pages, the My openings and Favourites pages, the Recommendations
+    with a page per New Opening, boards/ and drills/ into `out_dir`, replacing what was there."""
     if out_dir.exists():
         shutil.rmtree(out_dir)
     for folder, files in (("boards", report.boards), ("drills", report.drills)):
@@ -468,6 +485,7 @@ def write_site(report: Report, out_dir: Path) -> None:
         *MAP_FILES,
         *WALKTHROUGH_FILES,
         *TOP_GAMES_FILES,
+        *FAVOURITES_FILES,
     ):
         (out_dir / name).write_text(web_file(name), encoding="utf-8")
     (out_dir / "top-games.html").write_text(render_top_games_page(), encoding="utf-8")
@@ -484,6 +502,7 @@ def write_site(report: Report, out_dir: Path) -> None:
     (out_dir / "walkthrough.html").write_text(
         render_walkthrough_page(report.data.get("player", "")), encoding="utf-8"
     )
+    (out_dir / "favourites.html").write_text(render_favourites_page(), encoding="utf-8")
     (out_dir / "strengths.css").write_text(web_file("strengths.css"), encoding="utf-8")
     (out_dir / "clock.css").write_text(web_file("clock.css"), encoding="utf-8")
     (out_dir / "week.css").write_text(web_file("week.css"), encoding="utf-8")
@@ -570,7 +589,8 @@ Bullet Games are kept apart, because their Endgames are mostly decided by the cl
 <div id="endgames-out"></div>
 </div>
 <noscript><p>This page needs JavaScript to show your Games.</p></noscript>
-<script src="app.js"></script>"""
+<script src="app.js"></script>
+<script type="module" src="favourites.mjs"></script>"""
 
 
 OPENINGS_BODY = """<link rel="stylesheet" href="openings.css">
@@ -653,6 +673,14 @@ TOP_GAMES_FILES = (
     "sparring.mjs",
     "watches.mjs",
 )
+FAVOURITES_BODY = """<link rel="stylesheet" href="openings.css">
+<link rel="stylesheet" href="practise.css">
+<link rel="stylesheet" href="walkthrough.css">
+<div id="favourites-app"><p><em>Loading your favourite games…</em></p></div>
+<noscript><p>This page needs JavaScript to show your favourite games.</p></noscript>
+<script type="module" src="favourites-page.mjs"></script>"""
+# The star button is also on the overview and the Walkthrough.
+FAVOURITES_FILES = ("favourites.mjs", "favourites-page.mjs")
 # What every page loads: the navigation, and the Previews with their board.
 SHARED_FILES = ("nav.js", "preview.mjs", "board.mjs", "board.css", "chess.mjs", "icon.svg")
 

@@ -49,6 +49,12 @@ test("the Practice log is kept", async () => {
   assert.deepEqual((await read("/api/practice")).log, { ...START.practice, "win:def": entry });
 });
 
+test("a Favourite is kept", async () => {
+  const game = { number: "demo-1", time: 5, colour: "white", opponent: "Icy Newt", outcome: "win", opening: "", kind: "blitz" };
+  await answer("/api/favourites/demo-1", { method: "PUT", body: JSON.stringify(game) });
+  assert.deepEqual(await read("/api/favourites"), { games: [game] });
+});
+
 test("nothing can be fetched or started, and only the Demo's own files are read", async () => {
   assert.equal((await answer("/api/fetch-games", { method: "POST" })).status, 404);
   assert.equal((await answer("/api/fetch-status")).status, 404);

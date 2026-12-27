@@ -10,6 +10,7 @@ import chess
 
 from chess_opening_lab.report import Report, StudyPage
 from chess_opening_lab.site import (
+    FAVOURITES_FILES,
     MAP_FILES,
     OPENINGS_FILES,
     PRACTISE_FILES,
@@ -18,6 +19,7 @@ from chess_opening_lab.site import (
     TOP_GAMES_FILES,
     WALKTHROUGH_FILES,
     pieces_svg,
+    render_favourites_page,
     render_map_page,
     render_markdown_page,
     render_openings_page,
@@ -117,6 +119,8 @@ def test_write_site_writes_the_overview_its_data_and_a_page_per_line(tmp_path: P
         *PRACTISE_FILES,
         "walkthrough.html",
         *WALKTHROUGH_FILES,
+        "favourites.html",
+        *FAVOURITES_FILES,
         *SHARED_FILES,
     ):
         assert (out / name).read_text()
@@ -160,6 +164,7 @@ def test_every_module_the_page_imports_is_written() -> None:
         *MAP_FILES,
         *WALKTHROUGH_FILES,
         *TOP_GAMES_FILES,
+        *FAVOURITES_FILES,
         *SHARED_FILES,
     }
     for name in written:
@@ -198,7 +203,9 @@ def test_a_page_names_all_its_modules_at_the_top() -> None:
     for name in named:
         for imported in re.findall(r'from "\./([\w.-]+)"', web_file(name)):
             assert imported in named
-    assert "modulepreload" not in render_overview("laselu", 1, 1)
+    # The report stays light: its one module imports nothing.
+    overview = render_overview("laselu", 1, 1)
+    assert re.findall(r'<link rel="modulepreload" href="([^"]+)">', overview) == ["favourites.mjs"]
 
 
 def test_the_headings_of_a_page_go_down_one_level_at_a_time() -> None:
@@ -317,6 +324,7 @@ def test_every_page_has_the_same_tabs_and_marks_its_own() -> None:
         "openings.html": render_openings_page("laselu"),
         "practise.html": render_practise_page("laselu"),
         "recommendations.html": render_markdown_page("# Ideas\n", tab="recommendations.html"),
+        "favourites.html": render_favourites_page(),
     }
     assert list(pages) == [href for href, _, _ in TABS]
     for own, page in pages.items():
@@ -336,6 +344,12 @@ def test_the_walkthrough_belongs_to_the_report() -> None:
     assert '<a class="back" href="index.html">← Report</a>' in page
     assert '<div id="walk-app" data-player="laselu">' in page
     assert 'href="walkthrough.html#latest"' in render_overview("laselu", 1, 1)
+
+
+def test_the_star_button_is_on_every_page_that_lists_the_players_games() -> None:
+    assert '<script type="module" src="favourites.mjs"></script>' in render_overview("x", 1, 1)
+    for page in (render_walkthrough_page("x"), render_favourites_page()):
+        assert '<link rel="modulepreload" href="favourites.mjs">' in page
 
 
 def test_the_section_bar_only_links_within_the_page() -> None:

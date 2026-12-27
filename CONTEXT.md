@@ -218,6 +218,10 @@ _Avoid_: Brilliant move, Strong Line, Strength
 A Mistake by either side or a Strong Move. The Walkthrough jumps between the Player's own, and to the opponent's only when asked to.
 _Avoid_: Turning point, highlight
 
+**Favourite**:
+A Game the Player saved because they like it, with the star button in the report or the Walkthrough. The Favourites page lists them. It says nothing about how well the Game was played.
+_Avoid_: Best game, bookmark, Model Game (that is a top players' game)
+
 ### Practising
 
 **Lesson**:

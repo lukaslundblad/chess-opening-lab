@@ -256,9 +256,23 @@ const isWishes = (games) => games.length <= MAX_WISHES && games.every((id) => is
 const MAX_PLAYERS = 30;
 const isPlayers = (names) => names.length <= MAX_PLAYERS && names.every((name) => isText(name, MAX_NAME) && name.trim());
 
+// The Favourites: the Games the Player saved, by the number in their chess.com link.
+const MAX_FAVOURITES = 500;
+const GAME_NUMBER = /^[\w-]{1,40}$/;
+
+// A Favourite with only the known fields, or null if something in it is wrong.
+function validFavourite(value, number) {
+  if (!isObject(value) || value.number !== number) return null;
+  const { time, colour, opponent, outcome, opening, kind } = value;
+  if (!isCount(time, 1e11) || !["white", "black"].includes(colour) || !["win", "loss", "draw"].includes(outcome)) return null;
+  if (!isText(opponent, MAX_NAME) || !opponent || !isText(opening, 200) || !TIME_CLASSES.has(kind)) return null;
+  return { number, time, colour, opponent, outcome, opening, kind };
+}
+
 // The one Durable Object that holds every Saved Opening, one stored value each, and what the
 // Player deleted from the Frequent Openings (see docs/adr/0008). It also holds the Practice log
-// (see docs/adr/0010), the Main Moves, and the Watches, Wishes and Followed Players (see docs/adr/0021). `version`
+// (see docs/adr/0010), the Main Moves, the Favourites, and the Watches, Wishes and Followed
+// Players (see docs/adr/0021). `version`
 // counts the saves, so a page with an old copy can't overwrite a newer one.
 export class OpeningsStore {
   constructor(ctx) {
@@ -273,6 +287,7 @@ export class OpeningsStore {
     if (pathname === "/api/watches") return this.watches(request);
     if (pathname === "/api/wishes") return this.list(request, "wishes", "games", isWishes);
     if (pathname === "/api/players") return this.list(request, "players", "names", isPlayers);
+    if (/^\/api\/favourites(\/|$)/.test(pathname)) return this.favourites(request, pathname);
     const id = pathname.slice("/api/openings".length).replace(/^\//, "");
     if (!id) {
       if (request.method !== "GET") return json({ message: "Not allowed." }, 405);
@@ -353,6 +368,31 @@ export class OpeningsStore {
     if (!chosen) return json({ message: "That couldn't be read." }, 400);
     await this.storage.put("watches", chosen);
     return json(chosen);
+  }
+
+  // GET is every Favourite, PUT /api/favourites/<number> adds one, and DELETE takes it away.
+  async favourites(request, pathname) {
+    const number = pathname.slice("/api/favourites".length).replace(/^\//, "");
+    const prefix = "favourite:";
+    if (!number) {
+      if (request.method !== "GET") return json({ message: "Not allowed." }, 405);
+      return json({ games: [...(await this.storage.list({ prefix })).values()] });
+    }
+    if (!GAME_NUMBER.test(number)) return json({ message: "That address is wrong." }, 400);
+    const key = `${prefix}${number}`;
+    if (request.method === "DELETE") {
+      await this.storage.delete(key);
+      return json({ deleted: number });
+    }
+    if (request.method !== "PUT") return json({ message: "Not allowed." }, 405);
+    const game = validFavourite(await request.json().catch(() => null), number);
+    if (!game) return json({ message: "The game couldn't be read." }, 400);
+    const stored = await this.storage.list({ prefix });
+    if (!stored.has(key) && stored.size >= MAX_FAVOURITES) {
+      return json({ message: `There is room for ${MAX_FAVOURITES} favourite games.` }, 400);
+    }
+    await this.storage.put(key, game);
+    return json(game);
   }
 
   // A stored list: GET is { [field]: the list }, and PUT with the same replaces it.
@@ -561,6 +601,8 @@ async function answer(request, env) {
       pathname === "/api/openings" ||
       pathname.startsWith("/api/openings/") ||
       pathname === "/api/removed-openings" ||
+      pathname === "/api/favourites" ||
+      pathname.startsWith("/api/favourites/") ||
       pathname === "/api/practice" ||
       pathname === "/api/main-moves" ||
       pathname === "/api/watches" ||

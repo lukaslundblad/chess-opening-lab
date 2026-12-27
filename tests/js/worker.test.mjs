@@ -272,6 +272,39 @@ test("the Followed Players are at most thirty names", async () => {
   assert.deepEqual(await stored(), { names: ["Ann Example"] });
 });
 
+test("the Favourites are added and taken away one by one", async () => {
+  const env = openingsEnv();
+  const send = (number, method, body) =>
+    worker.fetch(new Request(`https://site.example/api/favourites${number}`, { method, body: body && JSON.stringify(body) }), env);
+  const stored = async () => (await (await worker.fetch(get("/api/favourites"), env)).json()).games;
+  const game = { number: "123", time: 1_798_000_000, colour: "white", opponent: "Opp", outcome: "win", opening: "", kind: "blitz" };
+  assert.deepEqual(await stored(), []);
+  assert.deepEqual(await (await send("/123", "PUT", { ...game, more: 1 })).json(), game);
+  await send("/demo-8", "PUT", { ...game, number: "demo-8" });
+  assert.deepEqual(await stored(), [game, { ...game, number: "demo-8" }]);
+  const wrong = [
+    null, {}, { ...game, number: "124" }, { ...game, time: "now" }, { ...game, colour: "red" }, { ...game, outcome: "won" },
+    { ...game, opponent: "" }, { ...game, opponent: "x".repeat(101) }, { ...game, opening: null }, { ...game, kind: "chess960" },
+  ];
+  for (const body of wrong) assert.equal((await send("/123", "PUT", body)).status, 400, JSON.stringify(body));
+  assert.equal((await send("/a%20b", "PUT", game)).status, 400);
+  assert.equal((await send("", "PUT", game)).status, 405);
+  assert.equal((await send("/123", "POST", game)).status, 405);
+  assert.equal((await send("/123", "DELETE")).status, 200);
+  assert.deepEqual(await stored(), [{ ...game, number: "demo-8" }]);
+});
+
+test("there is room for 500 Favourites", async () => {
+  const env = openingsEnv();
+  const send = (number) => {
+    const game = { number, time: 1, colour: "black", opponent: "Opp", outcome: "loss", opening: "", kind: "rapid" };
+    return worker.fetch(new Request(`https://site.example/api/favourites/${number}`, { method: "PUT", body: JSON.stringify(game) }), env);
+  };
+  for (let i = 0; i < 500; i += 1) assert.equal((await send(`${i}`)).status, 200);
+  assert.equal((await send("500")).status, 400);
+  assert.equal((await send("7")).status, 200); // one that is there already
+});
+
 test("a Model Game can be in the Practice Log", async () => {
   const env = openingsEnv();
   const entry = { level: 2, at: 1, right: 1, wrong: 0, first: 1 };

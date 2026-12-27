@@ -73,7 +73,7 @@ Each fault was found by pressing keys on the page and looking at where the keybo
 - **Low blocks on the Opening Map** were too small for a finger. Those under 24 pixels are now only shown, and can be pressed after going to the move before them.
 - The headings on study pages no longer skip a level, and the pages that hide their title on a phone still have it for screen readers.
 
-[axe-core](https://github.com/dequelabs/axe-core), which checks a page against the rules in WCAG 2.2 at levels A and AA and its own advice, now finds nothing on the 30 pages and exercises it is run on, at computer and phone size.
+[axe-core](https://github.com/dequelabs/axe-core), which checks a page against the rules in WCAG 2.2 at levels A and AA and its own advice, now finds nothing on the 31 pages and exercises it is run on, at computer and phone size.
 
 ## What this doesn't show
 

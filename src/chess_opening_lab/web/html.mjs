@@ -22,3 +22,12 @@ export function gameLink({ url, opponent: name }) {
   const text = `Your game against ${escapeHtml(name)}`;
   return url.startsWith("https://") ? `<a href="${escapeHtml(url)}">${text}</a>` : text;
 }
+
+// What is stored of a Favourite: enough to list it, and to find it on chess.com again.
+export const favouriteOf = ({ number, time, colour, opponent, outcome, opening, kind }) => ({
+  number, time, colour, opponent, outcome, opening: opening ?? "", kind,
+});
+
+// The place for a Game's star button, which favourites.mjs puts there. app.js, which can't import this, writes the same.
+export const favouritePlace = (game) =>
+  `<span data-favourite="${escapeHtml(JSON.stringify(favouriteOf(game)))}"></span>`;

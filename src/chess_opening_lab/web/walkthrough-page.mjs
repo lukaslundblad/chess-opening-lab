@@ -1,6 +1,7 @@
 // The Walkthrough page. The address says which Game is open: "#<number>/<end time>", from its
 // chess.com link, or "#latest"; without one the page lists the newest Games. They come straight
 // from chess.com, so a Game can be walked through before the site has fetched it.
+import "./favourites.mjs"; // the star buttons
 import { gamesOfMonth, newestGames } from "./opponent.mjs";
 import { returnTo, spotOf } from "./focus.mjs";
 import { topPlayersIn, topPlayersText, treeAddress } from "./top-moves.mjs";
