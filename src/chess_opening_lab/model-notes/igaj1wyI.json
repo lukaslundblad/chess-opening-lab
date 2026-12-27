@@ -1,0 +1,48 @@
+{
+  "intro": [
+    "A Stonewall Dutch with Black where White trades on f4 and gets a strong knight on e5. The players had 90 minutes and are closer in strength.",
+    "It stays even for a long time. Black keeps asking the knight on e5 and the queen small questions, White runs low on time, and the game ends with a queen sacrifice."
+  ],
+  "moves": {
+    "7": "The Stonewall again. The pawns hold e4, and Black knows where every piece belongs.",
+    "9": "The active square for the bishop, with an eye on e5.",
+    "12": "White offers the bishops on f4. When Black takes, the g-pawn comes to f4 and holds e5.",
+    "13": "Black takes. White's pawns on the f-file are doubled, and the king will feel the open g-file later.",
+    "17": "The knight guards e5 and can go to b6.",
+    "19": "The knight heads for c4. In this structure that is Black's best square on the queenside.",
+    "20": "White lets go of the tension. Now c4 is a home for the black knight, because White's c-pawn is gone.",
+    "22": "The knight takes the square that White has been playing for.",
+    "23": "The bad bishop starts its walk. From d7 it goes to e8 or b5, outside the pawns.",
+    "25": "Black asks the knight on e5 at once. A strong piece should be traded.",
+    "27": "The queen makes b5 safe for the bishop and can go to h5 later.",
+    "29": "The bishop that is usually bad in the Dutch is now better than White's bishop on g2.",
+    "32": "White takes the strong knight back by choice. That is a small success for Black.",
+    "33": "The knight arrives, with an attack on b2 and e3.",
+    "35": "The rook takes the open file. The queen on b4 has few squares.",
+    "39": "The bishop attacks the knight on a4 and leaves a5 free for the pawn.",
+    "41": "Black wins time against the queen.",
+    "43": "And against the knight. White's pieces have to step back one after the other.",
+    "45": "The bishop goes back because it has done its work. The rook on c8 looks at White's queen, with only the knight on c4 in between.",
+    "46": "White attacks the knight and overlooks what stands behind it.",
+    "47": "The knight takes a pawn and opens the c-file at the same time, so the rook attacks the queen.",
+    "49": "Black takes the bishop that guarded the king. The g-pawn that should cover the king is gone too.",
+    "51": "The idea is right, but a little early. 26...h6 first would have kept White's knights away from g5.",
+    "54": "White trades one pair of rooks and has nine minutes left.",
+    "55": "Black takes with the wrong piece. The rook on c8 would have held the c-file.",
+    "57": "The bishop finds the diagonal to f1. Remember it, because it decides the game.",
+    "59": "A risk with a point. If White is careful the game is even, but White has only four minutes.",
+    "60": "White goes for the seventh rank and forgets the king. 31.Qe3 was needed.",
+    "61": "The queen is given up. After 32.Kxh3 Bf1+ 33.Kg3 Ne4 it is mate, because Black's pawns and pieces take every square.",
+    "63": "Mate. The bishop on a6 guards the queen from the other side of the board."
+  },
+  "lessons": [
+    "Move the bad bishop in the Stonewall from c8 to d7 and then to e8 or b5. Once it is outside the pawns, it is a good piece.",
+    "When White takes on d5, look at c4 for a knight. No pawn can chase it away before White plays b3.",
+    "Look at what stands behind your own pieces. When the knight left c4, the rook on c8 attacked the queen, and that won a pawn."
+  ],
+  "guess": [
+    39,
+    47,
+    61
+  ]
+}

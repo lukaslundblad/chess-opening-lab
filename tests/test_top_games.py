@@ -25,11 +25,13 @@ from chess_opening_lab.games import Game
 from chess_opening_lab.model_comments import Commentator, material, short_name, standing
 from chess_opening_lab.model_compare import OwnGames
 from chess_opening_lab.model_games import (
+    FEW_MODELS,
     Found,
     Known,
     Rarity,
     TopGameStore,
     find,
+    models,
     note_of,
     pick,
     refresh,
@@ -442,13 +444,32 @@ def test_a_wish_does_not_give_way_to_a_followed_player(tmp_path: Path) -> None:
 
 
 def test_short_or_weak_games_are_not_picked(tmp_path: Path) -> None:
+    strong = [
+        master_game(game_id=f"strong{i:02}", date="2024-01-01", result="1-0")
+        for i in range(FEW_MODELS)
+    ]
+    store = store_with(
+        tmp_path,
+        *strong,
+        master_game(FRENCH, "shortone"),
+        master_game(game_id="weakmine", black_rating=2450),
+        master_game(game_id="weakfoes", white_rating=2350),
+        master_game(game_id="baRcYKhe", black_rating=2450),
+    )
+    possible = {found.game.id for found in models(store.pool.values())}
+    # Written comments are worth more than a higher rating.
+    assert possible == {game.id for game in strong} | {"baRcYKhe"}
+
+
+def test_a_rare_opening_also_gets_games_of_weaker_masters(tmp_path: Path) -> None:
     store = store_with(
         tmp_path,
         master_game(FRENCH, "shortone"),
         master_game(game_id="weakmine", black_rating=2450),
-        master_game(game_id="weakfoes", white_rating=2350),
+        master_game(game_id="strongone"),
     )
-    assert picked(store) == []
+    assert picked(store, 1) == ["strongone"]
+    assert picked(store, 5) == ["weakmine"]
 
 
 def test_a_win_and_a_game_with_written_comments_come_first(tmp_path: Path) -> None:

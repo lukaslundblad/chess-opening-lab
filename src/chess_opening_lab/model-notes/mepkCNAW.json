@@ -1,0 +1,49 @@
+{
+  "intro": [
+    "A Stonewall Dutch with Black by a grandmaster who is known for playing the Dutch and writing about it. It is a long game, with 90 minutes for each player.",
+    "White trades the bishops on d6, as the books say, but at a moment when Black can take back with the c-pawn. After that the knight on e5 is no longer possible, and Black attacks with the g- and f-pawns."
+  ],
+  "moves": {
+    "3": "The Dutch by way of 1...e6. It avoids gambits such as 1...f5 2.e4, but Black has to be ready to play a French after 2.e4.",
+    "7": "The Stonewall. The pawns on d5, e6 and f5 hold e4. The price is the square e5, which no black pawn guards now.",
+    "9": "The bishop goes to d6 and not e7, because it helps to guard e5 and looks at White's king.",
+    "12": "White wants to trade the dark-squared bishops with Ba3. That is the usual plan, because Black's other bishop is the bad one.",
+    "13": "The knight takes the square that the whole setup was built for.",
+    "14": "White offers the trade.",
+    "15": "Black doesn't avoid it. The knight looks at d4 and gets out of the way of the queen's rook.",
+    "17": "Black simply finishes the development. The rook can come to c8 now.",
+    "18": "The first real mistake. White should have waited with 10.Bb2, because the next move solves Black's biggest problem.",
+    "19": "This is the idea. The pawn on d6 guards e5, so White's knight never gets there, and Black has the c-file as well.",
+    "21": "The rook takes the open side of the c-file and looks at White's queen on c1.",
+    "23": "With e5 under control, Black can attack on the kingside. The computer likes the queenside a little more, but White now has to defend.",
+    "25": "The queen joins in and looks at f4 and d4.",
+    "26": "White goes for the pawn on d6 and leaves the king alone.",
+    "27": "The pawn storm arrives before White gets anything.",
+    "29": "Black takes back and has the g-file open against the king.",
+    "30": "White helps Black. The knight on e4 is traded, but the pawn that comes there chases the next one.",
+    "31": "The pawn attacks the knight on f3. Black's pawns on e4 and f4 take all the good squares away.",
+    "32": "A knight on the edge. It had to go back to d2.",
+    "33": "Black guards the pawn on e4 again. White's queen can go to d6 now, but it has few squares there.",
+    "34": "The queen goes in alone, and Black has pieces close to it.",
+    "35": "The rook gets behind the bishop. When the bishop moves, the rook will attack the queen.",
+    "37": "The bishop steps back and the rook attacks the queen. The knight on c6 can be taken, but White's queen is in more trouble.",
+    "38": "White gives the queen for a rook and a knight. 20.Qxf4 with a trade of queens was the way to stay in the game.",
+    "41": "Black doesn't hurry to take pawns. First the bishop on g2 is shut in, and the king with it.",
+    "45": "Now the pawn on d4 falls, and Black's pieces are all better than White's.",
+    "47": "The queen stands in the middle of the board, and White's king has no air.",
+    "51": "The queen comes to the first rank and pins the bishop on f1 to the king.",
+    "53": "The bishop on d7 is free to help, and the pawns hold each other.",
+    "57": "The king walks towards the rook. It is safe here, because White has only two pieces left.",
+    "61": "White gave up. The bishop can't move, the king only has h1, and ...e3 comes next."
+  },
+  "lessons": [
+    "When White trades bishops on d6 and you can take with the c-pawn, do it. The pawn on d6 guards e5, the one weak square in the Stonewall.",
+    "With e5 under control, ...g5 and ...f4 is a real attack. Bring the queen to f6 and the rook to the middle first.",
+    "A pawn on f3 next to the king is often worth more than a pawn you could win."
+  ],
+  "guess": [
+    13,
+    33,
+    41
+  ]
+}

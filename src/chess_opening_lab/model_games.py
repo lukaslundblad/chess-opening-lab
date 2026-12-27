@@ -34,6 +34,9 @@ MIN_RATING = 2300
 # strong.
 MODEL_RATING = 2500
 OPPONENT_RATING = 2400
+# With fewer games than this between such strong players, every game that was found in the Watch
+# can become a Model Game, so that a rare opening doesn't run out of them.
+FEW_MODELS = 30
 # How many finished months are looked through for a new Watch.
 MONTHS = 12
 # A game shorter than this many moves (plies) was agreed drawn or lost by accident.
@@ -326,6 +329,17 @@ def note_of(game_id: str) -> dict[str, Any] | None:
     return note
 
 
+def models(pool: Iterable[Found]) -> list[Found]:
+    """The games that can become a Model Game."""
+    pool = [found for found in pool if len(found.game.moves) >= MIN_PLIES]
+    strong = Counter(found.watch for found in pool if is_model(found))
+    return [
+        found
+        for found in pool
+        if is_model(found) or strong[found.watch] < FEW_MODELS or note_of(found.game.id)
+    ]
+
+
 def is_model(found: Found) -> bool:
     return (
         found.rating >= MODEL_RATING
@@ -393,8 +407,8 @@ def pick(
 
     values = {
         found.game.id: worth(found)
-        for found in store.pool.values()
-        if is_model(found) and found.game.id not in store.picked
+        for found in models(store.pool.values())
+        if found.game.id not in store.picked
     }
     stamp = int(now.timestamp())
     added: list[Found] = []
