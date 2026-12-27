@@ -33,6 +33,14 @@ export function withWish(wishes, id, isSeen) {
   return left.length < MAX_WISHES ? [...left, id] : null;
 }
 
+// The Followed Players after one was pressed: with that name, or without it. Null when there is
+// no room.
+export const MAX_PLAYERS = 30;
+export function withPlayer(names, name) {
+  if (names.includes(name)) return names.filter((other) => other !== name);
+  return names.length < MAX_PLAYERS ? [...names, name] : null;
+}
+
 // The Model Game to go through today: the first that waits, at most one a day.
 export function todaysGame(games, log, now) {
   const entryOf = ({ id }) => log[`model:${id}`];

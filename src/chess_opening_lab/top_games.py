@@ -37,6 +37,7 @@ def read_choice(site: str, password_hash: str = "") -> dict[str, Any] | None:
     openings = read_site(site, "openings", password_hash)
     log = read_site(site, "practice", password_hash)
     wishes = read_site(site, "wishes", password_hash)
+    players = read_site(site, "players", password_hash)
     if chosen is None or openings is None or log is None:
         return None
     return {
@@ -45,6 +46,7 @@ def read_choice(site: str, password_hash: str = "") -> dict[str, Any] | None:
         "openings": openings.get("openings", []),
         "seen": sorted(gone_through(log.get("log", {}))),
         "wishes": (wishes or {}).get("games", []),
+        "players": (players or {}).get("names", []),
     }
 
 
@@ -76,7 +78,8 @@ def update_top_games(
         store.save()
     rarity = Rarity(masters)
     known = Known(games, now)
-    added = pick(store, watches, watch_list.waiting, seen, known, rarity, now, wishes)
+    followed = store.choice.get("players", [])
+    added = pick(store, watches, watch_list.waiting, seen, known, rarity, now, wishes, followed)
     store.save()
     log(f"Picked {len(added)} new Model Games.")
     # What the Player asked for is ready first.
@@ -90,9 +93,11 @@ def update_top_games(
         checkpoint()
 
 
-def _order(entry: Mapping[str, Any]) -> tuple[bool, bool, int, str]:
-    """What the Player asked for comes first, and then the games with written comments."""
-    return not entry["wished"], not entry["written"], entry["picked"], entry["id"]
+def _order(entry: Mapping[str, Any]) -> tuple[bool, bool, bool, int, str]:
+    """What the Player asked for comes first, then the games of Followed Players, and then the
+    ones with written comments."""
+    asked, followed, written = entry["wished"], entry["followed"], entry["written"]
+    return not asked, not followed, not written, entry["picked"], entry["id"]
 
 
 def site_files(
@@ -113,6 +118,7 @@ def site_files(
     files: dict[str, Any] = {}
     listed = []
     picks = store.picks()
+    followed = store.choice.get("players", [])
     seen = [key for key in store.choice.get("seen", []) if key in picks]
     seen.sort(key=lambda key: -store.picked[key])
     old = set(seen[SEEN_KEPT:])
@@ -145,6 +151,7 @@ def site_files(
             "written": comments["written"],
             "seen": game_id in seen,
             "wished": game_id in store.choice.get("wishes", []),
+            "followed": found.model in followed,
         }
         files[f"model-{game_id}.json"] = {**about, **comments}
         listed.append(about)
@@ -172,6 +179,8 @@ def site_files(
         ],
         "waiting": watch_list.waiting,
         "starting": [{"name": name, "colour": colour} for name, colour in names.items()],
-        "players": role_models(store.pool.values(), watch_list.watches, Rarity(masters), now),
+        "players": role_models(
+            store.pool.values(), watch_list.watches, Rarity(masters), now, followed
+        ),
     }
     return files

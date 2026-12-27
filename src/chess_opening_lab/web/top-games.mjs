@@ -8,7 +8,7 @@ import { parseKnownLines } from "./openings-search.mjs";
 import { PracticeLog } from "./practice-log.mjs";
 import { differenceText, ownGameMoves, ownGameText, readTreeAddress, TopMoves, treeAddress } from "./top-moves.mjs";
 import { chartText } from "./walkthrough-view.mjs";
-import { asChosen, followed, isSame, nameOf, playerText, withWish } from "./watches.mjs";
+import { asChosen, followed, isSame, nameOf, playerText, withPlayer, withWish } from "./watches.mjs";
 
 const app = document.getElementById("top-games-app");
 const log = new PracticeLog();
@@ -21,6 +21,7 @@ let index = null; // top-games.json
 let saved = []; // the Saved Openings
 let chosen = null; // { watches, waiting }, both null until the Player has chosen
 let wishes = []; // the ids of the games that the Player asked comments for
+let followedNames = []; // the names of the Followed Players
 let names = null; // of the Named Lines, once the form is used
 let view = {};
 
@@ -45,7 +46,7 @@ function gameHtml(game) {
   return `<li><a href="#${id}"><span class="tag">${escapeHtml(opening)}</span>
     <b>${escapeHtml(white)} <small>${ratings[0]}</small><br>${escapeHtml(black)} <small>${ratings[1]}</small></b>
     <span>${escapeHtml(facts.filter(Boolean).join(", "))}.</span>
-    <small>${escapeHtml(event)}, ${day(date)}${written ? ". With extra comments by Claude" : ""}${wished ? ". You asked for it" : ""}</small></a></li>`;
+    <small>${escapeHtml(event)}, ${day(date)}${written ? ". With extra comments by Claude" : ""}${wished ? ". You asked for it" : ""}${followedNames.includes(game[colour]) ? `. You follow ${escapeHtml(model)}` : ""}</small></a></li>`;
 }
 
 function gamesHtml() {
@@ -84,6 +85,31 @@ async function wish(id) {
   if (view === own) render();
 }
 
+async function follow(name) {
+  const own = view;
+  const before = followedNames;
+  const next = withPlayer(followedNames, name);
+  if (!next) own.wishProblem = "You follow thirty players already. Stop following one of them first.";
+  else {
+    followedNames = next;
+    own.wishProblem = "";
+    render();
+    try {
+      await ask("api/players", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ names: next }) });
+    } catch {
+      followedNames = before;
+      own.wishProblem = "That couldn't be saved. Check your connection and try again.";
+    }
+  }
+  if (view === own) render();
+}
+
+const followHtml = (name) => {
+  const on = followedNames.includes(name);
+  return `<p>${button("player", on ? "Stop following" : "Follow", "quiet small", `data-name="${escapeHtml(name)}" aria-label="${on ? "Stop following" : "Follow"} ${escapeHtml(name)}"`)}
+    ${on ? "The next update picks one of their games for you, when there is a good one." : ""}</p>`;
+};
+
 const wishProblemHtml = () => (view.wishProblem ? `<p class="bad" role="alert">${escapeHtml(view.wishProblem)}</p>` : "");
 
 function ownGamesHtml(mine, colour, tree) {
@@ -115,14 +141,14 @@ function playersHtml() {
   if (!groups.length) return "";
   const cards = groups.map(({ watch, players }) => {
     const about = index.watches.find(({ id }) => id === watch);
-    const rows = players.map((player) => `<li><details data-player="${escapeHtml(`${watch} ${player.name}`)}" ${view.open?.has(`${watch} ${player.name}`) ? "open" : ""}><summary><b>${escapeHtml(player.name)}</b> <small>${player.rating}</small>
-        <span>${escapeHtml(playerText(player))}</span></summary>
+    const rows = players.map((player) => `<li><details data-player="${escapeHtml(`${watch} ${player.name}`)}" ${view.open?.has(`${watch} ${player.name}`) ? "open" : ""}><summary><b>${escapeHtml(player.name)}</b> <small>${player.rating}${followedNames.includes(player.name) ? ", you follow them" : ""}</small>
+        <span>${escapeHtml(playerText(player))}</span></summary>${followHtml(player.name)}
       <ul>${player.closest.map(({ id, url, opponent, date, result, moves }) => `<li><a href="${escapeHtml(url)}">${escapeHtml(opponent)}</a>
         <small>${RESULTS[result]}, ${day(date)}</small><br>${markedMoves(moves.split(" "), about.colour)}<br>${wishHtml(id)}</li>`).join("")}</ul></details></li>`);
     return `<article><h3 class="plain">${escapeHtml(about.name)} <small>as ${colourName(about.colour)}</small></h3><ul class="role-models">${rows.join("")}</ul></article>`;
   });
   return `<h2 id="players">Who plays your lines</h2>
-    <p>The strong players who were in your openings most often in the last year. A game counts for more when it follows moves of yours that few others play. Open a name to see the games that come closest to your lines.</p>
+    <p>The strong players who were in your openings most often in the last year. A game counts for more when it follows moves of yours that few others play. Open a name to see the games that come closest to your lines, and to follow a player. One game of each player you follow is always among the ones that wait for you, when there is a good one.</p>
     ${wishProblemHtml()}<div class="groups">${cards.join("")}</div>`;
 }
 
@@ -149,6 +175,7 @@ function watchesHtml() {
       <datalist id="opening-names">${(names ?? []).map((name) => `<option value="${escapeHtml(name)}">`).join("")}</datalist>
       <select name="colour" aria-label="Your colour"><option value="white">as White</option><option value="black">as Black</option></select>
       <button type="submit">Follow</button></form>
+    ${followedNames.length ? `<p>You also follow these players:</p><ul class="watches">${followedNames.map((name) => `<li><b>${escapeHtml(name)}</b> ${button("player", "Stop following", "quiet", `data-name="${escapeHtml(name)}" aria-label="Stop following ${escapeHtml(name)}"`)}</li>`).join("")}</ul>` : ""}
     <p><label>Games waiting at a time <select name="waiting">${options.join("")}</select></label></p>
     <p class="status ${view.problem ? "bad" : ""}" role="status">${escapeHtml(view.said ?? "")}</p>`;
 }
@@ -220,9 +247,10 @@ function render() {
 }
 
 async function load() {
-  const [games, openings, watches, asked] = await Promise.all(
-    [ask("top-games.json"), ask("api/openings"), ask("api/watches"), ask("api/wishes"), log.load()]);
+  const [games, openings, watches, asked, followedPlayers] = await Promise.all(
+    [ask("top-games.json"), ask("api/openings"), ask("api/watches"), ask("api/wishes"), ask("api/players"), log.load()]);
   wishes = asked.games;
+  followedNames = followedPlayers.names;
   saved = openings.openings;
   chosen = watches;
   index = games;
@@ -275,6 +303,7 @@ app.addEventListener("click", (event) => {
     return choose(asChosen(chosen, left), `You no longer follow ${nameOf(gone, saved).name}. Its waiting games go away with the next update.`);
   }
   if (action === "wish") return wish(target.dataset.id);
+  if (action === "player") return follow(target.dataset.name);
   if (action === "add") return add({ opening: target.dataset.opening });
   view.exercise.actions[action](target.dataset);
   return render();

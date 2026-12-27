@@ -45,6 +45,8 @@ KNOWN_PLIES = 30
 KNOWN_TIMES = 2
 # A move that hardly any master plays counts as this many bits.
 MAX_BITS = 4.0
+# What a game is worth more when the Player follows the one who played it (see value).
+FOLLOWED = 4.0
 YEAR = timedelta(days=365)
 
 
@@ -332,11 +334,13 @@ def is_model(found: Found) -> bool:
     )
 
 
-def value(found: Found, known: Known, rarity: Rarity, now: datetime) -> float:
+def value(
+    found: Found, known: Known, rarity: Rarity, now: datetime, followed: Collection[str] = ()
+) -> float:
     """How much there is to learn from a game. Most of it is how special the moves are that it
     shares with the Player's lines. The rest is worth about a point each: how far the Player's
     Games go along with it, strong players, a good result, time to think, and a new game.
-    Written comments are worth more than all of them."""
+    A Followed Player is worth more than each of them, and written comments more than all."""
     keys = keys_of(found.game.moves[:KNOWN_PLIES])
     age = max(0, (now - played_at(found.game)).days)
     return (
@@ -349,6 +353,7 @@ def value(found: Found, known: Known, rarity: Rarity, now: datetime) -> float:
         + thinking(found.game)
         + max(0.0, 1 - age / 365)
         + (1.0 if age <= NEW_DAYS else 0.0)
+        + (FOLLOWED if found.model in followed else 0.0)
         + (10.0 if note_of(found.game.id) else 0.0)
     )
 
@@ -369,10 +374,12 @@ def pick(
     rarity: Rarity,
     now: datetime,
     wishes: Collection[str] = (),
+    followed: Collection[str] = (),
 ) -> list[Found]:
     """Pick the Player's `wishes`, and then games until `waiting` of them are waiting for the
     Player. The Watches take turns. When nothing is missing, at most one game that has waited
-    long gives way to a new one, but never a wish."""
+    long gives way to a new one, but never a wish. Of each player in
+    `followed`, one game waits as long as there is one."""
     queue = [found for key, found in store.picks().items() if key not in seen]
     ids = [watch.id for watch in watches]
     # A Watch that was removed takes its games along.
@@ -380,8 +387,12 @@ def pick(
         if found.watch not in ids:
             del store.picked[found.game.id]
     queue = [found for found in queue if found.watch in ids]
+
+    def worth(found: Found) -> float:
+        return value(found, known, rarity, now, followed)
+
     values = {
-        found.game.id: value(found, known, rarity, now)
+        found.game.id: worth(found)
         for found in store.pool.values()
         if is_model(found) and found.game.id not in store.picked
     }
@@ -412,7 +423,21 @@ def pick(
         asked = next((f for (w, key), f in store.pool.items() if key == wish and w in ids), None)
         if asked is not None and wish not in store.picked and wish not in seen:
             add(asked)
-    _make_room(store, queue, ids, waiting, wishes, best, lambda f: value(f, known, rarity, now))
+    _make_room(store, queue, ids, waiting, wishes, best, worth)
+    for name in followed:
+        if not any(found.model == name for found in queue):
+            theirs = [
+                found
+                for found in store.pool.values()
+                if found.model == name
+                and found.watch in ids
+                and found.game.id in values
+                and found.game.id not in store.picked
+            ]
+            chosen = max(theirs, key=lambda f: (values[f.game.id], f.game.id), default=None)
+            kept = [f for f in queue if f.game.id in wishes or f.model in followed]
+            if chosen and (len(queue) < waiting or _give_way(store, queue, kept, chosen, worth)):
+                add(chosen)
     open_watches = list(ids)
     while len(queue) < waiting and open_watches:
         counts = Counter(found.watch for found in queue)
@@ -456,6 +481,25 @@ def _make_room(
         counts[most] -= 1
         counts[least] += 1
         kept_free += 1
+
+
+def _give_way(
+    store: TopGameStore,
+    queue: list[Found],
+    kept: Sequence[Found],
+    chosen: Found,
+    worth: Callable[[Found], float],
+) -> bool:
+    """Take the least good game out of the queue for `chosen`, one of the same Watch if there is
+    one. False when all of them are `kept`."""
+    others = [found for found in queue if found not in kept]
+    spare = [found for found in others if found.watch == chosen.watch] or others
+    if not spare:
+        return False
+    gone = min(spare, key=worth)
+    queue.remove(gone)
+    del store.picked[gone.game.id]
+    return True
 
 
 def _refresh_oldest(

@@ -301,6 +301,10 @@ _Avoid_: Example game, Game (that is the Player's own), Walkthrough (that judges
 A strong player who was in one of the Watches at least twice in the last year, with the Player's colour. Moves that few others play, and a second opening they share with the Player, put them higher.
 _Avoid_: Favourite player, idol
 
+**Followed Player**:
+A Role Model whose games the Player wants to see. One of their Model Games always waits for the Player, when there is a good one.
+_Avoid_: Favourite player, Watch (that is an opening)
+
 **Wish**:
 A game of top players that the Player asked comments for. It becomes a Model Game with the next nightly update, even when enough others wait. There is room for ten.
 _Avoid_: Request, order

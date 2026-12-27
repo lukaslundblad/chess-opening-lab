@@ -402,6 +402,45 @@ def test_a_wish_comes_even_when_enough_games_wait(tmp_path: Path) -> None:
     assert "weakweak" in store.picked
 
 
+def test_one_game_of_a_followed_player_always_waits(tmp_path: Path) -> None:
+    others = [master_game(game_id=letter * 8) for letter in "abc"]
+    theirs = [
+        master_game(game_id=name, black="Fay Followed", result="1-0")
+        for name in ("xxxxxxxx", "yyyyyyyy")
+    ]
+    store = store_with(tmp_path, *others, *theirs)
+    watches = [saved_watch(SAVED)]
+
+    def update(followed: tuple[str, ...], *seen: str, wishes: tuple[str, ...] = ()) -> list[str]:
+        known = Known([], NOW)
+        added = pick(store, watches, 2, seen, known, Rarity(None), NOW, wishes, followed)
+        return [found.game.id for found in added]
+
+    # Losses are picked last, until the Player follows the one who lost.
+    assert not {"xxxxxxxx", "yyyyyyyy"} & set(update(()))
+    assert update(("Fay Followed", "Not Here")) == ["yyyyyyyy"]
+    assert len(store.picked) == 2
+    assert update(("Fay Followed",)) == []
+    # The next one comes after the first, and then there are no more.
+    assert update(("Fay Followed",), "yyyyyyyy") == ["xxxxxxxx"]
+    assert "Fay Followed" not in [
+        store.pool["saved-french", key].model
+        for key in update(("Fay Followed",), "xxxxxxxx", "yyyyyyyy")
+    ]
+
+
+def test_a_wish_does_not_give_way_to_a_followed_player(tmp_path: Path) -> None:
+    store = store_with(
+        tmp_path,
+        master_game(game_id="aaaaaaaa"),
+        master_game(game_id="xxxxxxxx", black="Fay Followed"),
+    )
+    known, rarity = Known([], NOW), Rarity(None)
+    wishes = ["aaaaaaaa"]
+    pick(store, [saved_watch(SAVED)], 1, (), known, rarity, NOW, wishes, ["Fay Followed"])
+    assert list(store.picked) == ["aaaaaaaa"]
+
+
 def test_short_or_weak_games_are_not_picked(tmp_path: Path) -> None:
     store = store_with(
         tmp_path,
@@ -440,6 +479,22 @@ def test_special_moves_say_more_than_common_ones() -> None:
         counts["a7a6"] = 900
     assert Rarity(masters).of(common) == 0
     assert Rarity(special).of(common) > 5
+
+
+def test_a_followed_player_stays_among_the_role_models() -> None:
+    games = [
+        master_game(game_id=f"{name}{n}".ljust(8, "x"), black=f"Player {name}")
+        for name in "abcdefgh"
+        for n in range(2 if name == "h" else 3)
+    ]
+    watch, pool = saved_watch(SAVED), [found(game) for game in games]
+
+    def names(followed: tuple[str, ...]) -> list[str]:
+        [group] = role_models(pool, [watch], Rarity(None), NOW, followed)
+        return [player["name"] for player in group["players"]]
+
+    assert names(()) == [f"Player {name}" for name in "abcdef"]
+    assert names(("Player h", "Player a")) == [*names(()), "Player h"]
 
 
 def test_role_models_play_the_same_lines_more_than_once() -> None:
@@ -685,11 +740,13 @@ def test_the_choice_is_read_from_the_website(monkeypatch: pytest.MonkeyPatch) ->
     assert choice is not None
     assert choice["seen"] == ["aaaaaaaa"]
     assert [w.name for w in watches_of(choice, {}).watches] == ["My French"]
-    assert choice["wishes"] == []  # the website may not know them yet
+    assert choice["wishes"] == choice["players"] == []  # the website may not know them yet
     answers["wishes"] = {"games": ["bbbbbbbb"]}
+    answers["players"] = {"names": ["Ann Example"]}
     choice = read_choice("https://site.example")
     assert choice is not None
     assert choice["wishes"] == ["bbbbbbbb"]
+    assert choice["players"] == ["Ann Example"]
     # With a part missing, nothing is changed.
     del answers["practice"]
     assert read_choice("https://site.example") is None

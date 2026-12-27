@@ -85,3 +85,15 @@ test("the moves of top players can be explored on the board", async ({ page, pre
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Your moves and theirs" })).toBeVisible();
 });
+
+test("a player can be followed", async ({ page, press }) => {
+  await page.goto("top-games.html#players");
+  const player = page.locator(".role-models details").first();
+  await press(player.locator("summary"));
+  await press(player.getByRole("button", { name: /^Follow / }));
+  await expect(player.locator("summary")).toContainText("you follow them");
+  await page.reload();
+  await expect(page.getByText("You also follow these players:")).toBeVisible();
+  await press(page.locator(".watches").getByRole("button", { name: /^Stop following / }).last());
+  await expect(page.getByText("You also follow these players:")).toBeHidden();
+});

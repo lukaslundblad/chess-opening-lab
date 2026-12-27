@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -20,12 +20,16 @@ SHOWN_GAMES = 5
 
 
 def role_models(
-    pool: Iterable[Found], watches: Sequence[Watch], rarity: Rarity, now: datetime
+    pool: Iterable[Found],
+    watches: Sequence[Watch],
+    rarity: Rarity,
+    now: datetime,
+    followed: Collection[str] = (),
 ) -> list[dict[str, Any]]:
     """For each Watch, the players with the Player's colour who were in it most in the last year.
     Every game counts for how special the moves are that it shares with the Player's lines, so
     that someone with the same rare answer comes before someone who only plays a French. So does
-    someone who shares two openings with the Player."""
+    someone who shares two openings with the Player. The ones in `followed` are always listed."""
     order = {watch.id: watch for watch in watches}
     groups: dict[tuple[str, str], list[Found]] = {}
     everywhere: dict[str, Counter[str]] = {}
@@ -48,12 +52,13 @@ def role_models(
             bonus = SHARED_BONUS if watch.colour in colours else 1.0
             rows.append((bonus * sum(likeness.values()), name, games, likeness))
         rows.sort(key=lambda row: (-row[0], row[1]))
+        shown = [*rows[:SHOWN], *(row for row in rows[SHOWN:] if row[1] in followed)]
         out.append(
             {
                 "watch": watch.id,
                 "players": [
                     _player(name, games, likeness, everywhere[name], order)
-                    for _, name, games, likeness in rows[:SHOWN]
+                    for _, name, games, likeness in shown
                 ],
             }
         )
