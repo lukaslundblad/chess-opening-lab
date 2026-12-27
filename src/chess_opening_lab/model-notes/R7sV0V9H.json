@@ -1,0 +1,42 @@
+{
+  "intro": [
+    "A French where Black gives up the centre with 4...dxe4 and gets the bishop pair for it. It comes from the play-in of the Chess.com Open 2026, with ten minutes each.",
+    "For thirty moves nothing much happens, and that is the lesson. Black waits without weak points, and White is the one who loses patience."
+  ],
+  "moves": {
+    "3": "Black was asked a question with 2.Nc3 and answers with the French. 3.e4 leads straight to it.",
+    "7": "The Burn Variation. Black takes on e4 and gets an easy position to play. The price is a little less space.",
+    "9": "This breaks the pin, so the threat to take twice on f6 is not dangerous.",
+    "11": "The solid way. Taking with the g-pawn is just as good, but then the king has less shelter. Black now has the bishop pair.",
+    "15": "The bishop steps back so that White can't trade it. With two bishops you want to keep both.",
+    "19": "The freeing move of the French. Black trades the c-pawn for White's d-pawn, and the lack of space is gone.",
+    "23": "The queen looks at b2 and d4 at the same time, so White has to use a move on c3.",
+    "25": "Black offers to trade knights. The side with less space likes to trade.",
+    "29": "Black asks the knight what it wants. 15...Bd7 was a little more exact.",
+    "33": "It looks passive, but the bishop guards f7 and stays away from trades. From e8 it can come back at any time.",
+    "39": "All the black pieces are in play. Nobody has an advantage worth speaking of, and there is nothing White can attack.",
+    "45": "Both players go back and forth. Black is happy to wait.",
+    "56": "White runs out of patience and pushes the pawns in front of their own king. The computer doesn't mind yet, but from now on White has to be exact.",
+    "58": "White trades the strong knight on e5 for a knight that did little. Black's bishop is now free to use the diagonal to h3.",
+    "63": "Black closes the door. The pawns on g5 and g6 block each other, and now the dark squares around both kings matter.",
+    "66": "The mistake. The rook leaves the middle for an attack that isn't there, and the pawn on g5 falls.",
+    "67": "Black simply takes. When your opponent attacks with too few pieces, taking the pawn is often the best defence.",
+    "68": "Looks dangerous, but the rook is alone on h7 and has no way back.",
+    "69": "The strongest move of the game. Black offers the queens, and without queens White's attack is over while the pawn is gone.",
+    "73": "The pawn attacks the knight on d4 and opens the way for the bishop on d7. White can't guard everything.",
+    "77": "Black takes the knight and is winning.",
+    "85": "The bishop gets out of the way of the rook and covers the king. Black's pieces now work together, and White's rooks don't.",
+    "95": "With seconds on the clock Black takes the safe way and trades queens. 48...Rc1+ won faster, but a piece more is enough.",
+    "101": "White resigned. After 52.Kg2 fxe6 Black has a rook more."
+  },
+  "lessons": [
+    "After 4...dxe4 in the French, play for ...c5. When it works, you have no weak points and the two bishops.",
+    "In an equal position you don't have to do something. Improve your pieces and let the other player take the risk.",
+    "Against an attack with few pieces, offer the queens."
+  ],
+  "guess": [
+    19,
+    67,
+    69
+  ]
+}

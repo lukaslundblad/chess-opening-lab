@@ -1,0 +1,43 @@
+{
+  "intro": [
+    "A Catalan with White from the Speed Chess Championship final, with three minutes and one second a move. Both players make mistakes, so read it for the plans and not for perfect moves.",
+    "White gives a pawn on c4 for space and an attack on the kingside. Black defends well for a while and then lets White's knight settle on e5."
+  ],
+  "moves": {
+    "7": "Black holds d5 with the c-pawn. It is solid, but the bishop on c8 has to wait.",
+    "8": "White plays the Catalan setup against this too. The pawn on c4 is not guarded, and 5...dxc4 is a real answer to it.",
+    "14": "The queen guards c4 and gets ready for e4. That push is White's main plan when Black waits with ...c6 and ...Nbd7.",
+    "16": "The break. White has more pieces behind it than Black can bring against it.",
+    "17": "Too slow. Black should trade on e4 and answer with ...e5, because the side with less space needs trades.",
+    "18": "White takes the space and chases the knight that guards the king.",
+    "19": "This should have cost Black a pawn. The knight had to step back to e8 first.",
+    "20": "White misses a chance. 11.Qxc4 takes the pawn back and attacks c6, and after 11...Nd5 12.Qxc6 White is a pawn up. Now Black keeps the extra pawn.",
+    "21": "The knight gets the best square on the board, and Black is a pawn up.",
+    "26": "White has given the pawn and plays on the king. The queen, the knight and the bishop on c1 all look that way.",
+    "31": "Black opens the f-file and gets rid of the pawn on e5 that took so much space.",
+    "35": "The first slip. The bishop was the right piece to take with. On f6 the rook stands where White's bishop can attack it.",
+    "36": "The knight lands on e5, where no black pawn can chase it. The computer likes 19.Re1 first a little more.",
+    "37": "Black loses the thread. The knight on e5 had to be asked at once with 19...Bd6.",
+    "38": "The Catalan bishop joins the attack. From e4 it looks at h7 and at the knight on d5.",
+    "40": "White attacks the rook on f6. Now many pieces hang together, and Black has less than a minute for the rest of the game.",
+    "41": "A big mistake. 22.Qh5 would now win at once, because the queen attacks the rook on e8 and the pawn on h7 at the same time.",
+    "42": "White misses it too, but the attack on h7 is still strong.",
+    "48": "White takes the rook for the bishop. After that White is ahead in material, and Black has only the pawn on c3 to hope for.",
+    "50": "The knight goes for the second rook too. 26.Nxc6 was a little better, because it takes a pawn on the way.",
+    "58": "The queen comes back into the game with an attack on c6 and d4.",
+    "60": "White gives the rook back for the bishop and the last strong pawn. The queen then checks on the long diagonal.",
+    "80": "White collects one more weak pawn. The rest of the game is about stopping the pawn on c3.",
+    "100": "The queens are gone, and a rook against a bishop is enough. White's rook only has to watch c1.",
+    "108": "The game ends here, and White won. A rook against a bishop is too much, even with the pawn on c2."
+  },
+  "lessons": [
+    "In the Catalan against ...c6 and ...Nbd7, put the queen behind c4 and play e4. If Black waits, you get space for free.",
+    "When Black takes on c4 while your pawn is on e5, look at Qxc4 first. The pawn on c6 is often weak.",
+    "A knight on e5 and a bishop on e4 are worth more than a pawn when Black's king has few defenders."
+  ],
+  "guess": [
+    16,
+    36,
+    48
+  ]
+}

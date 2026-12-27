@@ -284,7 +284,7 @@ What the page remembers of Practice: for each line or exercise, how often the Pl
 _Avoid_: History, statistics, score
 
 **Today**:
-The few minutes of Practice that the page puts together from what is due in the Practice Log, new Lessons where the Player's usual moves cost them most, a Rule, Puzzles, a Lost Win and, once a day, a Model Game.
+The few minutes of Practice that the page puts together from what is due in the Practice Log, new Lessons where the Player's usual moves cost them most, a Rule, Puzzles, a few Quick Decisions, a Lost Win and, once a day, a Model Game.
 _Avoid_: Session, daily challenge
 
 ### Following top players

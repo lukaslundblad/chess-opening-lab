@@ -81,3 +81,15 @@ test("the rounds go on through the list, and leaving stops the clock", () => {
   round.actions["again-quick"]();
   assert.equal(round.round.length, 1);
 });
+
+test("in Today, a round ends with the way on to the next task", () => {
+  const round = new QuickRound([decision("a")], { redraw: () => {}, onResult: () => {}, single: true, every: () => () => {} });
+  round.actions.begin();
+  assert.equal(round.finished, false);
+  round.play("Nf3");
+  round.actions["next-quick"]();
+  assert.equal(round.finished, true);
+  const page = round.html(input, () => "<b>the next task</b>");
+  assert.match(page, /1 of 1 good move in time.*the next task/s);
+  assert.doesNotMatch(page, /The same again/);
+});

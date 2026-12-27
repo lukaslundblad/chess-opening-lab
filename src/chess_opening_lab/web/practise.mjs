@@ -86,9 +86,10 @@ async function keepMove(item, ply, san) {
 }
 
 const TODAYS_PUZZLES = 2;
+const TODAYS_QUICK_MOVES = 3;
 
-// What Today is made of: the lines to practise, a line of a Rule, two Puzzles, a Lost Win and
-// a game of top players in one of the Player's openings.
+// What Today is made of: the lines to practise, a line of a Rule, two Puzzles, three Quick
+// Decisions, a Lost Win and a game of top players in one of the Player's openings.
 async function planToday() {
   const [openings, games, sets, lostWins, puzzles] = await Promise.all([
     allOpenings(),
@@ -110,9 +111,15 @@ async function planToday() {
   for (const key of nextUp(puzzles.map(keyOf), log.entries, now, TODAYS_PUZZLES)) {
     tasks.push({ kind: "puzzle", key, puzzle: puzzles.find((p) => keyOf(p) === key) });
   }
+  // Before their first update, the Quick Decisions and the Model Games are missing, and Today
+  // goes on without them.
+  const decisions = await file("quick-decisions.json").catch(() => []);
+  const quick = nextUp(decisions.map(quickKey), log.entries, now, TODAYS_QUICK_MOVES);
+  if (quick.length) {
+    tasks.push({ kind: "quick", key: "quick", decisions: quick.map((key) => decisions.find((d) => quickKey(d) === key)) });
+  }
   const [win] = nextUp(lostWins.games.map((g) => `win:${g.id}`), log.entries, now);
   if (win) tasks.push({ kind: "win", key: win, lostWins });
-  // Without the list, such as before the first update, Today goes on without a game.
   const topGames = await file("top-games.json").catch(() => ({ games: [] }));
   const model = todaysGame(topGames.games, log.entries, now);
   if (model) tasks.push({ kind: "model", key: `model:${model.id}`, about: model, game: await file(`model-${model.id}.json`) });
@@ -153,6 +160,16 @@ const puzzleExercise = (puzzles, options) =>
     ...options,
   });
 
+const quickRound = (decisions, options) =>
+  new QuickRound(decisions, {
+    redraw: render,
+    onResult: (decision, ok) => {
+      if (view.tasks) view.results.push(ok);
+      remember(quickKey(decision), ok);
+    },
+    ...options,
+  });
+
 function startTask() {
   const [task, ...rest] = view.tasks;
   view.exercise?.stop();
@@ -162,7 +179,8 @@ function startTask() {
     view.exercise = clockExercise(task.lostWins, { index, single: true });
   } else if (task.kind === "model") {
     view.exercise = new ModelGame(task.game, { redraw: render, onDone: () => remember(task.key, true) });
-  } else if (task.kind === "puzzle") view.exercise = puzzleExercise([task.puzzle], { single: true });
+  } else if (task.kind === "quick") view.exercise = quickRound(task.decisions, { single: true });
+  else if (task.kind === "puzzle") view.exercise = puzzleExercise([task.puzzle], { single: true });
   else {
     view.exercise = new LinePractice([task], {
       redraw: render,
@@ -201,12 +219,13 @@ const TASK_NAMES = {
   ],
   rule: (task) => ["A rule", task.opening.name],
   puzzle: ({ puzzle }) => [puzzle.chance ? "A chance you missed" : "A mistake of your own", `against ${puzzle.opponent}`],
+  quick: ({ decisions }) => ["Quick moves", `${plural(decisions.length, "position")} where you thought long, five seconds each`],
   win: () => ["Win a won position", "against the clock"],
   model: ({ about }) => ["A game of top players", `in your ${about.opening}: ${about.white} against ${about.black}`],
 };
 // Learning the moves and then playing them from memory takes twice as long.
 const LEARNING_SECONDS = 30;
-const TASK_SECONDS = { line: 30, rule: 20, puzzle: 30, win: 60, model: 300 };
+const TASK_SECONDS = { line: 30, rule: 20, puzzle: 30, quick: 40, win: 60, model: 300 };
 
 function todayHtml() {
   const { plan, problem } = view;
@@ -268,7 +287,7 @@ function sessionHtml() {
   const title = task.kind === "win" ? "" : `<h2 class="page-title">${task.kind === "rule" ? about : name}</h2>`;
   const body = exercise.html(input, () => `<div class="actions">${next}</div>`);
   // These can be left before they are over.
-  const after = ["win", "model"].includes(task.kind) && !(task.kind === "model" && exercise.done)
+  const after = ["win", "model", "quick"].includes(task.kind) && !(task.kind === "model" && exercise.done) && !(task.kind === "quick" && exercise.finished)
     ? `<div class="actions">${exercise.finished ? next : button("next-task", "Skip", "quiet")}</div>`
     : "";
   return `<p class="count">Task ${total - tasks.length} of ${total}</p>${title}${body}${after}`;
@@ -542,7 +561,7 @@ async function openPage() {
       const first = new Set(nextUp(decisions.map(quickKey), log.entries, Date.now(), decisions.length));
       const order = [...decisions].sort((a, b) => first.has(quickKey(b)) - first.has(quickKey(a)));
       if (view !== own) return;
-      if (order.length) own.exercise = new QuickRound(order, { redraw: render, onResult: (decision, ok) => remember(quickKey(decision), ok) });
+      if (order.length) own.exercise = quickRound(order);
       else own.problem = "There is nothing here yet. The nightly report looks for long thinks in your newest games.";
     } else if (page === "games" || page === "missing") {
       const [openings, games] = await Promise.all([allOpenings(), file("game-moves.json"), log.load()]);

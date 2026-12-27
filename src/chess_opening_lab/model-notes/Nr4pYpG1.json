@@ -1,0 +1,38 @@
+{
+  "intro": [
+    "A short Dutch where Black mates with a queen sacrifice on move 26. It comes from the play-in of the Chess.com Open 2026, with ten minutes each.",
+    "Black doesn't build a Stonewall here. The pawn on f5 and the bishop on b7 hold e4 together, and in the end the same bishop decides the game."
+  ],
+  "moves": {
+    "1": "The Dutch works against 1.Nf3 too. White can still play e4, but here the game goes back to normal lines.",
+    "5": "This opens the bishop on f8 and gives f5 support. With White's bishop on f4, Black also gets ready to offer a trade with ...Bd6.",
+    "7": "White has not played c4, so there is less pressure on the centre. Black has time to put the bishop on b7, where it looks at e4 and further to g2 and h1.",
+    "11": "Black offers to trade White's active bishop. If White takes, ...cxd6 gives Black one more pawn to guard e5.",
+    "15": "Black takes at the right moment. White has to recapture with the e-pawn, and then the pawn on d4 has lost its best support.",
+    "17": "At once against d4. After a trade on f4 this is the plan to remember: hit the centre from the side.",
+    "18": "Natural, but it's the first real mistake. After ...cxd4 White is left with a lonely pawn on d4 that needs guarding for the whole game. Castling first was fine.",
+    "21": "Every piece looks at the weak pawn on d4.",
+    "22": "Too slow. White's king is still in the middle, and the pawns on d4 and f4 both need help. Black could play 12...Qc7 now and win the pawn on f4 or something better.",
+    "25": "The knight takes the best square on the board. No white pawn can chase it away from d5, and it attacks f4.",
+    "33": "The start of the attack. The knight has to go back, and then ...g5 comes.",
+    "35": "White's king has a pawn on g3 and one on h3, so Black opens lines there. Black's own king is safe because White's pieces stand far from it.",
+    "38": "The losing move. It looks active, but the knight is traded and nothing defends the kingside any more. 20.Qd2 was needed to guard against ...f4.",
+    "41": "The queen attacks h3, and ...f4 or ...Nf4 can follow. White has no good way to guard everything.",
+    "43": "A calm move with a clear idea: the rook on f8 can now go to h8, in line with White's king.",
+    "44": "White wants to guard h3 with the rook. It puts the rook on the diagonal of the bishop on b7, with only the knight on d5 between them.",
+    "45": "The queen is given for mate. Look at the line from b7 to h1: as soon as the knight moves, the bishop hits the king and the rook.",
+    "47": "The king has to step back to the diagonal. 25.Qh5 only makes it take longer.",
+    "49": "Check from two pieces at once, the knight and the bishop. Against a double check only a king move helps. 25...Nf4+ mates just as fast.",
+    "51": "Mate. The bishop on b7 guards the rook, and the knight on e3 guards the king's way out on f1."
+  },
+  "lessons": [
+    "In the Dutch with ...b6, the bishop on b7 is your best attacker. Keep an eye on the long diagonal, even when a piece of your own stands in the way.",
+    "When White recaptures on f4 with the e-pawn, play ...c5 fast. The pawn on d4 becomes a target.",
+    "Before you start with ...g5, check that White's pieces are far away from your king. Here they were."
+  ],
+  "guess": [
+    17,
+    35,
+    45
+  ]
+}

@@ -19,9 +19,10 @@ export const quickKey = ({ id }) => `quick:${id}`;
 export class QuickRound {
   // `decisions` in the order to play them, of which a round takes the next few. `onResult` hears
   // for each one whether a good move came in time. `now` gives milliseconds, and `every` calls a
-  // function again and again until what it returns is called.
-  constructor(decisions, { redraw, onResult, now = () => performance.now(), compare = compareMoves, every = repeat }) {
-    Object.assign(this, { decisions, redraw, onResult, now, compare, every, first: 0 });
+  // function again and again until what it returns is called. `single` leaves out what comes
+  // after the round, because Today goes on by itself.
+  constructor(decisions, { redraw, onResult, single = false, now = () => performance.now(), compare = compareMoves, every = repeat }) {
+    Object.assign(this, { decisions, redraw, onResult, single, now, compare, every, first: 0 });
     this.reset();
   }
 
@@ -52,6 +53,10 @@ export class QuickRound {
 
   get spent() {
     return (this.now() - this.since) / 1000;
+  }
+
+  get finished() {
+    return this.state === "over";
   }
 
   tick() {
@@ -101,9 +106,10 @@ export class QuickRound {
   // -------------------------------------------------------------------------------------
   // The page
 
-  html(input) {
+  // `after` gives what to show when the round is over, in place of its own buttons.
+  html(input, after) {
     const { state, current } = this;
-    if (state === "over") return this.overHtml();
+    if (state === "over") return this.overHtml(after);
     const chess = this.position();
     const playing = state === "running";
     const board = boardHtml(chess, { flipped: current.colour === "black", ...(playing && input.marks(chess)) });
@@ -137,14 +143,14 @@ export class QuickRound {
       <p class="count">${gameLink(current)}</p>`;
   }
 
-  overHtml() {
+  overHtml(after) {
     const { results, round } = this;
     const good = results.filter((result) => result.good).length;
     const average = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
     const more = this.first + ROUND < this.decisions.length;
     return `<h3 class="plain">${good} of ${plural(results.length, "good move")} in time</h3>
       <p>You took ${seconds(average(results.map(({ spent }) => spent)))} for each. In the games it was ${seconds(average(round.map((decision) => decision.seconds)))}.</p>
-      <div class="actions">${more ? button("more-quick", "Next round") : ""}${button("again-quick", "The same again", "quiet")}</div>`;
+      ${this.single ? after() : `<div class="actions">${more ? button("more-quick", "Next round") : ""}${button("again-quick", "The same again", "quiet")}</div>`}`;
   }
 
   // Draws the time that is left without drawing the page again.

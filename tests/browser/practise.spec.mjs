@@ -72,3 +72,20 @@ test("quick moves count down, and say what was good", async ({ page, press }) =>
   await expect(page.getByRole("heading", { name: "Time is up." })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/In the game you played \S+ after \d+ seconds\./)).toBeVisible();
 });
+
+test("Today has quick moves, which can be skipped", async ({ page, press }) => {
+  // Without lines, Rules and Puzzles, the quick moves come first.
+  await page.route("**/demo-start.json", async (route) => {
+    const start = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...start, openings: [] } });
+  });
+  for (const name of ["frequent-openings", "practice", "puzzles"]) {
+    await page.route(`**/${name}.json`, (route) => route.fulfill({ json: [] }));
+  }
+  await page.goto("practise.html#today");
+  await expect(page.getByRole("heading", { name: "Quick moves" })).toBeVisible();
+  await press(page.getByRole("button", { name: "Start", exact: true }));
+  await expect(page.locator(".countdown")).toBeVisible();
+  await press(page.getByRole("button", { name: "Skip" }));
+  await expect(page.getByText(/^Task 2 of \d+$/)).toBeVisible();
+});
