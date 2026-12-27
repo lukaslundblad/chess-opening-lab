@@ -27,6 +27,14 @@ test("a game can be gone through from one key moment to the next", async ({ page
   await expect(page.getByText("2 games you have been through")).toBeVisible();
 });
 
+test("links at the top lead to the parts of the long page", async ({ page, press }) => {
+  await page.goto("top-games.html");
+  const parts = page.getByRole("navigation", { name: "Parts of this page" });
+  await press(parts.getByRole("link", { name: "Who plays your lines" }));
+  await expect(page.getByRole("heading", { name: "Who plays your lines" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Waiting for you" })).not.toBeInViewport();
+});
+
 test("the opening to follow can be chosen, and stays chosen", async ({ page, press }) => {
   await page.goto("top-games.html#following");
   const follows = page.locator(".watches li");

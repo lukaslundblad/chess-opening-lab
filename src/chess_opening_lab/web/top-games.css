@@ -1,6 +1,8 @@
-#top-games-app > h2:first-child { border: 0; margin-top: 1.5rem; padding: 0; }
 /* The top players' games. The page also loads openings.css, practise.css and walkthrough.css,
    and the Practise page loads this file for the game in Today. */
+#top-games-app > h2:first-child, .parts + h2 { border: 0; margin-top: 1.5rem; padding: 0; }
+.parts { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; margin-top: 1rem; }
+.parts a { padding: .45rem 0; }
 .model .comment { min-height: 13rem; }
 .model .controls button { min-height: 2.75rem; }
 .versus { background: var(--card); border-left: 3px solid var(--wood); border-radius: 0 8px 8px 0; padding: .6rem .8rem; }

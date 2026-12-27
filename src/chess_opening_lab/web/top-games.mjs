@@ -219,8 +219,16 @@ function watchesHtml() {
     <p class="status ${view.problem ? "bad" : ""}" role="status">${escapeHtml(view.said ?? "")}</p>`;
 }
 
-const listHtml = () => `${gamesHtml()}${movesHtml()}${playersHtml()}${recentHtml()}${watchesHtml()}
+// The page is long, so links at the top lead to the parts below the first one.
+const PARTS = { moves: "Your moves and theirs", players: "Who plays your lines", recent: "New games", following: "What you follow" };
+
+function listHtml() {
+  const parts = `${gamesHtml()}${movesHtml()}${playersHtml()}${recentHtml()}${watchesHtml()}`;
+  const links = Object.entries(PARTS).filter(([id]) => parts.includes(`<h2 id="${id}">`));
+  return `<nav class="parts" aria-label="Parts of this page">${links.map(([id, name]) => `<a href="#${id}">${name}</a>`).join("")}</nav>
+  ${parts}
   <p class="count">The games come from the <a href="https://lichess.org/broadcast">broadcasts on Lichess</a>, which shares them under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>`;
+}
 
 async function choose(next, said) {
   const own = view;
@@ -333,7 +341,7 @@ async function openPage() {
   }
   if (view !== own) return;
   render();
-  if (own.page === "list" && ["waiting", "moves", "players", "recent", "following"].includes(id)) document.getElementById(id)?.scrollIntoView();
+  if (own.page === "list" && (id === "waiting" || id in PARTS)) document.getElementById(id)?.scrollIntoView();
 }
 
 app.addEventListener("click", (event) => {

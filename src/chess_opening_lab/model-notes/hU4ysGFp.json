@@ -1,0 +1,50 @@
+{
+  "intro": [
+    "An Exchange French with Black, with 90 minutes for each player. Many people call this variation a draw. Here Black castles on the other side, and it becomes a race.",
+    "The setup is easy to remember: ...Nc6, ...Bg4, ...Bd6, ...Nge7, ...Qd7, ...f6 and castling queenside."
+  ],
+  "moves": {
+    "5": "The pawns are the same on both sides now. Whoever wants to win has to make a difference, and Black does it with where the king goes.",
+    "7": "The knight comes out in front of the c-pawn. It hits d4, and the queenside gets empty for castling there.",
+    "9": "The bishop pins the knight on f3, which guards d4.",
+    "11": "The bishop looks at h2, where White's king is about to live.",
+    "13": "The knight goes to e7 and not f6. The f-pawn stays free, and a rook check on e1 does nothing.",
+    "14": "White starts an attack where Black hasn't even castled yet. Bringing out a piece was more useful.",
+    "15": "The last square before castling queenside is empty now.",
+    "17": "A small move that takes b5 from White's knight and bishop.",
+    "19": "The pawn guards e5 and g5, so White's pieces have no good way into Black's kingside.",
+    "20": "White opens the middle, but the pawn on c3 was the one that held d4.",
+    "21": "Black takes, and d4 has to be guarded by pieces from now on.",
+    "23": "The rook comes to d8 at the same time, behind the bishop and the queen. When the bishop moves, all of it looks at d4.",
+    "24": "White is in a hurry and gives a pawn to open lines. It costs more than it brings.",
+    "25": "Black takes it. An attack with pawns is only dangerous when the pieces behind it are ready.",
+    "27": "The second capture, and Black is a pawn up with a safe king.",
+    "29": "The queen guards the bishop on b4.",
+    "31": "The knight guards the bishop once more, and attacks the pawns on d4 and a5.",
+    "33": "The bishop attacks the rook on b1. Taking on f3 first and then on d4 was stronger, because the knight on f3 was the piece that held White's game together.",
+    "34": "White gives the rook and gets two pieces for it. That is a good try in a bad position.",
+    "37": "The bishop gets out of danger, and the pawn on c6 can be taken next.",
+    "41": "Black breaks the pawns in front of White's king. 21...Bd5 was better, but this makes White's game much harder to play.",
+    "43": "The rook goes up the open file and attacks the bishop on c4. From here it can also go to the kingside.",
+    "47": "Both rooks are on the d-file now. White has the two bishops, but also a weak king and six minutes left.",
+    "49": "The queen goes to the middle of the board. White's queen has to move or be traded.",
+    "51": "A check that drives the king into the corner.",
+    "56": "The rook attacks the queen and leaves the first rank. White has about a minute.",
+    "57": "The queen steps away. 29...R8d5 would have been stronger, because it trades the rook that defends.",
+    "61": "The queen goes in on the second rank and looks at f2.",
+    "62": "White wants to take on c7 and leaves the king alone. 32.Kg2 held the game.",
+    "63": "The rook guards c7 and attacks the queen. Defending with a threat is the best way to defend.",
+    "65": "Black threatens mate on f1.",
+    "67": "The rook comes to the second rank, and the next threat is mate on h2. White gave up."
+  },
+  "lessons": [
+    "In the Exchange French, castle on the other side when you want to win. The setup with ...Nc6, ...Bg4, ...Qd7 and ...O-O-O works against most quiet moves.",
+    "When White plays c4, take on c4 and point your pieces at d4. No pawn can guard it then.",
+    "When the pawns in front of a king are broken, keep the queens on. It gets harder to defend with little time."
+  ],
+  "guess": [
+    17,
+    31,
+    49
+  ]
+}

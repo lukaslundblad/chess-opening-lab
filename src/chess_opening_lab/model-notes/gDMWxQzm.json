@@ -1,0 +1,40 @@
+{
+  "intro": [
+    "A short Exchange French, won by Black in 20 moves, with 90 minutes for each player.",
+    "White gives a pawn for quick development, and has enough for it for a while. Then one careless move costs the queen."
+  ],
+  "moves": {
+    "5": "The Exchange. The position is even, and the game is about who brings the pieces out better.",
+    "7": "Black doesn't copy White and goes for the middle at once. The price is a pawn on d5 that no other pawn guards.",
+    "11": "The knight comes out and hits d4.",
+    "13": "The bishop pins the knight that guards d4. This is the moment where White has to be careful.",
+    "14": "White lets the pawn on d4 go. It can be played, but only because the bishop pair and the open lines give something back.",
+    "15": "One more piece out before anything is taken.",
+    "17": "Black takes the knight and the pawn on d4 loses its guard.",
+    "19": "The knight takes the pawn and attacks the queen.",
+    "20": "White's queen attacks the pawn on g7.",
+    "21": "The bishop guards g7 and the knight on d4 in one move.",
+    "23": "The other knight closes the e-file, so there is no check on e1 to worry about.",
+    "25": "With a pawn more, every trade is welcome.",
+    "27": "The knight attacks the queen, and guards g7 again. Three moves in a row, Black has defended with a gain of time.",
+    "28": "White wants to stop Black from castling.",
+    "29": "The king steps aside. 15...Nc6 was a bit safer, but White would win the pawn on d5 back.",
+    "30": "The queen goes to a square with few ways out. 16.Qh5 was better.",
+    "31": "The pawn takes g4 from the queen, and the rook can come out by way of h6.",
+    "33": "The rook joins the game without castling. That is a good trick when the king stands on f8.",
+    "35": "The queen guards d5 and the knight on e6.",
+    "36": "The mistake that loses the game. The fourth rank was the queen's last way out, and the bishop blocks it.",
+    "37": "The knight attacks the queen, and there is no safe square for it.",
+    "39": "Black takes the rook. The queen on h4 and the bishop on c4 are both attacked, so White gave up."
+  },
+  "lessons": [
+    "Against 4.Bd3 you can play ...c5 at once. You get a single pawn on d5 and pieces that come out fast.",
+    "When the knight on f3 is the only guard of d4, taking it wins the pawn. Count the guards after every ...Bg4.",
+    "A queen near your pieces can be in danger. Look at which squares it has left, and take them away one by one."
+  ],
+  "guess": [
+    19,
+    27,
+    37
+  ]
+}
