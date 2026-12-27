@@ -176,7 +176,7 @@ export class TopMoves {
       <div><p class="path">${path.length ? markedMoves(path, data.colour) : "The first move"}</p>
         <p class="status" role="status">${escapeHtml(this.said)}</p>
         ${this.movesHtml()}${gamesFrom(this.places.map(([game]) => game), data.colour, this.extra)}
-        <div class="actions"><a class="button quiet" href="openings.html#add=${encodeURIComponent(movesText(path))}" ${path.length ? "" : "hidden"}>Add these moves to My openings</a></div></div></div>`;
+        <div class="actions"><a class="button quiet" href="openings.html#add-${data.colour}=${encodeURIComponent(movesText(path))}" ${path.length ? "" : "hidden"}>Add these moves to My openings</a></div></div></div>`;
   }
 
   movesHtml() {

@@ -32,7 +32,7 @@ test("a game that came with another move order counts as well", () => {
   const page = tree.html(input);
   assert.match(page, /What top players chose with your colour.*2\.\.\.d5.*67%.*75%.*3 games, got 50%.*2\.\.\.a6.*nobody.*and you 4 times/s);
   assert.doesNotMatch(page, /aren't counted/);
-  assert.match(page, /openings\.html#add=1\.e4%20e6%202\.d4"/);
+  assert.match(page, /openings\.html#add-black=1\.e4%20e6%202\.d4"/);
   tree.go("c5");
   assert.match(tree.html(input), /aren't followed further.*Ed against Flo.*draw/s);
   tree.key("ArrowLeft");

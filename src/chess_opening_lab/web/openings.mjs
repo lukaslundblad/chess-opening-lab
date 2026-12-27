@@ -564,7 +564,7 @@ const pastedItems = ({ lines, notes, colour, opening, name, game }) =>
 
 // Shows a copied or shared text on the board, ready to save in the opening it was pasted in,
 // or else in the one it continues. Throws an Error to show when it can't be read.
-async function showPaste(text, openingId) {
+async function showPaste(text, openingId, colour) {
   let read;
   try {
     read = readPaste(text, app.dataset.player);
@@ -580,7 +580,8 @@ async function showPaste(text, openingId) {
   history.pushState(null, "", openingId ? `#${openingId}/find` : "#find");
   openPage({ pasted: { title: items.length > 1 ? "Pasted lines" : "Pasted line", items, total: items.length } });
   const [first] = items;
-  view.target = openingId || closestOpening(openings, first.moves, first.colour)?.id || "";
+  view.target = openingId || closestOpening(openings, first.moves, first.colour ?? colour)?.id || "";
+  view.colour = openings.find((o) => o.id === view.target)?.colour ?? colour ?? view.colour;
   // With side variations the Player chooses. They often want one of them, not the whole game.
   if (items.length === 1) pick(first);
   render();
@@ -1046,11 +1047,13 @@ document.addEventListener("keydown", (event) => {
 // The address says what is open: "#" is the list, "#<id>" one Saved Opening, and "#find" or
 // "#<id>/find" the search. "#sheet" is the Answer Sheet, and
 // "#sheet/<name>" the one for an opponent. "#try/<id>" practises lines from the Strengths page or a study page. "#add=<text>"
-// shows a text shared from another app, such as a chess.com link or PGN. Practice is not kept
+// shows a text shared from another app, such as a chess.com link or PGN, and "#add-black=<text>"
+// says that the Player has Black in it. "#add-black~<id>=<text>" is for that Saved Opening. Practice is not kept
 // in the address, so opening its link starts it afresh.
 function openPage({ pasted } = {}) {
   view.practice?.stop();
-  if (location.hash.startsWith("#add=")) return openShared(location.hash.slice(5));
+  const shared = /^#add(?:-(white|black))?(?:~([\w-]+))?=(.*)$/s.exec(location.hash);
+  if (shared) return openShared(shared[3], shared[1], shared[2]);
   const [id, page] = location.hash.slice(1).split("/");
   if (id === "try") return practiseBorrowed(page);
   if (id === "sheet") return openSheet(page && decodeURIComponent(page));
@@ -1122,7 +1125,7 @@ async function practiseBorrowed(id) {
   say(problem, "bad");
 }
 
-async function openShared(encoded) {
+async function openShared(encoded, colour, id) {
   let text = encoded;
   try {
     text = decodeURIComponent(encoded);
@@ -1133,7 +1136,7 @@ async function openShared(encoded) {
   history.replaceState(null, "", location.pathname);
   openPage();
   try {
-    await showPaste(text);
+    await showPaste(text, openings.find((o) => o.id === id)?.id, colour);
   } catch (error) {
     view.form = "paste";
     render();

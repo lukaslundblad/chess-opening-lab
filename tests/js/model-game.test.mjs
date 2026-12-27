@@ -43,7 +43,7 @@ test("the key moments come one after the other, with a stop before a move to gue
   // The guess is asked right after 3.exd5, which is a key moment too. Going on shows its answer.
   assert.deepEqual(places, [2, 5, 6, 8]);
   assert.deepEqual(done, ["AbCd1234"]);
-  assert.match(page(), /What to take with you.*Take back with the pawn.*THE END/s);
+  assert.match(page(), /What to take with you.*Take back with the pawn.*openings\.html#add-black=1\.\S+.*THE END/s);
   game.go(3);
   game.go(8);
   assert.equal(done.length, 1);

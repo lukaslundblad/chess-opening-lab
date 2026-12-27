@@ -3,13 +3,15 @@
 // first. The comments come from model_comments.py. Used by the page of the top players' games
 // and by Today.
 import { boardHtml } from "./board.mjs";
-import { colourName, escapeHtml, firstMoves, markedMoves, plural } from "./html.mjs";
+import { colourName, escapeHtml, firstMoves, markedMoves, movesText, plural } from "./html.mjs";
 import { compareMoves } from "./move-judge.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
 import { chartPart, movesPart } from "./walkthrough-view.mjs";
 
 // How many moves the Player guesses when they play along.
 const PLAY_ALONG = 15;
+// How much of the game can become a line in My openings.
+const OPENING_MOVES = 10;
 
 export const keyOf = ({ id }) => `model:${id}`;
 
@@ -256,7 +258,16 @@ export class ModelGame {
   }
 
   lessonsHtml() {
-    return `${this.scoreHtml()}<h3 class="lessons">What to take with you</h3><ul>${this.data.lessons.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>`;
+    return `${this.scoreHtml()}<h3 class="lessons">What to take with you</h3><ul>${this.data.lessons.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul>${this.addHtml()}`;
+  }
+
+  // The opening of the game as a line for My openings, up to a move of the model player.
+  addHtml() {
+    const { moves, colour, watch } = this.data;
+    // The Watch on a Saved Opening has its id, and the others are called "white:Catalan Opening".
+    const into = watch && !watch.includes(":") ? `~${watch}` : "";
+    const line = moves.slice(0, 2 * OPENING_MOVES - (colour === "white" ? 1 : 0));
+    return `<div class="actions"><a class="button quiet" href="openings.html#add-${colour}${into}=${encodeURIComponent(movesText(line))}">Add the first ${OPENING_MOVES} moves to My openings</a></div>`;
   }
 
   // How the guesses went, once there were a few.

@@ -21,6 +21,7 @@ test("a game can be gone through from one key moment to the next", async ({ page
   }
   expect(guessed).toBe(true);
   await expect(page.getByRole("heading", { name: "What to take with you" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add the first 10 moves to My openings" })).toBeVisible();
   await press(page.getByRole("link", { name: "All games" }));
   await expect(waiting).toHaveCount(4);
   await expect(page.getByText("2 games you have been through")).toBeVisible();
@@ -109,4 +110,16 @@ test("an opening can be played against the moves that top players met", async ({
   await expectNoSidewaysScroll(page);
   await press(again);
   await expect(page.getByRole("button", { name: "Show their move" })).toBeVisible();
+});
+
+test("the opening of a game can be saved in the Saved Opening it belongs to", async ({ page, press }) => {
+  await page.goto("top-games.html");
+  await press(page.locator(".model-games a", { hasText: "My Caro-Kann" }).first());
+  for (let i = 0; i < 40; i += 1) {
+    if (await page.getByRole("heading", { name: "What to take with you" }).isVisible()) break;
+    await press(page.locator("[data-action=next-key]"));
+  }
+  await press(page.getByRole("link", { name: "Add the first 10 moves to My openings" }));
+  await expect(page.locator("select[name=target] option:checked")).toHaveText(/My Caro-Kann/);
+  await expect(page.getByRole("button", { name: /^Save up to 10\.\.\./ })).toBeVisible();
 });
