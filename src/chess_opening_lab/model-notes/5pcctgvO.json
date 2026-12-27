@@ -1,0 +1,59 @@
+{
+  "intro": [
+    "The Steinitz variation of the French, with Black winning against one of the best players in the world. It is a rapid game with 25 minutes each.",
+    "The first half is slow. Black closes the queenside, trades the bad bishop and waits. The second half is a race where Black gives a rook for a bishop to get passed pawns."
+  ],
+  "moves": {
+    "7": "The knight steps back and not to e4. From d7 it helps ...c5 and looks at e5.",
+    "8": "White holds e5 with a second pawn and takes space on the kingside.",
+    "9": "The French break. White's middle stands on d4, so that is where Black hits it.",
+    "11": "One more piece that attacks d4.",
+    "13": "A quiet move that prepares ...b5. White has more space on the kingside, and Black takes it on the other side.",
+    "17": "Black's play is on the queenside, and the pawns lead it.",
+    "19": "The queen comes to the diagonal of d4. Castling first was a little more exact.",
+    "20": "The knight goes back so that c3 can guard d4. It also gets out of the way of ...b4.",
+    "23": "The king goes to safety before anything opens.",
+    "25": "Black trades on d4, and the c-file is open for the rooks.",
+    "27": "The pawn takes c3 from White's knight.",
+    "29": "The plan every French player should know. The bishop on c8 is the bad one, and here it gets traded for White's good one.",
+    "31": "The rook takes the open file.",
+    "35": "The trade is done. Black's worst piece is gone.",
+    "37": "The queen looks at d3, a square that no white pawn guards any more.",
+    "39": "Black stops White's f5 for good. The pawn on e6 needs a guard from now on.",
+    "43": "The bishop had nothing to do on e7. By way of d8 it gets to b6 and looks at d4.",
+    "44": "White puts the rooks on the kingside. Now the c-file belongs to Black.",
+    "47": "The bishop has arrived, and d4 has to be guarded all the time.",
+    "54": "White has four minutes left and lets Black's queen into d3.",
+    "55": "The pawn drives the knight away before anything else.",
+    "57": "Black opens the file where the rook on f8 stands.",
+    "59": "The queen goes in. 30...Ng6, with an attack on f4, was even stronger.",
+    "65": "The queens come off, and Black still has the weak pawn on d4 to play against.",
+    "67": "The pawn on d4 falls after thirty moves of pressure. White can take the knight, but then the rook on c1 is lost.",
+    "69": "Black has a rook and a pawn for two pieces now.",
+    "73": "Black opens the kingside for the rook. Both players have less than a minute.",
+    "75": "A passed pawn on the f-file is born.",
+    "77": "The rook attacks the pawn on b3 and the knight on f3.",
+    "79": "The other rook attacks the bishop on b6.",
+    "81": "One move, two attacks: the bishop on b6 and the knight on d7.",
+    "85": "Black takes the pawn that has held the whole position since move 4. 43...Rxf3 first was more exact.",
+    "89": "Black lets the rook on c3 go for the bishop. In return the b-pawn becomes a passed pawn on c3.",
+    "91": "There it is. White's rook has to watch it from now on.",
+    "97": "The king takes part. In an endgame it is a strong piece.",
+    "105": "The king goes in front of White's king and helps the pawns.",
+    "107": "The third passed pawn starts to walk.",
+    "109": "White has won a pawn on the queenside, but Black's are faster.",
+    "115": "Three pawns next to each other, all close to the end.",
+    "119": "A check that sends White's king to the edge.",
+    "123": "White gave up. The pawns can't be stopped."
+  },
+  "lessons": [
+    "Trade the bad bishop with ...b5, ...b4 and ...Ba6. After that the French is a comfortable game.",
+    "The pawn on d4 is the target for the whole game. Every piece that has nothing to do can be pointed at it.",
+    "Passed pawns with a king next to them are worth more than a piece. Count who is faster before you count the pieces."
+  ],
+  "guess": [
+    43,
+    67,
+    81
+  ]
+}
