@@ -32,7 +32,7 @@ test("an opening can be written down, kept, practised and thrown away", async ({
   await expect(page.getByRole("heading", { name: "Practise Scotch for the test" })).toBeVisible();
   // Stockfish compares a move that isn't the line's.
   await move("g2", "g4");
-  await expect(statusOf(page)).toContainText(/^g4 is .+ worse than the move to find\. Try again\.$/);
+  await expect(statusOf(page)).toContainText(/^g4 is .+ worse than the move to find\. Black answers \S+ Try again\.$/);
   await move("e2", "e4");
   await move("g1", "f3");
   await move("d2", "d4");

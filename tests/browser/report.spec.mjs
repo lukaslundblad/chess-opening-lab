@@ -73,6 +73,9 @@ test("Strengths and Weaknesses are shown one at a time", async ({ page, press })
 });
 
 test("a Game can be saved as a Favourite, opened again and taken away", async ({ page, press }) => {
+  // The star changes before the Demo has stored it, and leaving the page at once would stop that.
+  const stored = (count) => expect.poll(() => page.evaluate(() =>
+    Object.keys(localStorage).filter((key) => key.includes(":favourite:")).length)).toBe(count);
   const star = (scope) => scope.getByRole("button", { name: /^Favourite: the game against / });
   await page.goto("index.html");
   const row = page.locator("#games-out tbody tr").first();
@@ -84,6 +87,7 @@ test("a Game can be saved as a Favourite, opened again and taken away", async ({
   await page.locator("#opening").fill("no such opening");
   await page.locator("#opening").fill("");
   await expect(star(row)).toHaveAttribute("aria-pressed", "true");
+  await stored(1);
 
   await press(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Favourites" }));
   const saved = page.locator(".favourites li");
@@ -97,6 +101,7 @@ test("a Game can be saved as a Favourite, opened again and taken away", async ({
   await page.goto("favourites.html");
   await press(star(saved));
   await expect(star(saved)).toHaveAttribute("aria-pressed", "false");
+  await stored(0);
   await page.reload();
   await expect(page.getByText("You have no favourite games yet.")).toBeVisible();
 });

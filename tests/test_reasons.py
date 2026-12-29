@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import chess
 
 from chess_opening_lab.reasons import reasons_for
@@ -69,3 +72,14 @@ def test_a_move_always_gets_a_reason() -> None:
 
 def test_making_room_for_a_later_move() -> None:
     assert "makes room for Bg7" in reasons("d4", "g6", "c4 Bg7")
+
+
+def test_a_pawn_attacks_a_piece() -> None:
+    assert reasons("e4 e6 d4 d5 Nc3 Nf6", "e5")[0] == "attacks the knight on f6"
+
+
+def test_the_browser_is_held_to_the_same_reasons() -> None:
+    """tests/js/reasons.test.mjs checks reasons.mjs against the same list."""
+    cases = json.loads((Path(__file__).parent / "reasons.json").read_text())
+    for case in cases:
+        assert reasons(case["moves"], case["san"], case["following"]) == case["reasons"], case

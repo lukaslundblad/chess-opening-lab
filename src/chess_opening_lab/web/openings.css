@@ -90,3 +90,15 @@ textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px 
 .small-print { color: var(--muted); font-size: .9rem; }
 .lookup { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: 1rem 0; }
 .lookup input { display: block; }
+/* A Trial, and what is good about a position when a line is over. */
+.position { margin-bottom: 1.2rem; }
+.position h4 { margin: .9rem 0 .2rem; font-size: 1rem; }
+.why { padding-left: 1.4rem; }
+.why li { margin-bottom: .5rem; }
+.position ul { margin: 0; padding-left: 1.4rem; }
+.trial .controls button { min-height: 2.75rem; }
+.spots { flex-wrap: wrap; }
+.spots button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tries { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.tries button { width: 100%; min-height: 2.75rem; text-align: left; }
+.tries span { color: var(--muted); font-weight: 400; }

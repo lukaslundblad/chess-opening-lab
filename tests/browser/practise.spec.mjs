@@ -1,5 +1,5 @@
 // The Practise tab and the Walkthrough.
-import { expect, statusOf, test } from "./demo.mjs";
+import { expect, expectNoSidewaysScroll, statusOf, test } from "./demo.mjs";
 
 test("Today starts with a line, and a hint helps to play it", async ({ page, press, move }) => {
   await page.goto("practise.html");
@@ -166,4 +166,30 @@ test("Today has quick moves, which can be skipped", async ({ page, press }) => {
   await expect(page.locator(".countdown")).toBeVisible();
   await press(page.getByRole("button", { name: "Skip" }));
   await expect(page.getByText(/^Task 2 of \d+$/)).toBeVisible();
+});
+
+test("a worse move is explained, and other moves can be tried", async ({ page, press, move }) => {
+  const line = { id: "a", name: "", moves: "d4 d5 c4 Bf5 cxd5 Nf6 Nf3".split(" "), start: 6 };
+  await page.route("**/practice.json", (route) => route.fulfill({
+    json: [{ id: "asked", kind: "rule", name: "Take on d5", colour: "white", notes: {}, lines: [line] }],
+  }));
+  await page.goto("openings.html#try/asked");
+  await move("d1", "b3");
+  await expect(statusOf(page)).toContainText(/^Qb3 is \d\.\d pawns worse than the move to find\. Black answers 4\.\.\.Qxd5\./);
+  await press(page.getByRole("button", { name: "See why Qb3 is worse" }));
+  await expect(page.getByText("But Black answers 4...Qxd5")).toBeVisible();
+  // The answer has been played on the board, and the right move isn't given away.
+  await expect(page.locator('[data-square="d5"]')).toHaveAttribute("aria-label", /black queen/);
+  await expect(page.locator(".trial")).not.toContainText("Nf3");
+  await press(page.getByRole("button", { name: "Back to practice" }));
+  await move("g1", "f3");
+  await expect(statusOf(page)).toContainText("Line done.");
+  await expect(page.getByRole("heading", { name: "What to do next" })).toBeVisible();
+  await expect(page.getByText(/^You are (a little|clearly) better/)).toBeVisible();
+  await press(page.getByRole("button", { name: "Try other moves" }));
+  await press(page.getByRole("button", { name: /^Qb3/ }));
+  await expect(page.getByText(/After 4\.Nf3 you meet the same 4\.\.\.Qxd5 with/)).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await press(page.getByRole("button", { name: "Back to the line" }));
+  await expect(page.getByRole("heading", { name: "Your position" })).toBeVisible();
 });

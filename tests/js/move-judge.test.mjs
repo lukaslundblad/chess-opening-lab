@@ -32,13 +32,17 @@ const G4 = "rnbqkbnr/pppppppp/8/8/6P1";
 test("a move is good when it is about as good as the wanted one", async () => {
   // The Evaluations are from the side to move, which is the opponent.
   const { judge: j, asked } = judge({ [D4]: "cp -30", [E4]: "cp -10", [G4]: "cp 80" });
-  assert.deepEqual(await Promise.all([j.compare(START, "d4", "e4"), j.compare(START, "d4", "g4")]), [
-    { good: true, cost: 20 },
-    { good: false, cost: 110 },
-  ]);
-  assert.equal(asked.length, 3); // the wanted move is only looked at once
+  const [close, far] = await Promise.all([j.compare(START, "d4", "e4"), j.compare(START, "d4", "g4")]);
+  const best = { value: 30, line: ["a7a6"] };
+  assert.deepEqual(close, { good: true, cost: 20, best, own: { value: 10, line: ["a7a6"] } });
+  assert.deepEqual(far, { good: false, cost: 110, best, own: { value: -80, line: ["a7a6"] } });
+  // The wanted move is only looked at once, but a close call is looked at again for longer.
+  assert.equal(asked.filter((fen) => fen.startsWith(G4)).length, 1);
+  assert.equal(asked.filter((fen) => fen.startsWith(D4)).length, 2);
+  assert.equal(asked.filter((fen) => fen.startsWith(E4)).length, 2);
   // A better move than the line's own is good too.
-  assert.deepEqual(await j.compare(START, "e4", "d4"), { good: true, cost: 0 });
+  const { good, cost } = await j.compare(START, "e4", "d4");
+  assert.deepEqual([good, cost], [true, 0]);
 });
 
 test("when both moves win easily, it doesn't matter by how much", async () => {
@@ -60,4 +64,12 @@ test("without Stockfish there is no verdict", async () => {
   assert.equal(await new MoveJudge(() => { throw new Error("no worker"); }).compare(START, "d4", "e4"), null);
   const silent = new MoveJudge(() => ({ postMessage() {} }), 5);
   assert.equal(await silent.compare(START, "d4", "e4"), null);
+});
+
+test("a position is looked at for the side to move", async () => {
+  const { judge: j } = judge({ [D4]: "cp -30" });
+  assert.deepEqual(await j.look(`${D4}/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1`), { value: -30, line: ["a7a6"] });
+  const mated = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3";
+  assert.deepEqual(await j.look(mated), { value: -10_000, line: [] });
+  assert.equal(await new MoveJudge(() => { throw new Error("no worker"); }).look(START), null);
 });

@@ -1,5 +1,6 @@
 // Why a move of a line is played, for Practice to say after a right answer. The nightly report
-// works the Reasons out (see line_reasons.py), so a line saved today has them tomorrow.
+// works the Reasons out (see line_reasons.py), and for a line saved today Practice reads them from
+// the board itself (see explain.mjs).
 import { positionsOf } from "./main-moves.mjs";
 
 let reasons = {};

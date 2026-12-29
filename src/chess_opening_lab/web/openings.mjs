@@ -907,7 +907,8 @@ app.addEventListener("click", async (event) => {
   const target = event.target.closest("[data-action]");
   if (!target) return;
   const before = view.page;
-  const result = await ACTIONS[target.dataset.action](target.dataset);
+  const { action } = target.dataset;
+  const result = await (ACTIONS[action] ?? view.practice.actions[action])(target.dataset);
   if (view.page === before && result !== "shown") render();
 });
 

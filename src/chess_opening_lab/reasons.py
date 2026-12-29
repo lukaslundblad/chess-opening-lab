@@ -126,6 +126,17 @@ def _pawn_reasons(
     challenged = [sq for sq in attacked if sq in enemy_pawns]
     if challenged:
         found.append("challenges the pawn on " + _squares(challenged))
+    pieces = [
+        sq
+        for sq in attacked
+        if (enemy := after.piece_at(sq)) is not None
+        and enemy.color != side
+        and enemy.piece_type not in (chess.PAWN, chess.KING)
+    ]
+    if pieces:
+        most = max(pieces, key=lambda sq: VALUES[after.piece_type_at(sq) or chess.PAWN])
+        name = PIECE_NAMES[after.piece_type_at(most) or chess.PAWN]
+        found.append(f"attacks the {name} on {chess.square_name(most)}")
     relative_rank = chess.square_rank(to) if side == chess.WHITE else 7 - chess.square_rank(to)
     if relative_rank >= 4:
         found.append("gains space")

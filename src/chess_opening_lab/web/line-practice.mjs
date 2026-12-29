@@ -2,11 +2,13 @@
 // by My openings for the lines of one opening, and by Today for lines of several. A line with a
 // Lesson that is new to the Player is shown first, move by move, and then asked from memory.
 import { boardHtml } from "./board.mjs";
+import { describePosition, reasonText, sansOf } from "./explain.mjs";
 import { colourName, escapeHtml, plural } from "./html.mjs";
 import { beforeText, isWorse, reasonOf, stepAt, WORSE } from "./lessons.mjs";
 import { reasonFor } from "./line-reasons.mjs";
-import { compareMoves, howMuchWorse } from "./move-judge.mjs";
+import { compareMoves, howMuchWorse, lookAt } from "./move-judge.mjs";
 import { fullLabel, isPlayersTurn, judgeMove, moveLabel, noteKey, positionAfter } from "./openings-model.mjs";
+import { Trial } from "./trial.mjs";
 
 const REPLY_DELAY_MS = 450;
 // A move that loses more than this (centipawns) is a slip, and not a move to keep.
@@ -16,10 +18,10 @@ export class LinePractice {
   // `items` are { opening, line } in the order to practise them, with a `lesson` and whether to
   // `learn` it first if there is one (see practiceItem in lessons.mjs). `redraw` is called after every
   // change, and `onResult(item, misses)` when a line is finished. `compare` judges a move that
-  // isn't the line's (see move-judge.mjs). `keepMove(item, ply, san)` makes a move the Player's
+  // isn't the line's, and `look` a position (see move-judge.mjs). `keepMove(item, ply, san)` makes a move the Player's
   // Main Move and resolves to the item to go on with, or null; without it that isn't offered.
-  constructor(items, { redraw, onResult = () => {}, compare = compareMoves, keepMove = null }) {
-    Object.assign(this, { queue: items, redraw, onResult, compare, keepMove, results: [], timer: null });
+  constructor(items, { redraw, onResult = () => {}, compare = compareMoves, look = lookAt, keepMove = null }) {
+    Object.assign(this, { queue: items, redraw, onResult, compare, look, keepMove, results: [], timer: null, trial: null });
     this.nextLine();
   }
 
@@ -44,12 +46,12 @@ export class LinePractice {
   }
 
   position() {
-    return positionAfter(this.moves);
+    return this.trial?.position() ?? positionAfter(this.moves);
   }
 
   nextLine() {
     [this.item, ...this.queue] = this.queue;
-    Object.assign(this, { misses: 0, done: false, learning: Boolean(this.item.learn) });
+    Object.assign(this, { misses: 0, done: false, ending: null, tried: new Map(), learning: Boolean(this.item.learn) });
     this.begin(this.taskText());
   }
 
@@ -74,9 +76,10 @@ export class LinePractice {
 
   // `told` is whether the Player has been told the move to play now, and `tries` how many worse
   // ones they have played. `checking` is the move that Stockfish is looking at, and `other` a
-  // move of the Player's that they can keep instead.
+  // move of the Player's that they can keep instead. `asked` is the last other move they played
+  // here, { san, good }, which they can see the answer to.
   newMove() {
-    Object.assign(this, { hint: null, told: false, tries: 0, checking: null, other: "" });
+    Object.assign(this, { hint: null, told: false, tries: 0, checking: null, other: "", asked: null });
   }
 
   // What the Lesson says about the move to play now.
@@ -86,6 +89,7 @@ export class LinePractice {
 
   stop() {
     this.checking = null;
+    this.trial?.stop();
     clearTimeout(this.timer);
   }
 
@@ -108,6 +112,7 @@ export class LinePractice {
       const over = this.misses ? "Line done." : "Line done without a mistake.";
       this.say(this.status.text.replace("Right.", over) || over, this.misses ? "" : "ok");
       this.onResult(this.item, this.misses);
+      this.describe();
     } else if (!isPlayersTurn(opening.colour, this.ply)) {
       this.timer = setTimeout(() => {
         this.ply += 1;
@@ -120,12 +125,84 @@ export class LinePractice {
     }
   }
 
+  // What is good about the position that the line ends in, and what to do next.
+  async describe() {
+    const { moves } = this;
+    const { colour } = this.item.opening;
+    const ending = { loading: true };
+    this.ending = ending;
+    const look = await this.look(positionAfter(moves).fen());
+    if (this.ending !== ending) return; // the Player has gone on meanwhile
+    this.ending = describePosition(moves, colour, look);
+    this.redraw();
+  }
+
+  // The Player's moves in this line that they can try others for: the ones they have found, and
+  // the one they are looking for when they have already missed it.
+  get spots() {
+    const { opening, line } = this.item;
+    const own = [];
+    for (let ply = line.start ?? 0; ply < Math.min(this.ply, line.moves.length); ply += 1) {
+      if (isPlayersTurn(opening.colour, ply)) own.push({ before: line.moves.slice(0, ply), wanted: line.moves[ply] });
+    }
+    return own;
+  }
+
+  // Opens a Trial, with `san` as its first move: in the position on the board, or without one
+  // in place of the Player's last move.
+  openTrial(san = "") {
+    const { opening, line } = this.item;
+    const { ply } = this;
+    clearTimeout(this.timer);
+    Object.assign(this, { selected: null, promotion: null, checking: null });
+    const spots = san ? [{ before: line.moves.slice(0, ply), wanted: line.moves[ply] }] : this.spots;
+    if (!spots.length) return;
+    this.trial = new Trial({
+      spots,
+      colour: opening.colour,
+      secret: Boolean(san) && !this.told && !this.learning,
+      tried: [...(this.tried.get(spots.at(-1).before.length) ?? [])],
+      compare: this.compare,
+      look: this.look,
+      redraw: this.redraw,
+    });
+    if (san) this.trial.play(san);
+  }
+
+  leaveTrial() {
+    this.trial.stop();
+    Object.assign(this, { trial: null, selected: null, promotion: null });
+    // The opponent's reply may have been waiting.
+    if (!this.done && !isPlayersTurn(this.item.opening.colour, this.ply)) this.advance();
+  }
+
+  get actions() {
+    return {
+      "try-moves": () => this.openTrial(),
+      "see-why": () => this.openTrial(this.asked.san),
+      "trial-leave": () => this.leaveTrial(),
+      ...this.trial?.actions,
+    };
+  }
+
+  // Remembers another move than the line's, for the Player to look into.
+  ask(san, good) {
+    this.asked = { san, good };
+    if (!this.tried.has(this.ply)) this.tried.set(this.ply, new Set());
+    this.tried.get(this.ply).add(san);
+  }
+
   play(san) {
+    if (this.trial) {
+      this.trial.play(san);
+      this.redraw();
+      return;
+    }
     const { opening, line } = this.item;
     const verdict = judgeMove(opening.lines, line, this.ply, san);
     const { step } = this;
     if (verdict === "right") {
-      const why = step ? step.why : reasonFor(line.moves, this.ply);
+      const why = step ? step.why : reasonFor(line.moves, this.ply) || reasonText(this.moves, san);
       this.ply += 1;
       this.newMove();
       this.say(`Right.${why ? ` ${san} ${why}.` : ""}`, "ok");
@@ -136,9 +213,11 @@ export class LinePractice {
       this.check(san);
     } else if (verdict === "other-line") {
       this.other = san;
+      this.ask(san, true);
       this.tell(`${san} belongs to another of your lines.`);
     } else if (step?.also.includes(san) || (step?.usual === san && !isWorse(step))) {
       this.other = san;
+      this.ask(san, true);
       this.tell(`${san} is good too.`);
     } else if (step?.usual === san) {
       this.other = san;
@@ -163,16 +242,18 @@ export class LinePractice {
   }
 
   // The second time, the Player is told the move instead of left to guess.
-  miss(san, cost, usual = "") {
+  miss(san, cost, usual = "", answer = "") {
+    this.ask(san, false);
     this.misses += 1;
     this.tries += 1;
     this.told ||= this.tries > 1;
     const next = this.told ? `Play ${this.wanted}.` : "Try again.";
-    this.say(`${usual || `${san} is ${howMuchWorse(cost)} than the move to find.`} ${next}`, "bad");
+    this.say(`${usual || `${san} is ${howMuchWorse(cost)} than the move to find.`}${answer} ${next}`, "bad");
   }
 
   // While learning nothing is a mistake: the Player hears how their move compares.
   compared(san, cost) {
+    this.ask(san, cost < WORSE);
     if (cost < MAX_OWN_COST) this.other = san;
     const verdict = cost < WORSE ? `${san} is good too.` : `${san} is ${howMuchWorse(cost)} than ${this.wanted}.`;
     const choice = this.other && this.keepMove ? `Follow the arrow, or keep ${san} as your move.` : "Follow the arrow.";
@@ -183,14 +264,21 @@ export class LinePractice {
     const checking = { san };
     this.checking = checking;
     this.say(`Checking ${san} with Stockfish…`);
-    const verdict = await this.compare(this.position().fen(), this.item.line.moves[this.ply], san);
+    const { moves } = this;
+    const verdict = await this.compare(positionAfter(moves).fen(), this.item.line.moves[this.ply], san);
     if (this.checking !== checking) return; // the Player has gone on meanwhile
     this.checking = null;
     if (!verdict || verdict.good || verdict.cost < MAX_OWN_COST) this.other = san;
     if (this.learning && verdict) this.compared(san, verdict.good ? 0 : verdict.cost);
     else if (!verdict) this.tell(`Stockfish couldn't check ${san}.`);
-    else if (verdict.good) this.tell(`${san} is good too.`);
-    else this.miss(san, verdict.cost);
+    else if (verdict.good) {
+      this.ask(san, true);
+      this.tell(`${san} is good too.`);
+    } else {
+      const [answer] = verdict.own ? sansOf([...moves, san], verdict.own.line) : [];
+      const them = colourName(this.item.opening.colour === "white" ? "black" : "white");
+      this.miss(san, verdict.cost, "", answer ? ` ${them} answers ${moveLabel(answer, this.ply + 1)}.` : "");
+    }
     this.redraw();
   }
 
@@ -254,6 +342,7 @@ export class LinePractice {
   // The board with what was said about the last move, and what goes next to it. `input` is the
   // page's BoardInput, and `ending` the buttons for when every line is done.
   html(input, ending) {
+    if (this.trial) return this.trial.html(input, this.done ? "Back to the line" : "Back to practice");
     const { opening, line } = this.item;
     const { moves, results, done, hint, learning } = this;
     const { lesson } = this.item;
@@ -278,14 +367,27 @@ export class LinePractice {
     if (done) next = '<button type="button" data-action="next-line">Next line</button>';
     return `<div class="workspace"><div>${board}${input.promotionHtml()}
         <p class="status ${this.status.kind}">${escapeHtml(this.status.text)}</p>
-        ${this.keepable ? `<div class="actions"><button type="button" class="quiet" data-action="keep-move">Always play ${escapeHtml(this.keepable)} here</button></div>` : ""}</div>
+        ${this.choicesHtml()}</div>
       <div>${this.total > 1 ? `<p>Line ${place} of ${this.total}</p>` : ""}
         <h3 class="plain">${this.titleHtml()}</h3>
         ${done ? "" : lesson ? this.contextHtml() : this.taskHtml()}
         <p><span data-before="" data-colour="${opening.colour}">${escapeHtml(text)}</span></p>
         ${note ? `<p><em>${escapeHtml(note)}</em></p>` : ""}
         ${lesson && done ? summaryHtml(this.item) : ""}
+        ${done ? positionHtml(this.ending, opening.colour, Boolean(lesson?.next.length)) : ""}
         ${this.finished ? ending(results) : `<div class="actions">${next}</div>`}</div></div>`;
+  }
+
+  // What the Player can do about the move they just played, below the board.
+  choicesHtml() {
+    const { asked, keepable } = this;
+    const quiet = (action, label) => `<button type="button" class="quiet" data-action="${action}">${escapeHtml(label)}</button>`;
+    const buttons = [];
+    if (asked && this.playable) {
+      buttons.push(quiet("see-why", asked.good ? `See what happens after ${asked.san}` : `See why ${asked.san} is worse`));
+    } else if (!this.checking && this.spots.length) buttons.push(quiet("try-moves", "Try other moves"));
+    if (keepable) buttons.push(quiet("keep-move", `Always play ${keepable} here`));
+    return buttons.length ? `<div class="actions">${buttons.join("")}</div>` : "";
   }
 
   titleHtml() {
@@ -322,6 +424,23 @@ export class LinePractice {
     if (this.learning && this.playable) texts.push(beforeText(this.step));
     return texts.filter(Boolean).map((text) => `<p class="count">${escapeHtml(text)}</p>`).join("");
   }
+}
+
+// The position that the line ends in: who stands better, what each side has and how to go on.
+// A Lesson with its own next moves needs no second plan.
+function positionHtml(ending, colour, planned) {
+  if (!ending) return "";
+  if (ending.loading) return '<h3 class="plain">Your position</h3><p class="count">Stockfish is looking at it…</p>';
+  const them = colourName(colour === "white" ? "black" : "white");
+  const list = (title, items) =>
+    items.length ? `<h4>${title}</h4><ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>` : "";
+  const { standing, first, own, their, plan } = ending;
+  const moves = plan.map(({ san, why }) => `<b>${escapeHtml(san)}</b>${why ? ` ${escapeHtml(why)}` : ""}`);
+  return `<div class="position"><h3 class="plain">Your position</h3>
+    ${standing ? `<p>${escapeHtml(standing)}.${first && own.length + their.length ? ` After the best play, ${escapeHtml(first)}, this is what each side has:` : ""}</p>` : ""}
+    ${list("What you have", own.map(escapeHtml))}
+    ${list(`What ${them} has`, their.map(escapeHtml))}
+    ${planned ? "" : list("What to do next", moves)}</div>`;
 }
 
 // The Lesson in short, once it is over: each move with its Reason, and how to go on.

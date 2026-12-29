@@ -32,10 +32,10 @@ export const PAGES = {
     "/practise", "/board.css", "/icon.svg", "/fonts/figtree.woff2", "/openings.css", "/practise.css",
     "/walkthrough.css", "/top-games.css", "/nav.js",
     ...SCRIPTS(
-      "preview practise board board-input chess clock-exercise engine focus html lessons line-check line-pages " +
+      "preview practise board board-input chess clock-exercise engine explain focus html lessons line-check line-pages " +
         "line-practice line-reasons listening lost-win main-moves model-game move-judge openings-frequent " +
-        "openings-model model-pgn opponent practice-log puzzle-exercise quick-round showing speed-round today " +
-        "walkthrough walkthrough-view watches",
+        "openings-model model-pgn opponent practice-log puzzle-exercise quick-round reasons showing speed-round today " +
+        "trial walkthrough walkthrough-view watches",
     ),
     "/lessons.json", "/reasons.json", "/usual-moves.json", "/frequent-openings.json", "/game-moves.json",
     "/practice.json", "/puzzles.json", "/lost-wins.json", "/quick-decisions.json", "/top-games.json",

@@ -129,6 +129,10 @@ _Avoid_: Popup, hover board
 Going through a line from memory: the page plays the opponent's moves, and the Player has to find their own. When the line has a Lesson, only the Lesson is asked for. Another move that is about as good as the line's is never a mistake.
 _Avoid_: Quiz, drill (that is a PGN file)
 
+**Trial**:
+A move of the Player's own choice in a position of Practice, to see what happens: the page plays Stockfish's best answer on the board and says why the move is good or worse. The Player can go on from there, for both sides. A Trial is never a mistake and isn't in the Practice Log.
+_Avoid_: Analysis, sandbox, Sparring (that is against the moves top players met)
+
 **Exit Position**:
 The position on the board right at the Book Exit.
 
@@ -143,6 +147,10 @@ _Avoid_: Plans, themes
 **Reason**:
 Why a move is played, read from the board by fixed rules: it develops a piece, gains space, prepares another move, stops an enemy move, pins a piece, and so on.
 _Avoid_: Explanation, purpose
+
+**Position Point**:
+One thing that a side has and the other doesn't in a position, read from the board by fixed rules: extra material, pawns in the centre, more pieces out, a castled king, both bishops, or a weak pawn to aim at. When a line of Practice is over, the page lists those of both sides.
+_Avoid_: Advantage (that is an Evaluation), Reason (that is about a move), Strength
 
 **Target**:
 To put pressure on a weak (isolated, doubled or backward) enemy pawn, by attacking it with two or more pieces or winning it.
