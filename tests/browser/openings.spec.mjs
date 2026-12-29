@@ -1,5 +1,5 @@
 // My openings: looking through a Saved Opening, writing one down and practising it.
-import { expect, statusOf, test } from "./demo.mjs";
+import { expect, expectNoSidewaysScroll, statusOf, test } from "./demo.mjs";
 
 test("the arrows step through a Saved Line", async ({ page, press }) => {
   await page.goto("openings.html");
@@ -54,4 +54,23 @@ test("a line that was found can be saved", async ({ page, press }) => {
   await expect(statusOf(page)).toContainText("Saved in Catalan Opening.");
   await page.goto("openings.html");
   await expect(page.getByRole("link", { name: /^Catalan Opening 1 line, saved by you/ })).toBeVisible();
+});
+
+test("an opening with a star is listed first, also after a reload", async ({ page, press }) => {
+  await page.goto("openings.html");
+  const star = page.getByRole("button", { name: "Favourite: My Caro-Kann" });
+  const titles = page.locator("#openings-app h2");
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(titles.first()).toHaveText("You play White");
+  await press(star);
+  await expect(statusOf(page)).toHaveText("My Caro-Kann is now at the top.");
+  await expect(titles.first()).toHaveText("Favourites");
+  await expect(star).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".rows").first().getByRole("link")).toHaveCount(1);
+  await expect(page.locator(".rows").first().getByRole("link", { name: /^My Caro-Kann Black, / })).toBeVisible();
+  await expectNoSidewaysScroll(page);
+  await press(star);
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(titles.first()).toHaveText("You play White");
 });

@@ -23,6 +23,22 @@ test("openings are grouped by what the Player faces, their own first", () => {
   assert.match(html, /1 line, 90 Games.*1 line, saved by you|saved by you.*90 Games/s);
 });
 
+test("Favourite Openings come first, and only there", () => {
+  const openings = [
+    opening("Often", "black", 90, "e4 e6"),
+    opening("Star <b>", "black", 5, "e4 c6"),
+    opening("Gambit", "white", 7, "d4 d5 c4"),
+  ];
+  const html = rowsHtml(openings, ["Star <b>", "gone"]);
+  const places = ["<h2>Favourites", "Star &#60;", "Black, 1 line", "You play White", "Gambit", "against 1.e4", "Often"].map((text) => html.indexOf(text));
+  assert.ok(places.every((place, i) => place > (places[i - 1] ?? -1)), places.join(" "));
+  assert.equal(html.match(/<li>/g).length, 3);
+  assert.equal(html.match(/aria-pressed="true"/g).length, 1);
+  assert.doesNotMatch(rowsHtml(openings), /<h2>Favourites/);
+  // A group whose only opening is a favourite goes away.
+  assert.doesNotMatch(rowsHtml(openings, ["Gambit"]), /You play White/);
+});
+
 test("an opening without lines still has a row", () => {
   assert.match(rowsHtml([opening("Empty", "black", undefined)]), /the rest.*Empty.*0 lines.*disabled/s);
 });

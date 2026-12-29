@@ -10,7 +10,7 @@ Chess Opening Lab turns a chess.com player's games into a personal opening coach
 - **Favourites**: the games the player liked best, saved with a star.
 - **Practice**: opening lines to play from memory, and puzzles and endings from the player's own games.
 - **Top players' games**: tournament games in the player's own openings, found every night, with comments and moves to guess, and their moves next to the player's own.
-- **My openings**: a place to save lines, look through them with Stockfish and practise them.
+- **My openings**: a place to save lines, look through them with Stockfish and practise them, with the favourites at the top.
 
 ## How it works
 

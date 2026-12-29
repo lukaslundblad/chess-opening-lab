@@ -173,7 +173,7 @@ test("a Saved Opening is stored, listed, changed and deleted", async () => {
   assert.deepEqual(openings.map((o) => o.name), ["Caro"]);
   const gone = new Request("https://site.example/api/openings/caro", { method: "DELETE" });
   assert.equal((await worker.fetch(gone, env)).status, 200);
-  assert.deepEqual(await (await worker.fetch(get("/api/openings"), env)).json(), { openings: [], removed: [] });
+  assert.deepEqual(await (await worker.fetch(get("/api/openings"), env)).json(), { openings: [], removed: [], favourites: [] });
 });
 
 test("what the Player deleted from the Frequent Openings is remembered until it is brought back", async () => {
@@ -292,6 +292,26 @@ test("the Favourites are added and taken away one by one", async () => {
   assert.equal((await send("/123", "POST", game)).status, 405);
   assert.equal((await send("/123", "DELETE")).status, 200);
   assert.deepEqual(await stored(), [{ ...game, number: "demo-8" }]);
+});
+
+test("the Favourite Openings are added and taken away one by one", async () => {
+  const env = openingsEnv();
+  const send = (body, method = "POST") =>
+    worker.fetch(new Request("https://site.example/api/favourite-openings", { method, body: JSON.stringify(body) }), env);
+  const stored = async () => (await (await worker.fetch(get("/api/openings"), env)).json()).favourites;
+  await send({ id: "mine", favourite: true });
+  assert.deepEqual(await (await send({ id: "games-abc", favourite: true })).json(), { favourites: ["mine", "games-abc"] });
+  await send({ id: "mine", favourite: true });
+  assert.deepEqual(await stored(), ["games-abc", "mine"]);
+  await send({ id: "games-abc", favourite: false });
+  assert.deepEqual(await stored(), ["mine"]);
+  for (const body of [null, {}, { id: "mine" }, { id: "A b", favourite: true }, { id: 5, favourite: true }, { id: "mine", favourite: 1 }]) {
+    assert.equal((await send(body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await send({ id: "mine", favourite: true }, "PUT")).status, 405);
+  for (let i = 1; i < 300; i += 1) assert.equal((await send({ id: `o${i}`, favourite: true })).status, 200);
+  assert.equal((await send({ id: "one-more", favourite: true })).status, 400);
+  assert.equal((await send({ id: "mine", favourite: true })).status, 200); // one that is there already
 });
 
 test("there is room for 500 Favourites", async () => {

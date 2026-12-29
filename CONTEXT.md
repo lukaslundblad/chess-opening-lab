@@ -101,6 +101,10 @@ _Avoid_: Repertoire (that is worked out from Games), custom opening
 An opening that My openings adds by itself, because the Player keeps playing it: lines that at least five of their Games in the last year share, where every move of the Player's holds up. A move holds up when it is Theory, or less than 0.3 pawns worse than Stockfish's best move in the same position. A line stops before the first move that doesn't.
 _Avoid_: Automatic opening, suggested opening, Strong Line (that is judged by the Transition)
 
+**Favourite Opening**:
+A Saved or Frequent Opening that the Player starred, so that My openings lists it at the top. It changes nothing else, such as what Practice asks for.
+_Avoid_: Favourite (that is a Game), Watch, pinned opening
+
 **Saved Line**:
 One move order in a Saved Opening, from the starting position to wherever the Player ends it.
 _Avoid_: Line (that ends at a Book Exit), Variation (that is what several of them share)
@@ -228,7 +232,7 @@ _Avoid_: Turning point, highlight
 
 **Favourite**:
 A Game the Player saved because they like it, with the star button in the report or the Walkthrough. The Favourites page lists them. It says nothing about how well the Game was played.
-_Avoid_: Best game, bookmark, Model Game (that is a top players' game)
+_Avoid_: Best game, bookmark, Model Game (that is a top players' game), Favourite Opening (that is on My openings)
 
 ### Practising
 

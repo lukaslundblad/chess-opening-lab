@@ -59,6 +59,8 @@ const app = document.getElementById("openings-app");
 let savedOpenings = [];
 let frequent = [];
 let removed = [];
+// The ids of the Favourite Openings, which the list shows first.
+let favourites = [];
 // The ids of the openings that have a Plan on the Practise tab.
 let plans = new Set();
 // `choices` are the Player's and `usual` their habits (see loadMains), and `mains` both.
@@ -101,6 +103,7 @@ async function load() {
   plans = new Set((await withPlan).map((plan) => plan.id));
   frequent = await fromGames;
   removed = stored.removed ?? [];
+  favourites = stored.favourites ?? [];
   show(stored.openings);
 }
 
@@ -117,6 +120,24 @@ const REMOVED = "api/removed-openings";
 async function remember(entries) {
   if (!entries.length) return;
   ({ removed } = await request("", { method: "POST", body: JSON.stringify(entries) }, REMOVED));
+}
+
+// Puts an opening among the Favourite Openings or takes it away, one press after the other.
+const FAVOURITES = "api/favourite-openings";
+
+function toggleFavourite(id) {
+  const { name } = openings.find((o) => o.id === id);
+  const run = queue.then(async () => {
+    const favourite = !favourites.includes(id);
+    try {
+      ({ favourites } = await request("", { method: "POST", body: JSON.stringify({ id, favourite }) }, FAVOURITES));
+      say(favourite ? `${name} is now at the top.` : `${name} is no longer a favourite.`, "ok");
+    } catch (error) {
+      await saveFailed(error);
+    }
+  });
+  queue = run;
+  return run;
 }
 
 function say(text, kind = "") {
@@ -299,7 +320,7 @@ function listHtml() {
   const sheet = openings.length ? '<a class="button quiet" href="#sheet">Answer sheet</a>' : "";
   return `<div class="actions" style="margin-top:1.5rem">${view.form ? "" : button("new", "Add opening") + button("paste", "Paste line", { kind: "quiet" }) + button("find", "Find lines", { kind: "quiet" })}${sheet}</div>
     ${statusHtml()}${view.form === "paste" ? pasteForm() : view.form ? openingForm(null) : ""}
-    ${openings.length ? rowsHtml(openings) : view.form ? "" : empty}${fromGames}${restore}${shareHelp()}`;
+    ${openings.length ? rowsHtml(openings, favourites) : view.form ? "" : empty}${fromGames}${restore}${shareHelp()}`;
 }
 
 // The part of the tree that the position on the board is in: a Saved Line or a Variation.
@@ -872,6 +893,7 @@ const ACTIONS = {
   },
   "delete-opening": () => deleteOpening(current()),
   download: () => download(current()),
+  favourite: ({ id }) => toggleFavourite(id),
   practise: ({ id }) => startPractice(id),
   "practise-lines": ({ lines }) => startPractice(view.id, lines.split(" ")),
   hint: () => view.practice.showHint(),

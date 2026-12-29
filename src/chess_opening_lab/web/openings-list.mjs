@@ -1,6 +1,6 @@
-// The first page of My openings: its groups, by what the Player faces, and the Answer Sheet.
+// The first page of My openings: the Favourite Openings, the other groups, by what the Player faces, and the Answer Sheet.
 import { boardHtml } from "./board.mjs";
-import { escapeHtml, markedMoves, plural } from "./html.mjs";
+import { colourName, escapeHtml, markedMoves, plural } from "./html.mjs";
 import { answersMet } from "./main-moves.mjs";
 import { positionAfter, typicalMoves } from "./openings-model.mjs";
 
@@ -21,16 +21,24 @@ export function grouped(items, firstOf) {
 // What the Player saved comes first, and then what they play most.
 const byUse = (a, b) => Boolean(a.games) - Boolean(b.games) || (b.games ?? 0) - (a.games ?? 0) || a.name.localeCompare(b.name);
 
-export function rowsHtml(openings) {
+// `favourites` are the ids of the Favourite Openings, which are listed first and only there.
+export function rowsHtml(openings, favourites = []) {
+  const isFavourite = (o) => favourites.includes(o.id);
   const row = (o) => {
     const board = boardHtml(positionAfter(typicalMoves(o)), {
       flipped: o.colour === "black", coordinates: false, kind: "mini",
     });
-    const about = `${plural(o.lines.length, "line")}, ${o.games ? plural(o.games, "Game") : "saved by you"}`;
+    const starred = isFavourite(o);
+    // The other groups say the colour in their title.
+    const about = `${starred ? `${colourName(o.colour)}, ` : ""}${plural(o.lines.length, "line")}, ${o.games ? plural(o.games, "Game") : "saved by you"}`;
     return `<li><a class="open" href="#${o.id}">${board}<span><b>${escapeHtml(o.name)}</b><small>${about}</small></span></a>
+      <button type="button" class="quiet star" data-action="favourite" data-id="${o.id}" aria-pressed="${starred}" aria-label="Favourite: ${escapeHtml(o.name)}">${starred ? "★" : "☆"}</button>
       <button type="button" class="quiet" data-action="practise" data-id="${o.id}" ${o.lines.length ? "" : "disabled"}>Practise</button></li>`;
   };
-  return grouped([...openings].sort(byUse), (o) => [o.colour, typicalMoves(o)[0]])
+  const sorted = [...openings].sort(byUse);
+  const top = sorted.filter(isFavourite);
+  const others = grouped(sorted.filter((o) => !isFavourite(o)), (o) => [o.colour, typicalMoves(o)[0]]);
+  return [...(top.length ? [["Favourites", top]] : []), ...others]
     .map(([title, found]) => `<h2>${title}</h2><ul class="rows">${found.map(row).join("")}</ul>`)
     .join("");
 }

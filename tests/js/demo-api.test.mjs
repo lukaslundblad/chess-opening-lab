@@ -55,6 +55,11 @@ test("a Favourite is kept", async () => {
   assert.deepEqual(await read("/api/favourites"), { games: [game] });
 });
 
+test("a Favourite Opening is kept", async () => {
+  await answer("/api/favourite-openings", { method: "POST", body: JSON.stringify({ id: "one", favourite: true }) });
+  assert.deepEqual((await read("/api/openings")).favourites, ["one"]);
+});
+
 test("nothing can be fetched or started, and only the Demo's own files are read", async () => {
   assert.equal((await answer("/api/fetch-games", { method: "POST" })).status, 404);
   assert.equal((await answer("/api/fetch-status")).status, 404);

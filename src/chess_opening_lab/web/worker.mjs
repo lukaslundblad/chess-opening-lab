@@ -269,9 +269,13 @@ function validFavourite(value, number) {
   return { number, time, colour, opponent, outcome, opening, kind };
 }
 
+// The Favourite Openings: the ids of the ones the Player put at the top of My openings. A
+// Frequent Opening can be one without being stored itself.
+const MAX_FAVOURITE_OPENINGS = 300;
+
 // The one Durable Object that holds every Saved Opening, one stored value each, and what the
 // Player deleted from the Frequent Openings (see docs/adr/0008). It also holds the Practice log
-// (see docs/adr/0010), the Main Moves, the Favourites, and the Watches, Wishes and Followed
+// (see docs/adr/0010), the Main Moves, the Favourites, the Favourite Openings, and the Watches, Wishes and Followed
 // Players (see docs/adr/0021). `version`
 // counts the saves, so a page with an old copy can't overwrite a newer one.
 export class OpeningsStore {
@@ -287,12 +291,14 @@ export class OpeningsStore {
     if (pathname === "/api/watches") return this.watches(request);
     if (pathname === "/api/wishes") return this.list(request, "wishes", "games", isWishes);
     if (pathname === "/api/players") return this.list(request, "players", "names", isPlayers);
+    if (pathname === "/api/favourite-openings") return this.favouriteOpenings(request);
     if (/^\/api\/favourites(\/|$)/.test(pathname)) return this.favourites(request, pathname);
     const id = pathname.slice("/api/openings".length).replace(/^\//, "");
     if (!id) {
       if (request.method !== "GET") return json({ message: "Not allowed." }, 405);
       const openings = [...(await this.storage.list({ prefix: "opening:" })).values()];
-      return json({ openings, removed: (await this.storage.get("removed")) ?? [] });
+      const [removed, favourites] = [await this.storage.get("removed"), await this.storage.get("favourite-openings")];
+      return json({ openings, removed: removed ?? [], favourites: favourites ?? [] });
     }
     if (!ID.test(id)) return json({ message: "That address is wrong." }, 400);
     const key = `opening:${id}`;
@@ -393,6 +399,22 @@ export class OpeningsStore {
     }
     await this.storage.put(key, game);
     return json(game);
+  }
+
+  // POST { id, favourite } adds one Favourite Opening or takes it away. GET /api/openings has them all.
+  async favouriteOpenings(request) {
+    if (request.method !== "POST") return json({ message: "Not allowed." }, 405);
+    const { id, favourite } = (await request.json().catch(() => null)) ?? {};
+    if (!isText(id, 40) || !ID.test(id) || typeof favourite !== "boolean") {
+      return json({ message: "That couldn't be read." }, 400);
+    }
+    const others = ((await this.storage.get("favourite-openings")) ?? []).filter((other) => other !== id);
+    const favourites = favourite ? [...others, id] : others;
+    if (favourites.length > MAX_FAVOURITE_OPENINGS) {
+      return json({ message: `There is room for ${MAX_FAVOURITE_OPENINGS} favourite openings.` }, 400);
+    }
+    await this.storage.put("favourite-openings", favourites);
+    return json({ favourites });
   }
 
   // A stored list: GET is { [field]: the list }, and PUT with the same replaces it.
@@ -601,6 +623,7 @@ async function answer(request, env) {
       pathname === "/api/openings" ||
       pathname.startsWith("/api/openings/") ||
       pathname === "/api/removed-openings" ||
+      pathname === "/api/favourite-openings" ||
       pathname === "/api/favourites" ||
       pathname.startsWith("/api/favourites/") ||
       pathname === "/api/practice" ||

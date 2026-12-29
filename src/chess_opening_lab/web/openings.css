@@ -60,6 +60,8 @@ textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px 
 .rows a.open { flex: 1; min-width: 0; display: grid; grid-template-columns: 56px 1fr; gap: .8rem; align-items: center;
                color: var(--ink); text-decoration: none; }
 .rows b { display: block; overflow-wrap: anywhere; }
+.rows .star { flex: none; min-width: 2.75rem; padding: .45rem 0; font-size: 1.15rem; line-height: 1.35; }
+.rows .star[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 .rows small { color: var(--muted); }
 .sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
 .sheet table { display: table; width: 100%; border-collapse: collapse; }
