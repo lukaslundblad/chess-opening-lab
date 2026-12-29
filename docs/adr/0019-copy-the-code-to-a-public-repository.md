@@ -6,6 +6,8 @@ So that repository, `lukaslundblad/chess-analysis`, stays private and is the onl
 
 The copy runs without anyone looking, so it stops when it isn't sure. Only listed files and folders at the top level may be published, and it never forces or overwrites a commit that it didn't make. A change that someone suggests in the public repository has to be brought over to the private one first.
 
+The README is the one file that isn't copied as it is: a marked block in it, with the link to the Player's own website, is left out. A separate private README was rejected, because it would have to be kept the same as the public one by hand.
+
 ## Considered options
 
 - Making the private repository public: rejected, because it would show the `data` branch and the old history.

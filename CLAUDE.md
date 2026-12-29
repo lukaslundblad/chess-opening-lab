@@ -5,4 +5,4 @@
 - Every change keeps the README and other docs true. Never leave cleanup for later.
 - Every change comes with tests, and the checks must pass before it is pushed.
 - Nothing may cost money to run: no paid APIs or hosting.
-- Everything on `main` is copied to the Public Copy, so never commit the Player's data, other people's usernames or anything secret. A new file or folder at the top level has to be listed in `.github/scripts/publish-code.sh`.
+- Everything on `main` is copied to the Public Copy, except the block between `<!-- private -->` and `<!-- /private -->` in the README, so never commit the Player's data, other people's usernames or anything secret. A new file or folder at the top level has to be listed in `.github/scripts/publish-code.sh`.

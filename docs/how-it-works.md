@@ -130,6 +130,8 @@ The `Demo` workflow builds it on every push to `main` and publishes it on GitHub
 
 The project has two repositories. All work happens in the private one, `lukaslundblad/chess-analysis`, because its `data` branch holds the Player's Games. After every merge, the `Publish code` workflow adds the new state of `main` as one commit to the public repository, `lukaslundblad/chess-opening-lab` (see [ADR 0019](adr/0019-copy-the-code-to-a-public-repository.md)). It stops without publishing anything if there is a file or folder at the top level that isn't on the list in `.github/scripts/publish-code.sh`, or if someone else has added a commit to the public `main`. A test checks the list on every pull request.
 
+The README may have one block that only the private repository shows, such as the link to the Player's own website. It is between the lines `<!-- private -->` and `<!-- /private -->`, and the workflow leaves it out of the copy. If one of those lines is missing or mistyped, nothing is published. It works in no other file.
+
 A suggestion made in the public repository is therefore brought over to the private one, and comes back with the next copy.
 
 The workflow needs a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) for the public repository only, with **Contents: Read and write** and **Workflows: Read and write**, saved in the private repository as the Actions secret `PUBLIC_REPO_TOKEN`. Until then the workflow only says that it isn't set up. The public repository has to start out empty.

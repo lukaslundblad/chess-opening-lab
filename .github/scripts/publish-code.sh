@@ -17,6 +17,10 @@ PUBLIC_PATHS=(
 # Files that belong to the Player's own website, wherever they are.
 PRIVATE_NAMES='(^|/)(login\.json|wrangler\.jsonc?|\.env[^/]*|\.dev\.vars)$'
 
+# The README may have one block that is only for the private repository, between these two lines.
+PRIVATE_START='<!-- private -->'
+PRIVATE_END='<!-- /private -->'
+
 BOT_NAME='Chess Opening Lab copy'
 BOT_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
 
@@ -33,6 +37,24 @@ check() {
   done < <(git ls-tree --name-only HEAD)
   path=$(git ls-tree -r --name-only HEAD | grep -E "$PRIVATE_NAMES" | head -n 1 || true)
   [[ -z "$path" ]] || stop "$path belongs to the Player's own website"
+  # Anything that looks like a marker counts, so that a mistyped one can't let the block through.
+  path=$(git show HEAD:README.md | grep -iE '<!--[[:space:]]*/?[[:space:]]*private' || true)
+  [[ -z "$path" || "$path" == "$PRIVATE_START"$'\n'"$PRIVATE_END" ]] ||
+    stop "the private block in README.md has to be between one $PRIVATE_START and one $PRIVATE_END"
+}
+
+# The files of HEAD, with the private block taken out of the README.
+public_tree() {
+  # $(…) turns this off, and a failed step here could leave the block in.
+  set -e
+  local index readme
+  index=$(mktemp -d)
+  readme=$(git show HEAD:README.md | sed "\\|^$PRIVATE_START\$|,\\|^$PRIVATE_END\$|d" | cat -s |
+    git hash-object -w --stdin)
+  GIT_INDEX_FILE=$index/index git read-tree HEAD
+  GIT_INDEX_FILE=$index/index git update-index --cacheinfo "100644,$readme,README.md"
+  GIT_INDEX_FILE=$index/index git write-tree
+  rm -r "$index"
 }
 
 # The subject without the pull request's number, which means nothing in the other repository.
@@ -48,7 +70,7 @@ check
 [[ "${1:?give the public repository, or --check}" != --check ]] || exit 0
 target=$1
 
-tree=$(git rev-parse 'HEAD^{tree}')
+tree=$(public_tree)
 parent=()
 text=$(message)
 # Exit code 2 means that the repository answered and has no main yet.

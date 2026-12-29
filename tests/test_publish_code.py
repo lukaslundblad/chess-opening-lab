@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from chess_opening_lab.site import SITE_URL
+
 ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / ".github" / "scripts" / "publish-code.sh"
 PLAYER = ("The Player", "1+player@users.noreply.github.com")
@@ -113,6 +115,37 @@ def test_private_files_stop_the_copy(private: Path, public: Path, path: str) -> 
     assert git(public, "for-each-ref") == ""
 
 
+def test_the_private_block_of_the_readme_is_left_out(private: Path, public: Path) -> None:
+    text = "Demo\n\n<!-- private -->\nsecret address\n<!-- /private -->\n\nMore\n"
+    commit(private, {"README.md": text, "src/new.py": "new"}, "Add a link")
+    result = publish(private, public)
+    assert result.returncode == 0, result.stderr
+    assert git(public, "show", "main:README.md") == "Demo\n\nMore"
+    assert git(public, "show", "main:src/new.py") == "new"
+    objects = git(public, "cat-file", "--batch-all-objects", "--batch-check")
+    assert git(private, "rev-parse", "main:README.md") not in objects
+    assert "already has this code" in publish(private, public).stdout
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<!-- private -->\nsecret\n",
+        "secret\n<!-- /private -->\n",
+        "<!--private-->\nsecret\n<!-- /private -->\n",
+        "  <!-- private -->\nsecret\n<!-- /private -->\n",
+        "<!-- /private -->\nsecret\n<!-- private -->\n",
+        "<!-- Private -->\nsecret\n<!-- /Private -->\n",
+    ],
+)
+def test_a_broken_private_block_stops_the_copy(private: Path, public: Path, text: str) -> None:
+    commit(private, {"README.md": text}, "Add a link")
+    result = publish(private, public)
+    assert result.returncode == 1
+    assert "private block" in result.stderr
+    assert git(public, "for-each-ref") == ""
+
+
 def test_a_commit_made_in_the_public_repository_is_not_overwritten(
     private: Path, public: Path, tmp_path: Path
 ) -> None:
@@ -143,3 +176,16 @@ def test_a_repository_that_cannot_be_read_is_an_error(private: Path, tmp_path: P
 def test_everything_in_this_repository_may_be_public() -> None:
     result = subprocess.run([SCRIPT, "--check"], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_the_public_readme_does_not_link_the_players_own_website(
+    public: Path, tmp_path: Path
+) -> None:
+    copy = tmp_path / "copy"
+    git(tmp_path, "clone", "--depth=1", ROOT.as_uri(), str(copy))
+    result = publish(copy, public)
+    assert result.returncode == 0, result.stderr
+    readme = git(public, "show", "main:README.md")
+    assert "Try the demo" in readme
+    assert SITE_URL not in readme
+    assert "<!-- " not in readme

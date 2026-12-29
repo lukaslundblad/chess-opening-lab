@@ -27,7 +27,7 @@ The website for a player who doesn't exist, with made-up Games, for anyone to tr
 _Avoid_: Guest view, sample data
 
 **Public Copy**:
-The public repository with this project's code. It gets one commit for every merge here, and never the Player's data or the history of the private repository.
+The public repository with this project's code. It gets one commit for every merge here, without the README's private block, and never the Player's data or the history of the private repository.
 _Avoid_: Mirror, fork
 
 ### Openings
