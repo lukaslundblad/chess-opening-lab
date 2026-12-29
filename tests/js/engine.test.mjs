@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
-import { describe, Engine, finalResult, parseInfo } from "../../src/chess_opening_lab/web/engine.mjs";
+import { describe, distinct, Engine, finalResult, parseInfo } from "../../src/chess_opening_lab/web/engine.mjs";
 import { positionAfter } from "../../src/chess_opening_lab/web/openings-model.mjs";
 
 const fenAfter = (moves) => positionAfter(moves ? moves.split(" ") : []).fen();
@@ -64,6 +64,25 @@ test("a new position stops the old search and waits for it to end", () => {
   engine.analyse(AFTER_E4, (i) => seen.push(["again", i.depth]));
   assert.deepEqual(seen.at(-1), ["again", 1]);
   assert.equal(sent.length, before);
+});
+
+test("several best moves are kept together as they get deeper", () => {
+  const sent = [];
+  const worker = { postMessage: (text) => sent.push(text) };
+  const engine = new Engine(() => worker, 3);
+  const ranked = (rank, depth, pv) => worker.onmessage({ data: info(depth, "cp 10", pv).replace("multipv 1", `multipv ${rank}`) });
+  let last;
+  engine.analyse(START, (i) => { last = i.lines.map((l) => `${l.depth} ${l.pv[0]}`); });
+  assert.equal(sent[0], "setoption name MultiPV value 3");
+  ranked(1, 5, "e2e4");
+  ranked(2, 5, "d2d4");
+  ranked(3, 5, "c2c4");
+  assert.deepEqual(last, ["5 e2e4", "5 d2d4", "5 c2c4"]);
+  ranked(1, 6, "d2d4");
+  assert.deepEqual(last, ["6 d2d4", "5 d2d4", "5 c2c4"]);
+  ranked(3, 4, "a2a3");
+  assert.deepEqual(last, ["6 d2d4", "5 d2d4", "5 c2c4"]);
+  assert.deepEqual(distinct([{ pv: ["d2d4"] }, { pv: ["d2d4"] }, undefined, { pv: ["c2c4"] }]).length, 2);
 });
 
 test("a browser that can't run the engine is told once per position", () => {

@@ -502,6 +502,14 @@ def write_site(report: Report, out_dir: Path) -> None:
     (out_dir / "walkthrough.html").write_text(
         render_walkthrough_page(report.data.get("player", "")), encoding="utf-8"
     )
+    (out_dir / "walkthroughs.json").write_text(
+        json.dumps(sorted(report.walkthroughs)), encoding="utf-8"
+    )
+    (out_dir / "walkthroughs").mkdir()
+    for number, walkthrough in report.walkthroughs.items():
+        (out_dir / "walkthroughs" / f"{number}.json").write_text(
+            json.dumps(walkthrough, separators=(",", ":")), encoding="utf-8"
+        )
     (out_dir / "favourites.html").write_text(render_favourites_page(), encoding="utf-8")
     (out_dir / "strengths.css").write_text(web_file("strengths.css"), encoding="utf-8")
     (out_dir / "clock.css").write_text(web_file("clock.css"), encoding="utf-8")
@@ -655,6 +663,7 @@ WALKTHROUGH_FILES = (
     "walkthrough.mjs",
     "walkthrough-view.mjs",
     "walkthrough-page.mjs",
+    "walkthrough-store.mjs",
 )
 TOP_GAMES_BODY = """<link rel="stylesheet" href="openings.css">
 <link rel="stylesheet" href="practise.css">

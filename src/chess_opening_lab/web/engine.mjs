@@ -1,4 +1,5 @@
-// Stockfish in the browser, for the Evaluation bar on the My openings page. The engine is
+// Stockfish in the browser, for the Evaluation bar on the My openings page and the Suggestions in
+// the Walkthrough. The engine is
 // stockfish.js's small single-threaded build in web/stockfish (see docs/adr/0007).
 import { Chess } from "./chess.mjs";
 import { moveLabel } from "./openings-model.mjs";
@@ -14,6 +15,14 @@ export function parseInfo(text) {
   const [, depth, kind, value, pv] = match;
   return { depth: Number(depth), [kind]: Number(value), pv: pv.trim().split(/\s+/) };
 }
+
+// Which of the best moves an "info" line is about, when Stockfish is asked for several.
+export const rankOf = (text) => Number(/ multipv (\d+) /.exec(text)?.[1] ?? 1);
+
+// The best moves that were found, the best first. A search that was cut short can have the same
+// move twice, once from the depth before.
+export const distinct = (lines) =>
+  lines.filter((info, i) => info && lines.findIndex((other) => other?.pv[0] === info.pv[0]) === i);
 
 // The Evaluation from the Player's side: `share` is their expected score from 0 to 1 (the same
 // curve as positions.py), `label` the number and `line` Stockfish's moves.
@@ -54,8 +63,10 @@ export function finalResult(fen, colour) {
 // Searches one position at a time and always the newest one asked for. The engine must answer
 // "bestmove" to a stopped search before it takes the next, so a new position waits for that.
 export class Engine {
-  constructor(createWorker) {
+  // With more than one of the `lines`, what onInfo gets has the best moves in its `lines`.
+  constructor(createWorker, lines = 1) {
     this.createWorker = createWorker;
+    this.lines = lines;
     this.known = new Map();
     this.worker = null;
     this.running = null;
@@ -101,6 +112,7 @@ export class Engine {
     }
     this.worker.onmessage = ({ data }) => this.receive(String(data));
     this.worker.onerror = () => this.fail();
+    if (this.lines > 1) this.worker.postMessage(`setoption name MultiPV value ${this.lines}`);
     this.search();
   }
 
@@ -128,8 +140,16 @@ export class Engine {
       return;
     }
     const info = parseInfo(text);
-    if (!info || stopped || info.depth < (this.known.get(fen)?.depth ?? 0)) return;
-    this.known.set(fen, info);
-    if (this.wanted?.fen === fen) this.wanted.onInfo(info);
+    if (!info || stopped) return;
+    const latest = this.known.get(fen);
+    const rank = rankOf(text);
+    if (rank > 1) {
+      if (!latest || info.depth < (latest.lines[rank - 1]?.depth ?? 0)) return;
+      latest.lines[rank - 1] = info;
+    } else {
+      if (info.depth < (latest?.depth ?? 0)) return;
+      this.known.set(fen, this.lines > 1 ? { ...info, lines: [info, ...(latest?.lines.slice(1) ?? [])] } : info);
+    }
+    if (this.wanted?.fen === fen) this.wanted.onInfo(this.known.get(fen));
   }
 }

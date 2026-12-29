@@ -61,6 +61,16 @@ def test_a_quick_run_from_the_fetch_button_keeps_analysis_and_study_pages_short(
     assert "--study-minutes ${{ inputs.quick && '2' || '45' }}" in report
 
 
+def test_the_newest_games_are_judged_before_the_report_and_a_failure_is_no_problem() -> None:
+    _, command = step("chess-opening-lab --data data-branch walkthroughs")
+    assert "--max-minutes ${{ inputs.quick && '3' || '20' }}" in command
+    text = NIGHTLY.read_text()
+    before = text[: text.index("data-branch walkthroughs")]
+    assert "!inputs.site_only }}\n        continue-on-error: true" in before[-160:]
+    assert "data-branch analyse" in before
+    assert "data-branch report" not in before
+
+
 def test_the_nightly_job_runs_only_in_the_players_own_repository() -> None:
     from chess_opening_lab.site import REPOSITORY
 

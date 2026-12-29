@@ -1,7 +1,7 @@
 // The rules of Beat the clock: the Player plays a Lost Win on against Stockfish, with the time
 // they really had. The page draws it, and `now` is a clock in milliseconds.
 import { Chess } from "./chess.mjs";
-import { parseInfo } from "./engine.mjs";
+import { distinct, parseInfo, rankOf } from "./engine.mjs";
 
 // The opponent gives up when they are this far behind, or about to be mated, twice in a row.
 const HOPELESS = -1000;
@@ -85,7 +85,7 @@ export function clockText(ms) {
 // Stockfish as the opponent. It gets the same short time for every move.
 export class Opponent {
   constructor(createWorker, moveMs = 300) {
-    Object.assign(this, { createWorker, moveMs, worker: null, asked: null, pending: 0 });
+    Object.assign(this, { createWorker, moveMs, worker: null, asked: null, pending: 0, lines: 1 });
   }
 
   // Loading the engine takes a moment, so the page does it before the clock starts.
@@ -101,12 +101,17 @@ export class Opponent {
   }
 
   // Calls onMove(uci, info) with Stockfish's move, unless `forget` was called meanwhile. It
-  // only looks at the moves in `among` (UCI) when there are any.
-  ask(fen, onMove, onError, { moveMs = this.moveMs, among = [] } = {}) {
+  // only looks at the moves in `among` (UCI) when there are any. With more than one of the
+  // `lines`, the info has that many of the best moves in its `lines`.
+  ask(fen, onMove, onError, { moveMs = this.moveMs, among = [], lines = 1 } = {}) {
     if (this.failed) return onError();
     this.load();
-    this.asked = { onMove, onError, info: {}, stale: this.pending };
+    this.asked = { onMove, onError, info: {}, found: [], lines, stale: this.pending };
     this.pending += 1;
+    if (lines !== this.lines) {
+      this.lines = lines;
+      this.worker.postMessage(`setoption name MultiPV value ${lines}`);
+    }
     this.worker.postMessage(`position fen ${fen}`);
     this.worker.postMessage(`go movetime ${moveMs}${among.length ? ` searchmoves ${among.join(" ")}` : ""}`);
   }
@@ -119,7 +124,10 @@ export class Opponent {
     const { asked } = this;
     if (!text.startsWith("bestmove")) {
       const info = parseInfo(text);
-      if (info && asked && !asked.stale) asked.info = info;
+      if (!info || !asked || asked.stale) return;
+      const rank = rankOf(text);
+      asked.found[rank - 1] = info;
+      if (rank === 1) asked.info = info;
       return;
     }
     // An answer to a position that was forgotten comes before the one asked for.
@@ -129,6 +137,6 @@ export class Opponent {
       return;
     }
     this.asked = null;
-    asked?.onMove(text.split(" ")[1], asked.info);
+    asked?.onMove(text.split(" ")[1], asked.lines > 1 ? { ...asked.info, lines: distinct(asked.found) } : asked.info);
   }
 }

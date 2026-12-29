@@ -1,11 +1,16 @@
 // The Walkthrough page. The address says which Game is open: "#<number>/<end time>", from its
 // chess.com link, or "#latest"; without one the page lists the newest Games. They come straight
-// from chess.com, so a Game can be walked through before the site has fetched it.
+// from chess.com, so a Game can be walked through before the site has fetched it. The newest ones
+// that it has fetched are judged already, and so are the ones that were opened here before.
 import "./favourites.mjs"; // the star buttons
+import { BoardInput } from "./board-input.mjs";
+import { Engine } from "./engine.mjs";
 import { gamesOfMonth, newestGames } from "./opponent.mjs";
 import { returnTo, spotOf } from "./focus.mjs";
+import { positionAfter } from "./openings-model.mjs";
 import { topPlayersIn, topPlayersText, treeAddress } from "./top-moves.mjs";
 import { Analyst, readGame, Walkthrough } from "./walkthrough.mjs";
+import { WalkthroughStore } from "./walkthrough-store.mjs";
 import * as parts from "./walkthrough-view.mjs";
 
 const LISTED = 30;
@@ -15,11 +20,17 @@ const REDRAW_MS = 400;
 
 const app = document.getElementById("walk-app");
 const { player } = app.dataset;
-const analyst = new Analyst(() => new Worker("stockfish/stockfish-19-lite-single.js"));
+const startStockfish = () => new Worker("stockfish/stockfish-19-lite-single.js");
+const analyst = new Analyst(startStockfish);
+// Looks at the position on the board, next to the analyst who goes through the Game.
+const SUGGESTIONS = 3;
+const engine = new Engine(startStockfish, SUGGESTIONS);
+const store = new WalkthroughStore();
 const walks = new Map(); // the Games already judged while the page was open
 let newest = null;
 let theirs = false; // whether the next key moment can be the opponent's
 let view = {};
+let pressed = false; // while a finger or the mouse is down, nothing is drawn away under it
 
 const month = (time) => new Date(time * 1000).toISOString().slice(0, 7).replace("-", "/");
 
@@ -52,8 +63,14 @@ async function findGame(number, time) {
 function draw() {
   const { walk, drawn } = view;
   if (!walk) return;
-  for (const name of ["summary", "board", "controls", "toggle", "comment", "chart", "moves"]) {
-    const html = parts[`${name}Part`](walk, view);
+  look();
+  const drawings = {
+    ...parts,
+    boardPart: () => parts.boardPart(walk, view, input.marks(input.position())),
+    promotionPart: () => input.promotionHtml(),
+  };
+  for (const name of ["summary", "board", "promotion", "controls", "toggle", "comment", "thoughts", "chart", "moves"]) {
+    const html = drawings[`${name}Part`](walk, view);
     if (drawn[name] === html) continue;
     drawn[name] = html;
     const element = app.querySelector(`[data-part="${name}"]`);
@@ -62,7 +79,29 @@ function draw() {
     if (spot && name === "moves") element.querySelector("[aria-current]")?.focus({ preventScroll: true });
     else returnTo(app, spot);
   }
+  const now = parts.thoughts(walk, view);
+  // The bar keeps its height until the next Evaluation comes.
+  if (now) {
+    const white = walk.game.colour === "white" ? now.share : 1 - now.share;
+    app.querySelector(".eval div").style.height = `${white * 100}%`;
+  }
   showCurrent();
+}
+
+// Has Stockfish look at the position on the board, unless it is known.
+function look() {
+  const { walk } = view;
+  const fen = input.position().fen();
+  if (view.lookingAt === fen) return;
+  view.lookingAt = fen;
+  if (!parts.needsLook(walk, view)) return engine.stop();
+  const own = view;
+  const tell = (live) => {
+    if (view !== own || own.lookingAt !== fen) return;
+    own.live = { fen, ...live };
+    drawSoon();
+  };
+  engine.analyse(fen, (info) => tell({ info }), () => tell({ failed: true }));
 }
 
 // Keeps the move on the board in view in the list, without moving the page.
@@ -79,7 +118,9 @@ function drawSoon() {
   const own = view;
   own.timer ??= setTimeout(() => {
     own.timer = null;
-    if (view === own) draw();
+    if (view !== own) return;
+    if (pressed) drawSoon();
+    else draw();
   }, REDRAW_MS);
 }
 
@@ -119,6 +160,30 @@ async function compareWithTopPlayers(own, { colour, moves }) {
   }
 }
 
+// The Player's own move on the board. The one of the Game, or of the line that is shown, goes on
+// with it, and any other starts a line of its own.
+function play(san) {
+  const { walk, at, side } = view;
+  if (!side && walk.game.moves[at] === san) go(at + 1);
+  else if (side?.moves[side.at] === san) side.at += 1;
+  else startLine([san], { title: "Your own moves", own: true });
+  draw();
+}
+
+// Goes on with other moves than the Game's from the position on the board, and shows the first.
+function startLine(sans, about) {
+  const { at, side } = view;
+  const before = side ? side.moves.slice(0, side.at) : [];
+  view.side = { from: side?.from ?? at, moves: [...before, ...sans], at: before.length + 1, ...about };
+}
+
+const input = new BoardInput(app, {
+  state: () => view,
+  position: () => positionAfter(parts.movesOnBoard(view.walk, view)),
+  render: draw,
+  play,
+});
+
 const go = (at) => Object.assign(view, { at: Math.max(0, Math.min(view.walk.length, at)), side: null });
 
 function step(by) {
@@ -143,20 +208,36 @@ const ACTIONS = {
     const ply = view.at - 1;
     view.side = { from: ply + 1, moves: view.walk.answer(ply), at: 1, title: "The best answer" };
   },
+  suggestion: ({ line }) => {
+    const { sans } = parts.thoughts(view.walk, view).lines[line];
+    startLine(sans, { title: "Stockfish's suggestion" });
+  },
+  promote: ({ piece }) => input.promote(piece),
 };
 
 app.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
   if (target) {
+    if (target.dataset.action !== "promote") putDown();
     ACTIONS[target.dataset.action](target.dataset);
     draw();
     return;
   }
   const at = positionAt(event);
   if (at === null) return;
+  putDown();
   go(at);
   draw();
 });
+
+// A piece that was picked up belongs to the position that is left.
+const putDown = () => Object.assign(view, { selected: null, promotion: null });
+
+window.addEventListener("pointerdown", () => { pressed = true; }, true);
+// The click comes right after the release.
+const release = () => setTimeout(() => { pressed = false; });
+window.addEventListener("pointerup", release);
+window.addEventListener("pointercancel", release);
 
 // The position under a point of the chart.
 function positionAt({ target, clientX }) {
@@ -178,6 +259,7 @@ document.addEventListener("keydown", (event) => {
   const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
   if (!by) return;
   event.preventDefault();
+  putDown();
   step(by);
   draw();
 });
@@ -187,6 +269,7 @@ document.addEventListener("keydown", (event) => {
 
 async function openPage() {
   view.walk?.stop();
+  engine.stop();
   const own = {};
   view = own;
   const [number, time] = location.hash.slice(1).split("/");
@@ -217,6 +300,8 @@ async function openPage() {
     if (!walk?.done) {
       walk = new Walkthrough(game, (...question) => analyst.ask(...question), drawSoon);
       walks.set(game.number, walk);
+      await store.restore(walk);
+      if (view !== own) return;
     }
     Object.assign(own, { walk, at: 0, side: null, theirs, drawn: {} });
     const held = spotOf(app);
@@ -224,7 +309,7 @@ async function openPage() {
     returnTo(app, held);
     draw();
     compareWithTopPlayers(own, game);
-    if (!walk.done) walk.run();
+    if (!walk.done) walk.run().then(() => walk.done && store.keep(walk));
   } catch (error) {
     if (view !== own) return;
     const message = document.createElement("p");

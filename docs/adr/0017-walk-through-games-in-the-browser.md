@@ -1,5 +1,7 @@
 # Games are walked through in the browser, when they are opened
 
+*[ADR 0023](0023-judge-the-newest-games-beforehand.md) changed this for the newest Games, which are judged beforehand, and lets the browser keep what it has done. The rest still holds.*
+
 The Player wants to go through a whole Game, move by move, and see which of the moves were good, which were bad and why, above all for the Games they have just played. The nightly analysis only covers the 15 moves after the Book Exit and the Endgame, and stores the Slips but not what should have been played.
 
 So the Walkthrough page asks Stockfish in the browser when a Game is opened. It gives every position 0.12 seconds first. Where a move may be more than fine, or may have been the only good one, it compares the positions again with 0.7 seconds each, and no move is called good or bad before that is done. That takes about half a minute for a Game of 30 moves, and the Game can be read from the start meanwhile. The Game itself comes from chess.com through the Worker, so one that the site hasn't fetched yet works too, and so does one from years ago.

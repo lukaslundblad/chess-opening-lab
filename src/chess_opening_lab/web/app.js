@@ -239,6 +239,9 @@ function needsFetch(range, syncedAt, nowSeconds) {
 // runners: about 2.6 seconds of Stockfish per Game, at most 8 minutes in a quick run.
 const SECONDS_PER_GAME = 2.6;
 const MAX_ANALYSIS_SECONDS = 480;
+// Judging every move of a Game for the Walkthrough, for at most 3 minutes in a quick run.
+const SECONDS_PER_WALKTHROUGH = 15;
+const MAX_WALKTHROUGH_SECONDS = 180;
 
 function fetchPlan(newGames, unanalysed) {
   return [
@@ -248,6 +251,11 @@ function fetchPlan(newGames, unanalysed) {
       key: "analyse",
       label: "Analysing with Stockfish",
       seconds: Math.max(10, Math.min(MAX_ANALYSIS_SECONDS, (newGames + unanalysed) * SECONDS_PER_GAME)),
+    },
+    {
+      key: "walkthroughs",
+      label: "Judging every move of your newest games",
+      seconds: Math.max(5, Math.min(MAX_WALKTHROUGH_SECONDS, newGames * SECONDS_PER_WALKTHROUGH)),
     },
     { key: "report", label: "Building the website", seconds: 130 },
     { key: "commit", label: "Saving", seconds: 5 },
@@ -260,6 +268,7 @@ function stepKey(name) {
   const lower = name.toLowerCase();
   if (lower.includes(" sync")) return "sync";
   if (lower.includes(" analyse")) return "analyse";
+  if (lower.includes(" walkthroughs")) return "walkthroughs";
   if (lower.includes(" report")) return "report";
   if (lower.includes("commit")) return "commit";
   return null;

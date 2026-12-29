@@ -27,6 +27,7 @@ from chess_opening_lab.site_password import set_password, stored_hash
 from chess_opening_lab.store import GameStore
 from chess_opening_lab.sync import sync_games
 from chess_opening_lab.top_games import read_choice, site_files, update_top_games, watches_of
+from chess_opening_lab.walkthroughs import WalkthroughStore, judge_newest
 
 DEFAULT_PLAYER = "laselu"
 # The named openings that are watched, next to the Saved Openings, until the Player changes the
@@ -66,6 +67,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--max-minutes", type=float, help="stop starting new Games after this many minutes"
     )
     analyse.add_argument("--stockfish", help="path to Stockfish (found automatically if left out)")
+    walkthroughs = commands.add_parser(
+        "walkthroughs", help="judge every move of the newest Games, for the Walkthrough"
+    )
+    walkthroughs.add_argument(
+        "--stockfish", help="path to Stockfish (found automatically if left out)"
+    )
+    walkthroughs.add_argument(
+        "--max-minutes", type=float, help="stop starting new Games after this many minutes"
+    )
     top = commands.add_parser(
         "top-games", help="find top players' games in the Player's openings, and pick a few"
     )
@@ -136,6 +146,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Using Stockfish at {stockfish}.", flush=True)
         return _analyse(
             args.data, games, analyses, token, str(stockfish), args.limit, args.max_minutes
+        )
+    elif args.command == "walkthroughs":
+        stockfish = find_stockfish(args.stockfish)
+        if stockfish is None:
+            print(MISSING_STOCKFISH, file=sys.stderr)
+            return 2
+        judge_newest(
+            WalkthroughStore(args.data),
+            games.all_games(),
+            str(stockfish),
+            max_seconds=None if args.max_minutes is None else args.max_minutes * 60,
+            log=lambda message: print(message, flush=True),
         )
     elif args.command == "top-games":
         stockfish = find_stockfish(args.stockfish)
@@ -301,6 +323,7 @@ def _report(
         datetime.now(UTC),
         STARTING_WATCHES,
     )
+    report.walkthroughs = WalkthroughStore(data).load()
     if masters is not None:
         masters.save()
     (data / "REPORT.md").write_text(report.markdown, encoding="utf-8")

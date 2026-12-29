@@ -1,5 +1,5 @@
-// The Walkthrough: one whole Game, with every move judged by Stockfish in the browser (see
-// docs/adr/0017). Only rules, without the page.
+// The Walkthrough: one whole Game, with every move judged by Stockfish, in the browser or
+// beforehand by judge-games.mjs (see docs/adr/0017 and 0023). Only rules, without the page.
 import { Chess } from "./chess.mjs";
 import { Opponent } from "./lost-win.mjs";
 import { movesOfPgn } from "./opponent.mjs";
@@ -12,8 +12,16 @@ const MISTAKE = 0.1;
 const QUICK_MS = 120;
 const LONG_MS = 700;
 const DOUBT = 0.035;
+// A sacrifice gives up at least this much material, in pawns. It is only brilliant when it gives
+// away less expected score than this and leaves the Player no worse than even.
+const SACRIFICE = 2;
+const AS_GOOD = 0.02;
+const EVEN = 0.5;
 // With fewer moves to choose from than this, finding the only good one says little.
 const LEAST_CHOICE = 4;
+// What is stored of a Walkthrough is only used while this is the same. To be raised when the
+// rules above, or what is stored, change. walkthroughs.py has the same number.
+export const VERSION = 1;
 const MATE = 10_000;
 // How far a line is followed to see what it wins, and shown.
 const LINE_PLIES = 8;
@@ -122,16 +130,44 @@ export function winnings(fen, line, colour) {
   return { net, words: `${listed(won)}${Object.keys(paid).length ? ` for ${listed(paid)}` : ""}` };
 }
 
+// How much material the side to move wins on a square, in pawns, when both sides take there for
+// as long as it pays. Only legal moves count, so a pinned piece doesn't protect.
+function wonOn(chess, square) {
+  const takers = chess.moves({ verbose: true }).filter((m) => m.captured && m.to === square);
+  if (!takers.length) return 0;
+  const taker = takers.reduce((a, b) => ((VALUES[b.piece] ?? 100) < (VALUES[a.piece] ?? 100) ? b : a));
+  chess.move(taker);
+  const won = VALUES[taker.captured] - wonOn(chess, square);
+  chess.undo();
+  return Math.max(0, won);
+}
+
+// Whether a move offers a piece for clearly less than it is worth. A piece that was already lost
+// isn't offered.
+export function isSacrifice(fen, uci) {
+  const chess = new Chess(fen);
+  const inCheck = chess.inCheck();
+  const move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  if (move.piece === "k") return false;
+  const gained = (VALUES[move.captured] ?? 0) + (move.promotion ? VALUES[move.promotion] - 1 : 0);
+  if (wonOn(chess, move.to) - gained < SACRIFICE) return false;
+  if (inCheck) return true;
+  const [board, turn, castling, , ...rest] = fen.split(" ");
+  const waited = new Chess([board, turn === "w" ? "b" : "w", castling, "-", ...rest].join(" "));
+  return wonOn(waited, move.from) < SACRIFICE;
+}
+
 // ---------------------------------------------------------------------------------------
 // Stockfish
 
 export class Analyst {
-  constructor(createWorker, patience = PATIENCE_MS) {
+  // With more than one of the `lines`, an answer has the next best moves in `rest`.
+  constructor(createWorker, { patience = PATIENCE_MS, lines = 1 } = {}) {
     this.engine = new Opponent(createWorker, QUICK_MS);
-    this.patience = patience;
+    Object.assign(this, { patience, lines });
   }
 
-  // { cp or mate, line (UCI) }, from the side to move.
+  // { cp or mate, depth, line (UCI) }, from the side to move.
   ask(fen, moveMs, among) {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("no answer")), this.patience);
@@ -144,10 +180,12 @@ export class Analyst {
           fen,
           (uci, info) => {
             clearTimeout(timer);
-            resolve({ cp: info.cp, mate: info.mate, line: info.pv ?? [uci] });
+            const lookOf = ({ cp, mate, depth, pv }) => ({ cp, mate, depth, line: pv ?? [uci] });
+            const rest = info.lines?.slice(1).map(lookOf);
+            resolve({ ...lookOf(info), ...(rest && { rest }) });
           },
           settle(() => reject(new Error("no engine"))),
-          { moveMs, among },
+          { moveMs, among, lines: among ? 1 : this.lines },
         );
       } catch (error) {
         settle(reject)(error);
@@ -159,19 +197,35 @@ export class Analyst {
 // ---------------------------------------------------------------------------------------
 // The Walkthrough
 
+// The first moves of a line (UCI) from a position, in SAN.
+export function sansFrom(fen, line) {
+  const chess = new Chess(fen);
+  return line.slice(0, LINE_PLIES).map(
+    (uci) => chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san,
+  );
+}
+
+// A look without the moves that are never shown.
+const short = (look) =>
+  look ? { ...look, line: look.line.slice(0, LINE_PLIES), ...(look.rest && { rest: look.rest.map(short) }) } : null;
+
 export class Walkthrough {
   // `ask(fen, ms, among)` is Stockfish, and `onChange` hears that more is known.
-  constructor(game, ask, onChange = () => {}) {
-    Object.assign(this, { game, ask, onChange, stopped: false, done: false, trouble: false });
+  // `quick` and `long` are the milliseconds for a look.
+  constructor(game, ask, onChange = () => {}, { quick = QUICK_MS, long = LONG_MS } = {}) {
+    Object.assign(this, { game, ask, onChange, quickMs: quick, longMs: long, stopped: false, done: false, trouble: false });
     const chess = new Chess();
     this.fens = [chess.fen()];
-    this.played = []; // { uci, san, takesBack, choice }
+    this.played = []; // { uci, san, takesBack, choice, offers }
     let last = null;
     for (const san of game.moves) {
       const choice = chess.moves().length;
       const move = chess.move(san);
       const takesBack = Boolean(move.captured && last?.captured && last.to === move.to);
-      this.played.push({ uci: `${move.from}${move.to}${move.promotion ?? ""}`, san: move.san, takesBack, choice });
+      const uci = `${move.from}${move.to}${move.promotion ?? ""}`;
+      const own = moverOf(this.played.length) === game.colour;
+      const offers = own && !takesBack && choice > 1 && isSacrifice(this.fens.at(-1), uci);
+      this.played.push({ uci, san: move.san, takesBack, choice, offers });
       this.fens.push(chess.fen());
       last = move;
     }
@@ -181,6 +235,21 @@ export class Walkthrough {
     this.long = [];
     this.others = []; // what the best of all other moves was worth, for the Player's good moves
     this.settled = this.played.map(() => false);
+  }
+
+  // What is stored of a Walkthrough that is done, for `restore`.
+  toJSON() {
+    const looks = (list) => Array.from(list, short);
+    const { quick, long, others } = this;
+    return { version: VERSION, moves: this.game.moves.join(" "), quick: looks(quick), long: looks(long), others: looks(others) };
+  }
+
+  // Takes over what was stored, unless it is of another Game or from older rules.
+  restore(stored) {
+    if (stored?.version !== VERSION || stored.moves !== this.game.moves.join(" ")) return false;
+    const { quick, long, others } = stored;
+    Object.assign(this, { quick, long, others, done: true, settled: this.played.map(() => true) });
+    return true;
   }
 
   get length() {
@@ -216,14 +285,19 @@ export class Walkthrough {
     return Math.max(0, Walkthrough.worth(before) - (1 - Walkthrough.worth(after)));
   }
 
-  // "strong", "best", "good", "inaccuracy" or "mistake", or null while it isn't settled.
+  // "brilliant", "strong", "best", "good", "inaccuracy" or "mistake", or null while it isn't settled.
   kind(ply) {
     if (!this.settled[ply]) return null;
     const cost = this.cost(ply);
     if (cost >= MISTAKE) return "mistake";
     if (cost >= INACCURATE) return "inaccuracy";
+    if (this.isBrilliant(ply)) return "brilliant";
     if (this.lead(ply) >= MISTAKE) return "strong";
     return this.looks(ply)[0].line[0] === this.played[ply].uci ? "best" : "good";
+  }
+
+  isBrilliant(ply) {
+    return this.played[ply].offers && this.cost(ply) < AS_GOOD && this.score(ply + 1) >= EVEN;
   }
 
   // How much the best of the other moves would have given away.
@@ -235,7 +309,7 @@ export class Walkthrough {
 
   isKey(ply) {
     const kind = this.kind(ply);
-    return kind === "mistake" || kind === "strong";
+    return kind === "mistake" || kind === "strong" || kind === "brilliant";
   }
 
   // The position after the Player's next key moment from a position, or null when none is known.
@@ -252,11 +326,11 @@ export class Walkthrough {
   }
 
   // Goes through the Game twice: a quick look at every position, and then a longer one where a
-  // move may have been a Mistake or the only good one.
+  // move may have been a Mistake, a sound sacrifice or the only good one.
   async run() {
     try {
       for (let i = 0; i <= this.length; i += 1) {
-        this.quick[i] = await this.look(i, QUICK_MS);
+        this.quick[i] = await this.look(i, this.quickMs);
         if (this.stopped) return;
         this.onChange();
       }
@@ -279,11 +353,11 @@ export class Walkthrough {
   }
 
   async lookLonger(position) {
-    this.long[position] ??= await this.look(position, LONG_MS);
+    this.long[position] ??= await this.look(position, this.longMs);
   }
 
   async settle(ply) {
-    if (this.cost(ply) >= DOUBT) {
+    if (this.cost(ply) >= DOUBT || this.isBrilliant(ply)) {
       await this.lookLonger(ply);
       await this.lookLonger(ply + 1);
     }
@@ -292,18 +366,15 @@ export class Walkthrough {
     if (this.cost(ply) >= INACCURATE || this.stopped) return;
     const chess = new Chess(this.fens[ply]);
     const among = chess.moves({ verbose: true }).map((m) => `${m.from}${m.to}${m.promotion ?? ""}`).filter((m) => m !== uci);
-    this.others[ply] = await this.ask(this.fens[ply], QUICK_MS, among);
+    this.others[ply] = await this.ask(this.fens[ply], this.quickMs, among);
     if (this.lead(ply) < MISTAKE || this.stopped) return;
     await this.lookLonger(ply);
-    this.others[ply] = { ...(await this.ask(this.fens[ply], LONG_MS, among)), long: true };
+    this.others[ply] = { ...(await this.ask(this.fens[ply], this.longMs, among)), long: true };
   }
 
   // A line (UCI) from a position, in SAN.
   sans(position, line) {
-    const chess = new Chess(this.fens[position]);
-    return line.slice(0, LINE_PLIES).map(
-      (uci) => chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san,
-    );
+    return sansFrom(this.fens[position], line);
   }
 
   // What Stockfish would have played, and how it answers the move that was played.

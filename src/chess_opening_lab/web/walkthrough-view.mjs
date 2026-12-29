@@ -1,14 +1,16 @@
 // The HTML of the Walkthrough: what is said about each move, the chart, the list of moves and
 // the list of Games (the rules are in walkthrough.mjs).
 import { boardHtml } from "./board.mjs";
+import { describe, distinct, finalResult } from "./engine.mjs";
 import { colourName, escapeHtml, favouritePlace, markedMoves, plural } from "./html.mjs";
 import { moveLabel, positionAfter } from "./openings-model.mjs";
-import { moverOf, timeOf, Walkthrough } from "./walkthrough.mjs";
+import { moverOf, sansFrom, timeOf, Walkthrough } from "./walkthrough.mjs";
 
 const RESULTS = { win: ["Won", "ok"], loss: ["Lost", "bad"], draw: ["Draw", ""] };
 // The signs chess books use, and in words, so that the colour never says it alone.
-const SIGNS = { strong: "!", inaccuracy: "?!", mistake: "?" };
+const SIGNS = { brilliant: "!!", strong: "!", inaccuracy: "?!", mistake: "?" };
 const VERDICTS = {
+  brilliant: "is a brilliant move",
   strong: "is a strong move",
   best: "is the best move",
   good: "is a good move",
@@ -17,6 +19,8 @@ const VERDICTS = {
 };
 // A good move that gives up less than this is as good as the first choice, which isn't named.
 const WORTH_SAYING = 0.02;
+// A move is the only good one when the others give up this much: MISTAKE in walkthrough.mjs.
+const STRONG_LEAD = 0.1;
 const percent = (score) => `${Math.round(score * 100)}%`;
 const day = (time, year) =>
   new Date(time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(year && { year: "numeric" }) });
@@ -29,12 +33,19 @@ const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seco
 export const gameAddress = ({ number, time }) => `#${number}/${time}`;
 
 // Where the Player is: `at` is the number of moves played on the board. In a line of
-// Stockfish's, `side` is { from, moves, at }, where `from` is the position it starts in. With
-// `theirs`, the next key moment can also be a Mistake of the opponent's.
-export function boardPart(walk, { at, side }) {
-  const { moves, colour } = walk.game;
-  const played = side ? [...moves.slice(0, side.from), ...side.moves.slice(0, side.at)] : moves.slice(0, at);
-  const chess = positionAfter(played);
+// Stockfish's or the Player's own, `side` is { from, moves, at, title, own }, where `from` is the
+// position it starts in. With `theirs`, the next key moment can also be a Mistake of the
+// opponent's. `live` is what Stockfish says about the position on the board right now.
+export function movesOnBoard(walk, { at, side }) {
+  const { moves } = walk.game;
+  return side ? [...moves.slice(0, side.from), ...side.moves.slice(0, side.at)] : moves.slice(0, at);
+}
+
+// `marks` are the options of boardHtml for a board that can be played on.
+export function boardPart(walk, view, marks = {}) {
+  const { at, side } = view;
+  const { colour } = walk.game;
+  const chess = positionAfter(movesOnBoard(walk, view));
   const arrows = [];
   // After a bad move, the answer to it.
   if (!side && ["mistake", "inaccuracy"].includes(walk.kind(at - 1))) {
@@ -45,7 +56,64 @@ export function boardPart(walk, { at, side }) {
       arrows.push({ from, to, kind: moverOf(at - 1) === colour ? "bad" : "good" });
     }
   }
-  return boardHtml(chess, { flipped: colour === "black", arrows });
+  return boardHtml(chess, { ...marks, flipped: colour === "black", arrows });
+}
+
+// ---------------------------------------------------------------------------------------
+// The Evaluation and the Suggestions
+
+const LEAST_DEPTH = 10;
+
+// What was stored about the position on the board, or null in a side line.
+const storedLook = (walk, { at, side }) => (side ? null : (walk.long[at] ?? walk.quick[at] ?? null));
+
+// Whether Stockfish has to look at the position on the board while the page is open: not when
+// the Suggestions came with the Walkthrough, or the game is over there.
+export function needsLook(walk, view) {
+  const look = storedLook(walk, view);
+  return !look?.rest && !isOver(walk, view);
+}
+
+function isOver(walk, view) {
+  if (!view.side && view.at === walk.length && walk.end) return true;
+  return positionAfter(movesOnBoard(walk, view)).isGameOver();
+}
+
+// The Evaluation of the position on the board and up to three Suggestions, from the Player's
+// side: { share, label, depth, lines: [{ label, sans }] }, { over } or null while nothing is known.
+export function thoughts(walk, view) {
+  const { colour } = walk.game;
+  const fen = positionAfter(movesOnBoard(walk, view)).fen();
+  if (isOver(walk, view)) return finalResult(fen, colour) ?? { share: 0.5, label: "0.0", line: "Draw", depth: 0 };
+  const look = storedLook(walk, view);
+  const live = view.live?.fen === fen ? view.live.info : null;
+  let infos = null;
+  // The first moments of a search say less than the look that the moves were judged with.
+  if (live && !look?.rest && (!look || live.depth >= LEAST_DEPTH || live.done)) infos = distinct(live.lines);
+  else if (look) infos = [look, ...(look.rest ?? [])].map(({ line, ...rest }) => ({ ...rest, pv: line }));
+  if (!infos?.length || !infos[0].pv.length) return null;
+  const lines = infos.map((info) => ({ label: describe(fen, info, colour).label, sans: sansFrom(fen, info.pv) }));
+  const { share, label } = describe(fen, infos[0], colour);
+  return { share, label, depth: infos[0].depth ?? 0, lines };
+}
+
+export function thoughtsPart(walk, view) {
+  const now = thoughts(walk, view);
+  if (!now) {
+    const text = view.live?.failed ? "Stockfish couldn't start in this browser." : "Stockfish is thinking…";
+    return `<h3 class="plain">Best moves here</h3><p class="count">${text}</p>`;
+  }
+  if (!now.lines) return `<h3 class="plain">${escapeHtml(now.line)}</h3>`;
+  const before = movesOnBoard(walk, view);
+  const rows = now.lines.map(({ label, sans: [first, ...others] }, i) => {
+    const rest = others.length ? markedMoves(others, walk.game.colour, [...before, first]) : "";
+    const move = moveLabel(first, before.length);
+    return `<li><button type="button" class="quiet" data-action="suggestion" data-line="${i}" aria-label="Play ${escapeHtml(move)}, ${escapeHtml(label)} for you"><b>${escapeHtml(move)}</b> ${escapeHtml(label)}</button><span>${rest}</span></li>`;
+  });
+  const depth = now.depth ? ` at depth ${now.depth}` : "";
+  return `<h3 class="plain">${escapeHtml(now.label)} <small>for you, by Stockfish${depth}</small></h3>
+    <p class="count">${moverOf(before.length) === walk.game.colour ? "Your best moves" : "Your opponent's best moves"} here:</p>
+    <ol>${rows.join("")}</ol>`;
 }
 
 export function controlsPart(walk, { at, side, theirs }) {
@@ -102,8 +170,11 @@ function badMove(walk, ply) {
 function fineMove(walk, ply, kind) {
   const { game } = walk;
   const out = [];
-  if (kind === "strong") {
+  if (kind === "brilliant") out.push("You offered a piece for less than it is worth, and it works.");
+  if (kind === "strong" || (kind === "brilliant" && walk.lead(ply) >= STRONG_LEAD)) {
     out.push(`It was the only good one: any other would have cost you at least ${Math.round(walk.lead(ply) * 100)} points of expected score.`);
+  }
+  if (kind === "strong" || kind === "brilliant") {
     const gain = walk.gain(ply);
     if (gain?.kind === "mate") out.push(`It leads to mate in ${gain.moves}.`);
     if (gain?.kind === "wins") out.push(`It wins ${gain.words}.`);
@@ -122,7 +193,8 @@ function timeText({ game }, ply) {
 }
 
 const tallied = (tally, kinds) => {
-  const names = { mistake: ["mistake", "mistakes"], inaccuracy: ["inaccuracy", "inaccuracies"], strong: ["strong move", "strong moves"] };
+  const names = { mistake: ["mistake", "mistakes"], inaccuracy: ["inaccuracy", "inaccuracies"], strong: ["strong move", "strong moves"],
+    brilliant: ["brilliant move", "brilliant moves"] };
   const parts = kinds.map((kind) => `${tally[kind] ?? "no"} ${names[kind][tally[kind] === 1 ? 0 : 1]}`);
   return `${parts.slice(0, -1).join(", ")}${parts.length > 1 ? " and " : ""}${parts.at(-1)}`;
 };
@@ -139,7 +211,7 @@ export function summaryPart(walk) {
   }
   const own = walk.tally(game.colour);
   const their = walk.tally(game.colour === "white" ? "black" : "white");
-  return `<p>You made ${tallied(own, ["mistake", "inaccuracy", "strong"])}. Your opponent made ${tallied(their, ["mistake", "inaccuracy"])}.</p>`;
+  return `<p>You made ${tallied(own, ["mistake", "inaccuracy", "strong", ...(own.brilliant ? ["brilliant"] : [])])}. Your opponent made ${tallied(their, ["mistake", "inaccuracy"])}.</p>`;
 }
 
 // What top players did in the same position, when it is one of a Watch.
@@ -150,9 +222,9 @@ export function commentPart(walk, { at, side, top }) {
   if (side) {
     return `<h3 class="plain">${side.title}</h3>
       <p>${markedMoves(side.moves, game.colour, game.moves.slice(0, side.from))}</p>
-      <p class="count">This is how Stockfish would go on. It wasn't played.</p>`;
+      <p class="count">${side.own ? "These moves weren't played in the game." : "This is how Stockfish would go on. It wasn't played."}</p>`;
   }
-  if (!at) return '<h3 class="plain">The start of the game</h3><p>Go through it with the arrows, or jump to your next key moment: a mistake, or a strong move.</p>';
+  if (!at) return '<h3 class="plain">The start of the game</h3><p>Go through it with the arrows, or jump to your next key moment: a mistake, or a strong or brilliant move. You can also try your own moves on the board, in any position.</p>';
   const ply = at - 1;
   const own = moverOf(ply) === game.colour;
   const kind = walk.kind(ply);
@@ -229,10 +301,10 @@ export function gameHtml({ game }) {
   return `<p class="crumbs"><a href="#">← Your newest games</a></p>
     <div class="game-title"><h2 class="page-title">${RESULTS[game.outcome][0]} against ${escapeHtml(game.opponent)}</h2>${favouritePlace(game)}</div>
     <p class="count">${escapeHtml(about)}.${link}</p>
-    <div class="workspace walk"><div><div data-part="board"></div><div class="controls" data-part="controls"></div><div data-part="toggle"></div></div>
-    <div><div class="comment" data-part="comment" aria-live="polite"></div><div class="summary" data-part="summary"></div>
+    <div class="workspace walk"><div><div class="with-bar"><div class="eval ${game.colour}" aria-hidden="true"><div></div></div><div data-part="board"></div></div><div data-part="promotion"></div><div class="controls" data-part="controls"></div><div data-part="toggle"></div></div>
+    <div><div class="comment" data-part="comment" aria-live="polite"></div><div class="thoughts" data-part="thoughts"></div><div class="summary" data-part="summary"></div>
       <figure><figcaption>Your expected score <output data-reading></output></figcaption><div class="chart" data-part="chart"></div>
-        <p class="key"><span><i class="mistake own"></i>Your mistake</span><span><i class="mistake their"></i>Your opponent's</span><span><i class="strong own"></i>Your strong move</span></p></figure>
+        <p class="key"><span><i class="mistake own"></i>Your mistake</span><span><i class="mistake their"></i>Your opponent's</span><span><i class="strong own"></i>Your strong move</span><span><i class="brilliant own"></i>Your brilliant move</span></p></figure>
       <div class="move-list" data-part="moves"></div></div></div>`;
 }
 

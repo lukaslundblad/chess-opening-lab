@@ -77,6 +77,7 @@ def test_write_site_writes_the_overview_its_data_and_a_page_per_line(tmp_path: P
         openings=[[1, "w", "win", "Opp", "", "d4"]],
         frequent=[{"id": "games-1"}],
         lessons=[{"key": "lesson-1"}],
+        walkthroughs={"7": {"version": 1}},
         usual_moves={"position": "c5"},
         plans=[{"id": "games-1"}],
         lost_wins={"losses": 1, "onTime": 0, "games": []},
@@ -102,6 +103,8 @@ def test_write_site_writes_the_overview_its_data_and_a_page_per_line(tmp_path: P
     assert json.loads((out / "usual-moves.json").read_text()) == {"position": "c5"}
     assert json.loads((out / "lessons.json").read_text()) == [{"key": "lesson-1"}]
     assert json.loads((out / "puzzles.json").read_text()) == []
+    assert json.loads((out / "walkthroughs.json").read_text()) == ["7"]
+    assert json.loads((out / "walkthroughs" / "7.json").read_text()) == {"version": 1}
     assert json.loads((out / "quick-decisions.json").read_text()) == []
     assert 'href="index.html">← Report</a>' in (out / "week.html").read_text()
     assert (out / "week.css").exists()

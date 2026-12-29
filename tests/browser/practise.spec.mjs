@@ -51,6 +51,52 @@ test("the Walkthrough judges the newest Game", async ({ page, press }) => {
   await expect(comment.getByRole("heading")).toContainText(/is a (mistake|strong move)$/);
 });
 
+test("the Walkthrough has the best moves in every position, and other moves can be tried", async ({ page, press, move }) => {
+  await page.goto("walkthrough.html#latest");
+  const comment = page.locator('[data-part="comment"]');
+  const best = page.locator("[data-action=suggestion]");
+  await expect(best).toHaveCount(3);
+  // A suggested line can be stepped through, and each position in it has its own best moves.
+  await press(best.first());
+  await expect(comment.getByRole("heading")).toHaveText("Stockfish's suggestion");
+  await expect(best.first()).toContainText("1...");
+  await press(page.getByRole("button", { name: "One move on" }));
+  await expect(best.first()).toContainText("2.");
+  await press(page.getByRole("button", { name: "Back to the game" }));
+  await expect(comment).toContainText("The start of the game");
+  // 1.a4 isn't how a made-up Game starts.
+  await move("a2", "a4");
+  await expect(comment).toContainText("Your own moves");
+  await expect(comment).toContainText("1.a4");
+  await move("a7", "a5");
+  await expect(comment).toContainText("1.a4 a5");
+  await expect(best).toHaveCount(3);
+  await press(page.getByRole("button", { name: "Back to the game" }));
+  await expect(comment).toContainText("The start of the game");
+});
+
+test("a Walkthrough that was judged beforehand is ready at once", async ({ page }) => {
+  // What walkthroughs.py stores, for a Game in which nothing stood out.
+  await page.goto("walkthrough.html");
+  const address = await page.getByRole("link", { name: "Walk through your latest game" }).getAttribute("href");
+  const number = address.slice(1).split("/")[0];
+  const moves = await page.evaluate(async () => {
+    const { newestGames } = await import("./opponent.mjs");
+    const { readGame } = await import("./walkthrough.mjs");
+    const { player } = document.getElementById("walk-app").dataset;
+    const games = await newestGames(player, 30);
+    return readGame(games.sort((a, b) => b.end_time - a.end_time)[0], player).moves;
+  });
+  const look = { cp: 0, depth: 20, line: [], rest: [] };
+  const quick = Array(moves.length + 1).fill(look);
+  const stored = { version: 1, moves: moves.join(" "), quick, long: [], others: [] };
+  await page.route("**/walkthroughs.json", (route) => route.fulfill({ json: [number] }));
+  await page.route(`**/walkthroughs/${number}.json`, (route) => route.fulfill({ json: stored }));
+  await page.goto("about:blank");
+  await page.goto(`walkthrough.html${address}`);
+  await expect(page.locator('[data-part="summary"]')).toContainText("You made no mistakes", { timeout: 5_000 });
+});
+
 test("the Walkthrough says what top players did in the same position", async ({ page, press, request }) => {
   const { watches } = await (await request.get("top-games.json")).json();
   const [{ url, time }] = watches[0].mine;

@@ -199,8 +199,8 @@ _Avoid_: Good opening, best line (a Best Line is Stockfish's)
 ### Walking through a Game
 
 **Walkthrough**:
-One whole Game played through on a board, with every move of both sides judged by Stockfish in the browser and the reason in words.
-_Avoid_: Game review, analysis (that is what the nightly job stores)
+One whole Game played through on a board, with every move of both sides judged by Stockfish and the reason in words. The newest fetched Games are judged beforehand, and any other in the browser.
+_Avoid_: Game review, analysis (that is what the report is made from)
 
 **Mistake**:
 A move, anywhere in a Game and by either side, that lowers the expected score of the side playing it by at least 10%. A Slip is one of the Player's in the Transition.
@@ -212,10 +212,18 @@ _Avoid_: Small mistake
 
 **Strong Move**:
 A move of the Player's that was the only good one: every other move would have been a Mistake. Taking back a piece doesn't count, nor does a position with fewer than four moves.
-_Avoid_: Brilliant move, Strong Line, Strength
+_Avoid_: Brilliant Move (that needs a sacrifice), Strong Line, Strength
+
+**Brilliant Move**:
+A sound sacrifice of the Player's: they offer a piece for at least two pawns less than it is worth, give away less than 2% of expected score, and stand no worse than even. It counts also when another move wins too, but not for a piece that was already lost.
+_Avoid_: Strong Move (that is the only good one)
+
+**Suggestion**:
+One of Stockfish's up to three best moves in the position on the Walkthrough's board, also when the Player got there with moves of their own.
+_Avoid_: Hint (that is in Practice), recommendation (that is a New Opening or an Alternative)
 
 **Key Moment**:
-A Mistake by either side or a Strong Move. The Walkthrough jumps between the Player's own, and to the opponent's only when asked to.
+A Mistake by either side, a Strong Move or a Brilliant Move. The Walkthrough jumps between the Player's own, and to the opponent's only when asked to.
 _Avoid_: Turning point, highlight
 
 **Favourite**:

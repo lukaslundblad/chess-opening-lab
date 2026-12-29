@@ -62,6 +62,14 @@ jobs:
         env:
           LICHESS_TOKEN: ${{ secrets.LICHESS_TOKEN }}
 
+      # Every move of the newest Games, so that their Walkthrough is ready when it is opened (see
+      # docs/adr/0023). The website does it in the browser for the ones that are left.
+      - if: ${{ !cancelled() && !inputs.site_only }}
+        continue-on-error: true
+        run: >-
+          uv run chess-opening-lab --data data-branch walkthroughs
+          --max-minutes ${{ inputs.quick && '3' || '20' }}
+
       # Top players' games in the Player's openings. Games found so far are kept when the time is
       # up, and the next night goes on. A failure here must not stop the report.
       - if: ${{ !cancelled() && !inputs.site_only }}

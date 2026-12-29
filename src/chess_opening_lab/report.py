@@ -97,7 +97,8 @@ class Report:
     `puzzles` the Puzzles, `quick` the Quick Decisions, `model_games` the files with the Model
     Games (see top_games.py), `lessons` the Lessons, `usual_moves` the habits that come before
     the lines, `week` the Week in Short, `clock` the page about Clock Use, `reasons` the Reasons
-    in the Player's lines, and `recommendations` the Recommendations page (only with the masters
+    in the Player's lines, `walkthroughs` the Games that are judged already, by number (see
+    walkthroughs.py), and `recommendations` the Recommendations page (only with the masters
     database).
     """
 
@@ -121,6 +122,7 @@ class Report:
     reasons: dict[str, str] = field(default_factory=dict)
     recommendations: Recommendations | None = None
     model_games: dict[str, Any] = field(default_factory=dict)
+    walkthroughs: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def build_report(

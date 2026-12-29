@@ -264,33 +264,34 @@ test("opponents' names are escaped", () => {
 
 test("the fetch plan estimates Stockfish's time from the Games to analyse, capped at 8 minutes", () => {
   const plan = app.fetchPlan(3, 10);
-  assert.deepEqual(plan.map((s) => s.key), ["start", "sync", "analyse", "report", "commit", "publish"]);
+  assert.deepEqual(plan.map((s) => s.key), ["start", "sync", "analyse", "walkthroughs", "report", "commit", "publish"]);
   assert.equal(plan[1].label, "Fetching 3 new games");
   assert.ok(Math.abs(plan[2].seconds - 13 * 2.6) < 1e-9);
   assert.equal(app.fetchPlan(1, 5000)[2].seconds, 480);
+  assert.deepEqual([0, 3, 50].map((n) => app.fetchPlan(n, 0)[3].seconds), [5, 45, 180]);
   assert.equal(app.fetchPlan(1, 0)[1].label, "Fetching 1 new game");
 });
 
 test("progress follows the run's steps and counts down", () => {
-  const plan = app.fetchPlan(2, 0); // 25 + 5 + 10 + 130 + 5 + 75 = 250 seconds
+  const plan = app.fetchPlan(2, 0); // 25 + 5 + 10 + 30 + 130 + 5 + 75 = 280 seconds
   const t = (s) => new Date((NOW + s) * 1000).toISOString();
   const status = (steps, extra = {}) => ({ status: "in_progress", started: t(0), steps, ...extra });
 
   let p = app.fetchProgress(plan, status([]), NOW + 10);
   assert.equal(p.step, 1);
   assert.equal(p.label, "Starting");
-  assert.equal(p.secondsLeft, 240);
+  assert.equal(p.secondsLeft, 270);
 
   const sync = { name: "Run uv run chess-opening-lab --data data-branch sync", status: "completed", started_at: t(20), completed_at: t(24) };
   const analyse = { name: "Run uv run chess-opening-lab --data data-branch analyse --limit 1000", status: "in_progress", started_at: t(24), completed_at: null };
   p = app.fetchProgress(plan, status([sync, analyse]), NOW + 29);
   assert.equal(p.label, "Analysing with Stockfish");
   assert.equal(p.step, 3);
-  assert.equal(p.secondsLeft, 250 - 30 - 5);
+  assert.equal(p.secondsLeft, 280 - 30 - 5);
 
   // A step that runs long stops at 95% of its estimate instead of finishing the bar.
   p = app.fetchProgress(plan, status([sync, analyse]), NOW + 500);
-  assert.equal(p.secondsLeft, Math.round(250 - 30 - 0.95 * 10));
+  assert.equal(p.secondsLeft, Math.round(280 - 30 - 0.95 * 10));
   assert.ok(p.fraction < 1);
 
   p = app.fetchProgress(plan, status([], { status: "completed", finished: t(300) }), NOW + 330);
@@ -300,6 +301,7 @@ test("progress follows the run's steps and counts down", () => {
 
 test("workflow steps map to the plan by name", () => {
   assert.equal(app.stepKey("Run uv run chess-opening-lab --data data-branch report --study-minutes 2"), "report");
+  assert.equal(app.stepKey("Run uv run chess-opening-lab --data data-branch walkthroughs --max-minutes 3"), "walkthroughs");
   assert.equal(app.stepKey("Commit and push new data"), "commit");
   assert.equal(app.stepKey("Run actions/checkout@v6"), null);
 });
