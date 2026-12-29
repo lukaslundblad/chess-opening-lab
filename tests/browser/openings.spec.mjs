@@ -14,6 +14,38 @@ test("the arrows step through a Saved Line", async ({ page, press }) => {
   await expect(page.locator(".eval-text")).toContainText(/for you, by Stockfish at depth \d+/);
 });
 
+test("playing moves on an opening's board finds the line and its name", async ({ page, press, move }) => {
+  await page.goto("openings.html");
+  await press(page.getByRole("link", { name: /^Caro-Kann Defense/ }));
+  const finder = page.locator(".finder");
+  await expect(finder).toContainText(/All \d+ lines start like this/);
+  for (const [from, to] of [["e2", "e4"], ["c7", "c6"], ["d2", "d4"], ["d7", "d5"]]) await move(from, to);
+  await expect(finder).toContainText(/\d+ of your \d+ lines fit/);
+  await expect(finder.getByRole("button", { name: /^3\.e5 Advance Variation/ })).toBeVisible();
+  await move("e4", "e5");
+  await expect(finder.locator("> b")).toHaveText("Advance Variation");
+  await expect(finder).toContainText(/The only one of your \d+ lines that fits/);
+  await expect(page.locator(".saved-line.current h3").last()).toContainText("Advance Variation");
+  await expectNoSidewaysScroll(page);
+
+  // A move that no line has stays on the board, and the way back is one press.
+  await move("h7", "h5");
+  await expect(finder.locator("> b")).toHaveText("None of your lines has 3...h5 here");
+  await expect(page.locator("textarea[data-note]")).toHaveCount(0);
+  await press(finder.getByRole("button", { name: "Back to your lines" }));
+  await expect(finder.locator("> b")).toHaveText("Advance Variation");
+  await press(finder.getByRole("button", { name: /^3\.\.\.Bf5/ }));
+  await expect(page.getByLabel("Your note after 3...Bf5")).toBeVisible();
+
+  // The same position by another move order is the same line.
+  await press(page.getByRole("button", { name: "First move" }));
+  for (const [from, to] of [["d2", "d4"], ["c7", "c6"], ["e2", "e4"], ["d7", "d5"], ["e4", "e5"]]) await move(from, to);
+  await expect(finder.locator("> b")).toHaveText("Advance Variation");
+  // Nothing was saved by playing.
+  await page.reload();
+  await expect(finder).toContainText(/All \d+ lines start like this/);
+});
+
 test("an opening can be written down, kept, practised and thrown away", async ({ page, press, move }) => {
   await page.goto("openings.html");
   await press(page.getByRole("button", { name: "Add opening" }));

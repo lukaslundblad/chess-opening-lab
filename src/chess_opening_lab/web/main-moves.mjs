@@ -28,6 +28,12 @@ export function positionsOf(moves) {
   return positions.get(id);
 }
 
+// The same for the position after the last move.
+export function placeAfter(moves) {
+  positionsOf(moves);
+  return fens.get(moves.join(" ")).split(" ").slice(0, 3).join(" ");
+}
+
 // Whether a line has a move of the Player's where they chose another one as their main move.
 export const isSurprise = (colour, moves, mains) =>
   positionsOf(moves).some(

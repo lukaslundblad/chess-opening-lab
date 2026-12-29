@@ -7,6 +7,7 @@ import { isFrequent, removedLines, withFrequent } from "./openings-frequent.mjs"
 import { describe, Engine, finalResult } from "./engine.mjs";
 import { announce, redraw } from "./focus.mjs";
 import { escapeHtml, plural } from "./html.mjs";
+import { findLine, linesWith, nameFinder, nextMoves, sharedLabel } from "./line-finder.mjs";
 import { LinePractice } from "./line-practice.mjs";
 import { loadLessons, practiceItem } from "./lessons.mjs";
 import { loadReasons } from "./line-reasons.mjs";
@@ -255,6 +256,7 @@ const input = new BoardInput(app, {
   render,
   play: (san) => {
     if (view.practice) return view.practice.play(san);
+    if (!view.recording) return playMove(san);
     view.recording.moves = [...view.recording.moves, san];
     say("");
     render();
@@ -321,6 +323,35 @@ function listHtml() {
   return `<div class="actions" style="margin-top:1.5rem">${view.form ? "" : button("new", "Add opening") + button("paste", "Paste line", { kind: "quiet" }) + button("find", "Find lines", { kind: "quiet" })}${sheet}</div>
     ${statusHtml()}${view.form === "paste" ? pasteForm() : view.form ? openingForm(null) : ""}
     ${openings.length ? rowsHtml(openings, favourites) : view.form ? "" : empty}${fromGames}${restore}${shareHelp()}`;
+}
+
+// The Line Finder: which Saved Lines fit the moves on the board, and what they are called.
+function finderHtml(opening) {
+  if (!opening.lines.length || view.recording) return "";
+  const moves = boardMoves();
+  const here = linesWith(opening, moves);
+  const known = nameOf?.(moves) ?? "";
+  const small = (text) => (text ? `<small>${escapeHtml(text)}</small>` : "");
+  if (!here.length) {
+    return `<b>${escapeHtml(`None of your lines has ${moveLabel(moves.at(-1), moves.length - 1)} here`)}</b>${small(known)}
+      <div class="actions">${button("back-to-lines", "Back to your lines", { kind: "quiet" })}
+      ${button("record", "Add as a line", { kind: "quiet" })}</div>`;
+  }
+  const label = sharedLabel(opening, here);
+  const all = plural(opening.lines.length, "line");
+  const count = here.length === opening.lines.length
+    ? `${here.length > 1 ? `All ${all} start` : "Your line starts"} like this. Play a move to find a line.`
+    : here.length > 1 ? `${here.length} of your ${all} fit` : `The only one of your ${all} that fits`;
+  const next = nextMoves(opening, moves).map(({ san, move, lines, label: name }) =>
+    button("play", `<b>${escapeHtml(move)}</b> ${escapeHtml(name)}${lines > 1 ? ` <small>${plural(lines, "line")}</small>` : ""}`, {
+      kind: "quiet",
+      data: `data-san="${escapeHtml(san)}"`,
+    }),
+  );
+  return `<b>${escapeHtml(label || known || count)}</b>
+    ${label && !known.endsWith(label) ? small(known) : ""}${label || known ? small(count) : ""}
+    ${view.reordered ? small("The same position by another move order.") : ""}
+    ${next.length ? `<div class="actions">${next.join("")}</div>` : small("The line ends here.")}`;
 }
 
 // The part of the tree that the position on the board is in: a Saved Line or a Variation.
@@ -422,7 +453,8 @@ function openingHtml(opening) {
   const controls = view.recording
     ? button("take-back", "Take back", { kind: "quiet", disabled: !moves.length })
     : stepHtml();
-  const noteBox = view.recording
+  // A Note belongs to a position in a Saved Line.
+  const noteBox = view.recording || (opening.lines.length && !linesWith(opening, moves).length)
     ? ""
     : `<label class="note">Your note ${escapeHtml(lastMove)}
        <textarea rows="3" maxlength="1000" data-note="${escapeHtml(key)}"
@@ -449,8 +481,9 @@ function openingHtml(opening) {
   return `<p class="crumbs"><a href="#">← My openings</a></p>
     <h2 class="page-title">${escapeHtml(opening.name)}</h2>
     <div class="workspace"><div>
-      ${withBar(boardOf(moves, { flipped: opening.colour === "black", playable: Boolean(view.recording) }), opening.colour)}
+      ${withBar(boardOf(moves, { flipped: opening.colour === "black", playable: Boolean(view.recording || (opening.lines.length && !view.form)) }), opening.colour)}
       ${input.promotionHtml()}<div class="controls">${controls}</div>
+      <div class="finder">${finderHtml(opening)}</div>
       <p class="eval-text">${evaluationHtml()}</p>${statusHtml()}${noteBox}
     </div><div>${side}
       ${openingTree(opening).map((node) => nodeHtml(opening, node)).join("")}
@@ -461,16 +494,42 @@ function openingHtml(opening) {
 // Finding lines
 
 const MAX_RESULTS = 20;
+let named = null;
 let library = null;
 
-// Both files are only fetched when the search is opened.
+// The Named Lines are only fetched when an opening or the search is opened.
+function loadKnown() {
+  named ??= fetch("known-lines.tsv")
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error())))
+    .then(parseKnownLines)
+    .catch((error) => {
+      named = null;
+      throw error;
+    });
+  return named;
+}
+
+let nameOf = null;
+
+// Without the Named Lines, the Line Finder still has the Player's own names.
+async function loadNames(mine) {
+  try {
+    nameOf ??= nameFinder(await loadKnown());
+  } catch {
+    return;
+  }
+  const box = view === mine && app.querySelector(".finder");
+  if (box) box.innerHTML = finderHtml(current());
+}
+
+// The Player's Games are only fetched when the search is opened.
 function loadLibrary() {
   library ??= Promise.all([
-    fetch("known-lines.tsv").then((r) => (r.ok ? r.text() : Promise.reject(new Error()))),
+    loadKnown(),
     fetch("game-moves.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])),
   ])
-    .then(([tsv, games]) => ({
-      known: parseKnownLines(tsv),
+    .then(([known, games]) => ({
+      known,
       games: games.map(([time, colour, outcome, opponent, opening, moves, ...ids]) => ({
         time,
         colour: colour === "w" ? "white" : "black",
@@ -762,7 +821,31 @@ function startPractice(id, lineIds) {
 // Actions
 
 function selectLine(line, ply) {
-  Object.assign(view, { lineId: line?.id, moves: line?.moves || [], ply, renaming: false, confirming: null });
+  Object.assign(view, {
+    lineId: line?.id, moves: line?.moves || [], ply, reordered: false,
+    selected: null, promotion: null, renaming: false, confirming: null,
+  });
+}
+
+// The Player's own move on the board of an opening. The page goes to the Saved Line that has it,
+// and otherwise shows the moves without a line.
+function playMove(san) {
+  const opening = current();
+  const moves = [...boardMoves(), san];
+  const found = findLine(opening, moves, view.lineId);
+  if (found) {
+    selectLine(found.line, found.ply);
+    view.reordered = found.reordered;
+    // While lines in several parts of the list fit, none of those parts is the one.
+    const here = linesWith(opening, boardMoves());
+    if (openingTree(opening).filter((node) => node.lines.some((line) => here.includes(line))).length > 1) view.lineId = null;
+  } else {
+    selectLine(null, moves.length);
+    view.moves = moves;
+  }
+  say("");
+  render();
+  announce([...app.querySelectorAll(".finder > :is(b, small)")].map((part) => part.textContent).join(". "));
 }
 
 // Nothing is chosen yet: the board shows the moves that all the lines share.
@@ -776,8 +859,12 @@ function step(ply) {
   view.ply = Math.max(0, Math.min(view.moves.length, ply));
   // The name being typed belongs to the part of the tree that was on the board.
   view.renaming = false;
-  // Stepping from the start goes into the first line.
-  if (view.page === "opening") view.lineId ??= current().lines[0]?.id;
+  Object.assign(view, { selected: null, promotion: null, reordered: false });
+  if (view.page === "opening") {
+    // Stepping goes into the first line that fits. The Player's own moves may be in none.
+    const here = linesWith(current(), boardMoves());
+    if (!here.some((line) => line.id === view.lineId)) view.lineId = here[0]?.id;
+  }
   render();
 }
 
@@ -830,6 +917,7 @@ const ACTIONS = {
     }
   },
   record: () => {
+    Object.assign(view, { selected: null, promotion: null });
     view.recording = { moves: view.moves.slice(0, view.ply), name: "" };
     window.scrollTo(0, 0);
   },
@@ -851,6 +939,16 @@ const ACTIONS = {
     if (view.recording) return;
     if (close === "0") selectStart(current());
     else ACTIONS.go({ line, ply: close ?? ply });
+  },
+  play: ({ san }) => {
+    playMove(san);
+    return "shown";
+  },
+  // To the last position that is still in one of the lines.
+  "back-to-lines": () => {
+    let { ply } = view;
+    while (!linesWith(current(), view.moves.slice(0, ply)).length) ply -= 1;
+    step(ply);
   },
   first: () => step(0),
   back: () => step(view.ply - 1),
@@ -1096,6 +1194,7 @@ function openPage({ pasted } = {}) {
     if (page === "practise" && opening.lines.length) return startPractice(id);
     view = { page: "opening", id };
     selectStart(opening);
+    loadNames(view);
   }
   render();
 }

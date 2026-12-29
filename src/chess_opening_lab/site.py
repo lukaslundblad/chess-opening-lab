@@ -610,6 +610,7 @@ OPENINGS_FILES = (
     "openings.mjs",
     "openings-model.mjs",
     "openings-paste.mjs",
+    "line-finder.mjs",
     "openings-frequent.mjs",
     "openings-search.mjs",
     "known-lines.tsv",

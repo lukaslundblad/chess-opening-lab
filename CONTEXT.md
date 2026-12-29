@@ -117,6 +117,10 @@ _Avoid_: Group, branch, folder
 A move order that Lichess's public list of openings has a name for, such as "Catalan Opening: Open Defense". The search on My openings offers them as Saved Lines.
 _Avoid_: Theory (that is decided by Master Games), book line
 
+**Line Finder**:
+What My openings shows under the board of a Saved or Frequent Opening while the Player plays moves on it: the name of the Saved Line or Variation that has the moves, how many Saved Lines fit, and the moves they go on with. A Saved Line that reaches the same position by another move order fits too.
+_Avoid_: Find lines (that is the search for lines to save), line detector
+
 **Note**:
 The Player's own words about a position in a Saved Opening. Saved Lines that share the moves up to it share the Note.
 _Avoid_: Comment, annotation
